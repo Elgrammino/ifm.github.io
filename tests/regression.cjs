@@ -77,7 +77,7 @@ test('short tabs keep navigation outside scroll area; sheet restores its scroll 
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.ok(html.indexOf('<nav id="nv"')>html.indexOf('</main></div>'));
  assert.match(html,/body\{position:relative;[^}]*height:100dvh/);
- assert.match(html,/nav\{position:fixed;left:0;right:0;bottom:calc\(0px - var\(--ios-bottom-shift\)/);
+ assert.match(html,/nav\{position:fixed;left:0;right:0;bottom:0;/);
  vm.runInContext("openEv('a1')",ctx);
  assert.equal(elements['#app-scroll'].style.overflowY,'hidden');
  assert.equal(elements['#sh'].style.display,'block');
@@ -282,13 +282,6 @@ test('cached programme is rendered before a slow network response',async()=>{
  resolve({ok:true,json:async()=>altered});await flush();
  assert.match(elements['#v'].innerHTML,/Регистрация участников/);
  assert.equal(vm.runInContext('D.showcaseEvent',ctx),null);
-});
-test('the installed iOS viewport correction ignores keyboard-size and unchanged viewports',()=>{
- const {ctx}=app(new Promise(()=>{}));
- assert.equal(vm.runInContext('iosViewportGap(430,932,870,false)',ctx),62);
- assert.equal(vm.runInContext('iosViewportGap(430,932,932,false)',ctx),0);
- assert.equal(vm.runInContext('iosViewportGap(430,932,580,false)',ctx),0);
- assert.equal(vm.runInContext('iosViewportGap(430,932,380,true)',ctx),50);
 });
 
 test('tab changes keep the same controls, move aria-current and restore keyboard focus',async()=>{
