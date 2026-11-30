@@ -261,36 +261,33 @@ small.eta{display:inline;margin:0}
 
 .launch-motion #v:has(.now-intro){animation:ready-stage 420ms var(--ease-out) both}
 @keyframes ready-stage{from{transform:translateY(12px);opacity:.82}to{transform:none;opacity:1}}
-.install-view{background:#050407}
+.install-view{background:#050407;--install-top:env(safe-area-inset-top,0px)}
 .install-screen{
  --install-ink:#f8f2ee;
  --install-muted:#bdb1c0;
  position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;
- justify-content:center;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:720px;
- padding:calc(env(safe-area-inset-top) + 96px) max(82px,calc(env(safe-area-inset-right) + 70px))
- calc(env(safe-area-inset-bottom) + 62px) max(24px,calc(env(safe-area-inset-left) + 22px));
+ justify-content:flex-start;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:620px;
+ padding:calc(var(--install-top) + 70px) max(22px,calc(env(safe-area-inset-right) + 20px))
+ calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
 .install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.install-view .app-update,.installed .splash,.sheet-open .app-update{display:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
-.install-header{display:flex;align-items:center;gap:12px;position:absolute;top:calc(env(safe-area-inset-top) + 22px);left:max(24px,calc(env(safe-area-inset-left) + 22px))}
-#install-dock{width:44px;height:44px;flex:none}
+.install-header{display:flex;align-items:center;gap:10px;position:absolute;top:calc(var(--install-top) + 14px);left:max(24px,calc(env(safe-area-inset-left) + 22px))}
+#install-dock{width:40px;height:40px;flex:none}
 .install-edition{font:700 .85rem/1.3 var(--font-body);color:#efe1bf}
 .install-edition span{display:block;color:var(--install-muted);font-weight:500;font-size:.76rem}
 .install-copy{position:relative;z-index:2;max-width:420px}
-.install-copy h1{font-size:clamp(1.7rem,7vw,3.35rem);letter-spacing:-.035em;line-height:1.18;text-wrap:initial;margin:0 0 22px}
+.install-copy h1{font-size:clamp(1.58rem,6vw,2.35rem);letter-spacing:-.033em;line-height:1.12;text-wrap:initial;margin:0 0 12px}
 .install-mask{display:block;overflow:hidden}
 .install-mask>span{display:block}
-.install-instructions ol{display:grid;gap:12px;margin:0 0 15px;padding:0;list-style:none;counter-reset:install}
-.install-instructions li{position:relative;counter-increment:install;padding-left:25px;font:600 .89rem/1.36 var(--font-body)}
+.install-instructions ol{display:grid;gap:7px;margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
+.install-instructions li{position:relative;counter-increment:install;padding-left:24px;font:600 .89rem/1.32 var(--font-body)}
 .install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:.18em;color:#dbc59f;font:650 .68rem/1.5 var(--font-body)}
-.install-instructions li strong{font-size:1.08em}
+.install-instructions li strong{font-size:1.02em}
 .install-instructions li b{margin-inline-start:3px;color:#eacb8a}
-.install-instructions small{display:block;color:var(--install-muted);font-size:.8rem;font-weight:500;line-height:1.4;margin-top:3px}
-.install-preview{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:#e2cda7;font-size:.79rem;text-underline-offset:4px}
-.install-cue{position:fixed;right:max(12px,calc(env(safe-area-inset-right) + 10px));bottom:calc(env(safe-area-inset-bottom) + 9px);width:35px;height:29px;display:grid;place-items:center;border:1px solid #8d6cae;border-radius:12px;color:#ede1fc;background:#140c20;font:700 1.3rem/1 var(--font-body);z-index:3}
-.install-cue span{transform:translateY(-2px)}
-.install-screen:not(.install-iphone) .install-cue{display:none}
+.install-instructions small{display:block;color:var(--install-muted);font-size:.76rem;font-weight:500;line-height:1.32;margin-top:2px}
+.install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:44px;padding-top:7px;color:#e2cda7;font-size:.79rem;line-height:1.35;text-underline-offset:4px}
 #install-mark{position:fixed;z-index:3;top:0;left:0;width:160px;height:160px;max-width:none;object-fit:cover;border-radius:50%;transform-origin:0 0;pointer-events:none}
 #install-portal{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 #install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -304,24 +301,26 @@ small.eta{display:inline;margin:0}
 .portal-sparks .portal-hot{opacity:.78}
 .portal-point{stroke-width:1.4}
 .install-acting .install-mask>span{transform:translateY(108%);opacity:0}
-.install-acting .install-instructions li::before,.install-acting .install-edition,.install-acting .install-preview,.install-acting .install-cue{opacity:0}
+.install-acting .install-instructions li::before,.install-acting .install-edition,.install-acting .install-preview{opacity:0}
 .install-revealed .install-mask>span{animation:install-rise 676ms var(--ease-out) both}
-.install-revealed h1 .install-mask:nth-child(2)>span{animation-delay:85ms}
 .install-revealed .install-instructions li>span{animation-delay:150ms}
 .install-revealed .install-instructions li:nth-child(2)>span{animation-delay:266ms}
 .install-revealed .install-instructions li:nth-child(3)>span{animation-delay:351ms}
-.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview,.install-revealed .install-cue{animation:install-copy-in 507ms ease-out both}
+.install-revealed .install-instructions li:nth-child(4)>span{animation-delay:408ms}
+.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview{animation:install-copy-in 507ms ease-out both}
 .install-revealed .install-preview{animation-delay:390ms}
-.install-cue{pointer-events:none}
+.install-aimed .portal-glow{stroke-width:5;opacity:.31}
+.install-aimed .portal-core{stroke-width:1.65}
+.install-aimed .portal-trail{opacity:.39}
 .install-welcome{position:fixed;z-index:25;pointer-events:none;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border-radius:14px;padding:13px 19px;text-align:center;color:#f8e8c9;background:#21142e;border:1px solid #8f6aaf;box-shadow:0 8px 45px #09050e88;font:650 1rem/1.35 var(--font-heading);animation:install-greeting 2600ms ease both}
 .install-welcome[hidden]{display:none}
 @keyframes install-rise{from{transform:translateY(108%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes install-copy-in{from{opacity:0}to{opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
-@media (max-height:660px){.install-screen{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 74px);padding-bottom:calc(env(safe-area-inset-bottom) + 46px)}.install-header{top:calc(env(safe-area-inset-top) + 13px)}.install-copy h1{margin-bottom:12px}.install-instructions ol{gap:8px;margin-bottom:4px}}
-@media (max-width:360px){.install-screen{padding-right:max(54px,calc(env(safe-area-inset-right) + 48px));padding-left:max(17px,env(safe-area-inset-left))}.install-header{left:max(17px,env(safe-area-inset-left))}}
-@media (orientation:landscape) and (max-height:520px){.install-screen{padding-right:96px}.install-cue,#install-portal{display:none}}
-@media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview,.install-revealed .install-cue{animation:none}}
+@media (max-height:660px){.install-screen{padding-top:calc(var(--install-top) + 64px)}.install-header{top:calc(var(--install-top) + 10px)}.install-copy h1{margin-bottom:8px}}
+@media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-header{left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
+@media (orientation:landscape) and (max-height:520px){#install-portal{display:none}}
+@media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview{animation:none}}
 </style></head><body class="loading">
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
  <header class="install-header">
@@ -329,12 +328,13 @@ small.eta{display:inline;margin:0}
   <span class="install-edition">МФИ 2027<span>Помощник форума</span></span>
  </header>
  <div class="install-copy">
-  <h1 id="install-title" aria-label="Добавь МФИ на экран Домой"><span class="install-mask"><span>Добавь МФИ</span></span><span class="install-mask"><span>на экран «Домой»</span></span></h1>
+  <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
   <div id="install-ios" class="install-instructions">
    <ol aria-label="Установка в Safari">
-    <li class="install-mask"><span><strong>Нажми три точки <b aria-hidden="true">⋯</b></strong><small>Меню Safari внизу справа.</small></span></li>
-    <li class="install-mask"><span>Выбери «Поделиться» <span aria-hidden="true">↑</span><small>Если видишь значок «Поделиться» сразу, нажми его.</small></span></li>
-    <li class="install-mask"><span>Выбери «На экран „Домой“»<small>Включи «Открыть как веб-приложение» и нажми «Добавить».</small></span></li>
+    <li class="install-mask"><span><strong>В Safari нажми три точки <b aria-hidden="true">⋯</b> внизу справа</strong></span></li>
+    <li class="install-mask"><span>Нажми «Поделиться» <span aria-hidden="true">↑</span><small>Если кнопка уже видна, нажми её сразу.</small></span></li>
+    <li class="install-mask"><span>Если нужно, нажми «Показать ещё».<br>Выбери «На экран „Домой“».</span></li>
+    <li class="install-mask"><span>Включи «Открыть как веб-приложение» и нажми «Добавить».</span></li>
    </ol>
   </div>
   <div id="install-android" class="install-instructions">
@@ -346,7 +346,6 @@ small.eta{display:inline;margin:0}
   </div>
   <a class="install-preview" href="?app=1">Открыть программу в браузере <span aria-hidden="true">↗</span></a>
  </div>
- <div class="install-cue" aria-hidden="true"><span>⋯</span></div>
  <img id="install-mark" src="assets/icons/icon-192.png" width="192" height="192" alt="" decoding="async">
  <svg id="install-portal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs><linearGradient id="install-spectrum" x1="0%" y1="84%" x2="100%" y2="17%"><stop stop-color="#cfff68"/><stop offset=".48" stop-color="#fce3a2"/><stop offset=".75" stop-color="#b571ff"/><stop offset="1" stop-color="#9361ec"/></linearGradient></defs>
@@ -362,7 +361,7 @@ small.eta{display:inline;margin:0}
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/icons/icon-512.png" alt="МФИ 2027" width="184" height="184"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v35</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/icons/icon-512.png" alt="МФИ 2027" width="184" height="184"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v36</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -393,9 +392,8 @@ function stageInstallPortal(screen,play){
  const svg=screen.querySelector('#install-portal');
  const logo=screen.querySelector('#install-mark');
  const dock=screen.querySelector('#install-dock');
- const cue=screen.querySelector('.install-cue');
  const copy=screen.querySelector('.install-copy');
- if(!svg||!logo||!dock||!cue||!copy)return;
+ if(!svg||!logo||!dock||!copy)return;
 
  const paths=[...svg.querySelectorAll('.portal-glow,.portal-core,.portal-trail')];
  const sparks=[...svg.querySelectorAll('.portal-sparks path')];
@@ -414,29 +412,28 @@ function stageInstallPortal(screen,play){
  function layout(){
   const box=svg.getBoundingClientRect();
   const width=box.width||window.innerWidth,height=box.height||window.innerHeight;
-  const dockBox=dock.getBoundingClientRect(),copyBox=copy.getBoundingClientRect(),cueBox=cue.getBoundingClientRect();
-  const inlineTarget=cueBox.width>0;
-  const endX=inlineTarget?cueBox.left+cueBox.width*.5:Math.min(width-24,copyBox.right+36);
-  const endY=inlineTarget?cueBox.top-6:Math.min(height-25,copyBox.top+110);
-  const gutter=Math.min(endX-9,copyBox.right+12);
-  return {width,height,dockBox,inlineTarget,endX,endY,
-   cx:width*.5,cy:height*.48,r:Math.max(42,Math.min(99,width*.245,height*.21)),
-   ax:Math.min(endX-16,gutter),ay:Math.max(30,Math.min(endY-57,copyBox.top+copyBox.height*.22))};
+  const dockBox=dock.getBoundingClientRect(),copyBox=copy.getBoundingClientRect();
+  const viewport=window.visualViewport;
+  const visibleBottom=viewport?.scale===1?Math.min(height,viewport.offsetTop+viewport.height):height;
+  const nativeTarget=screen.classList.contains('install-iphone') && width<=560 && height>width;
+  // In the compact iPhone toolbar, the menu is inset from the right edge.
+  // Safari chrome is outside the DOM; draw to the viewport edge at its measured alignment.
+  const menuInset=Math.min(64,Math.max(43,width*.135));
+  const endX=nativeTarget?width-menuInset:Math.min(width-22,copyBox.right);
+  const endY=nativeTarget?visibleBottom-9:Math.min(height-24,copyBox.bottom+16);
+  return {width,height,dockBox,nativeTarget,endX,endY,
+   cx:width*.5,cy:height*.48,r:Math.max(42,Math.min(99,width*.245,height*.21))};
  }
  function ring(t,g){
   const angle=startAngle+t*turn;
   return [g.cx+g.r*Math.cos(angle),g.cy+g.r*Math.sin(angle)];
  }
  function arrow(t,g){
-  const curve=(s,a,b,c,d)=>a*(1-s)**3+3*b*s*(1-s)**2+3*c*s*s*(1-s)+d*s**3;
-  const kneeX=Math.min(g.width-13,g.endX+6);
-  const kneeY=g.ay+Math.min(73,(g.endY-g.ay)*.31);
-  if(t<.34){
-   const p=t/.34;
-   return [curve(p,g.ax,g.ax+9,kneeX-13,kneeX),curve(p,g.ay,g.ay-34,kneeY-65,kneeY)];
-  }
-  const p=(t-.34)/.66;
-  return [curve(p,kneeX,kneeX+15,g.endX-18,g.endX),curve(p,kneeY,kneeY+60,g.endY-57,g.endY)];
+  const s=1-t;
+  const curve=(a,b,c,d)=>a*s**3+3*b*t*s*s+3*c*t*t*s+d*t**3;
+  const {endX:x,endY:y}=g;
+  if(!g.nativeTarget)return [curve(x-62,x-40,x-19,x),curve(y,y-15,y+11,y-4)];
+  return [curve(x-49,x-2,x,x),curve(y-83,y-105,y-36,y)];
  }
  const coords=([x,y])=>x.toFixed(1)+','+y.toFixed(1);
  function pathData(progress,blend,g){
@@ -451,9 +448,9 @@ function stageInstallPortal(screen,play){
  function arrowTip(g,opacity){
   const tip=arrow(1,g),back=arrow(.978,g);
   const angle=Math.atan2(tip[1]-back[1],tip[0]-back[0]);
-  const wing=(turn)=>[tip[0]-9*Math.cos(angle+turn),tip[1]-9*Math.sin(angle+turn)];
+  const wing=(turn)=>[tip[0]-10*Math.cos(angle+turn),tip[1]-10*Math.sin(angle+turn)];
   point.setAttribute('d','M'+coords(wing(.55))+'L'+coords(tip)+'L'+coords(wing(-.55)));
-  point.style.opacity=String(opacity);
+  point.style.opacity=String(g.nativeTarget?opacity:0);
  }
  function placeLogo(x,y,size,opacity){
   logo.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+size/160+')';
@@ -499,6 +496,7 @@ function stageInstallPortal(screen,play){
   sparks.forEach(path=>path.setAttribute('d',''));
   arrowTip(g,1);
   screen.classList.remove('install-acting');
+  screen.classList.add('install-aimed');
  }
  function tick(now){
   frame=0;
@@ -517,11 +515,14 @@ function stageInstallPortal(screen,play){
   paths.forEach(path=>path.setAttribute('d',stroke));
   paintSparks(progress,blend,clock,g);
   arrowTip(g,smooth(clamp((clock-1700)/230)));
+  if(blend>.86)screen.classList.add('install-aimed');
   if(clock>=1680)screen.classList.add('install-revealed');
   if(clock>=1970){finalStage();return}
   frame=window.requestAnimationFrame(tick);
  }
- window.addEventListener('resize',()=>{if(running)geometry=layout();else finalStage()},{passive:true});
+ const resize=()=>{if(running)geometry=layout();else finalStage()};
+ window.addEventListener('resize',resize,{passive:true});
+ window.visualViewport?.addEventListener('resize',resize,{passive:true});
  motion.addEventListener?.('change',()=>{if(motion.matches)finalStage()});
  screen.addEventListener('focusin',()=>{if(running)finalStage()});
  if(!play||motion.matches||!window.requestAnimationFrame){finalStage();return}
@@ -567,7 +568,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v35 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v36 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
