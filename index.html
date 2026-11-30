@@ -16,7 +16,7 @@ body{position:relative;margin:0;height:100vh;height:100dvh;overflow:hidden;backg
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
 .skip{position:absolute;left:16px;top:-100px;z-index:40;padding:10px 14px;background:var(--gold);color:var(--ink-on-gold)}.skip:focus-visible{top:calc(8px + env(safe-area-inset-top))}
 .btn,.chip,.st,nav button,.ann-controls button{transition:transform 120ms var(--ease-out)}
-.btn:active,.chip:active,.st:active,nav button:active,.ann-controls button:active{transform:scale(.97)}
+.btn:active,.chip:active,.st:active,nav button:active,.ann-controls button:active{transform:scale(.97);transition-duration:0s}
 .demo-notice,#v,#nv{transition:opacity 260ms var(--ease-out)}
 .loading .demo-notice,.loading #v,.loading #nv{opacity:0}
 .splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);background:var(--bg);transition:opacity 300ms var(--ease-out),visibility 0s linear 300ms}
@@ -200,24 +200,6 @@ html{overscroll-behavior:none}
 .program-status{margin:var(--space-3) var(--space-4);padding:var(--space-3);background:var(--surface);border:1px solid var(--ln);border-radius:var(--radius-control);font-size:var(--size-caption)}
 .program-status p{margin:0 0 var(--space-2)}
 .loading .program-status,.program-status[hidden]{display:none}
-.install-screen{max-width:560px;height:100%;overflow:auto;padding:calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 28px)}
-.install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.install-view .app-update,.installed .splash,.sheet-open .app-update{display:none}
-.installed #v,.installed #nv,.installed .demo-notice{transition:none}
-.install-logo{width:88px;height:88px;border-radius:50%;display:block;margin-bottom:var(--space-4)}
-.install-screen h1{font-size:var(--size-title)}
-.install-screen p{margin:var(--space-3) 0;color:var(--m)}
-.install-steps{padding:var(--space-4);margin-block:var(--space-4);background:var(--surface);border:1px solid var(--ln);border-radius:var(--radius-card)}
-.install-steps h2{margin:0 0 var(--space-2)}
-.install-steps p{color:var(--color-text)}
-.install-steps ol{padding-inline-start:1.35em;margin-bottom:0}
-.install-steps li + li{margin-top:var(--space-2)}
-.install-arrow{display:inline-block;color:var(--lime);font-size:1.45em;line-height:1;vertical-align:middle;margin-inline-end:var(--space-2)}
-.install-first .install-logo{animation:install-mark 220ms var(--ease-out) both}
-.install-first .install-arrow{animation:install-hint 180ms var(--ease-out) 80ms both}
-@keyframes install-mark{from{opacity:.25;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-@keyframes install-hint{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
-.install-control{display:inline-grid;place-items:center;min-width:30px;min-height:30px;border:1px solid var(--color-control-border);border-radius:8px;margin-inline-end:var(--space-2);color:var(--gold)}
-.install-screen a{display:inline-flex;align-items:center;min-height:44px}
 #sh{touch-action:pan-y pinch-zoom}
 #sh[inert]{pointer-events:none}
 .app-update.is-new:not([hidden]){animation:update-enter 160ms var(--ease-out) both}
@@ -279,42 +261,108 @@ small.eta{display:inline;margin:0}
 
 .launch-motion #v:has(.now-intro){animation:ready-stage 420ms var(--ease-out) both}
 @keyframes ready-stage{from{transform:translateY(12px);opacity:.82}to{transform:none;opacity:1}}
-.install-brand{position:relative;isolation:isolate;width:108px;margin:0 0 22px}
-.install-brand::after{content:"";position:absolute;z-index:-1;inset:-6px;border-radius:100%;background:conic-gradient(from 40deg,#a35cff,#20142e 31%,#d5ff72 64%,#f7dcb1 82%,#a35cff);filter:blur(11px);opacity:.55}
-.install-logo{width:108px;height:108px;margin:0}
-.install-first .install-brand::after{animation:mark-halo 900ms var(--ease-out) both}
-.install-first .install-logo{animation:install-mark 760ms var(--ease-out) both}
-.install-first .install-steps{animation:install-steps-in 260ms var(--ease-out) 45ms both}
-.install-first .install-arrow{transform-origin:left center;animation:install-hint 340ms var(--ease-out) 180ms both}
-.install-first .install-control{animation:install-target 220ms var(--ease-out) 360ms both}
-@keyframes install-steps-in{from{transform:translateY(5px);opacity:.94}to{transform:none;opacity:1}}
-@keyframes install-target{0%,100%{transform:none}52%{transform:scale(1.08)}}
-.install-arrow{font-size:0;width:37px;height:12px;position:relative}
-.install-arrow::before{content:"";position:absolute;top:5px;left:0;right:2px;height:1px;background:currentColor}
-.install-arrow::after{content:"";position:absolute;top:2px;right:0;width:6px;height:6px;border-top:1px solid;border-right:1px solid;transform:rotate(45deg)}
-@keyframes mark-halo{0%{opacity:0;transform:scale(.65) rotate(-70deg)}35%{opacity:.96}100%{opacity:.55;transform:scale(1) rotate(0)}}
-@keyframes install-mark{0%{opacity:0;transform:scale(.84)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
-@keyframes install-hint{from{opacity:0;transform:scaleX(.12)}to{opacity:1;transform:scaleX(1)}}
-@media(prefers-reduced-motion:reduce){.launch-motion #v:has(.now-intro),.install-first .install-brand::after,.install-first .install-steps,.install-first .install-control{animation:none}.install-first .install-logo,.install-first .install-arrow{animation:gentle-enter 90ms var(--ease-out) both}}
+.install-view{background:#050407}
+.install-screen{
+ --install-ink:#f8f2ee;
+ --install-muted:#bdb1c0;
+ position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;
+ justify-content:center;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:720px;
+ padding:calc(env(safe-area-inset-top) + 96px) max(82px,calc(env(safe-area-inset-right) + 70px))
+ calc(env(safe-area-inset-bottom) + 62px) max(24px,calc(env(safe-area-inset-left) + 22px));
+ color:var(--install-ink);
+}
+.install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.install-view .app-update,.installed .splash,.sheet-open .app-update{display:none}
+.installed #v,.installed #nv,.installed .demo-notice{transition:none}
+.install-header{display:flex;align-items:center;gap:12px;position:absolute;top:calc(env(safe-area-inset-top) + 22px);left:max(24px,calc(env(safe-area-inset-left) + 22px))}
+#install-dock{width:44px;height:44px;flex:none}
+.install-edition{font:700 .85rem/1.3 var(--font-body);color:#efe1bf}
+.install-edition span{display:block;color:var(--install-muted);font-weight:500;font-size:.76rem}
+.install-copy{position:relative;z-index:2;max-width:420px}
+.install-copy h1{font-size:clamp(1.7rem,7vw,3.35rem);letter-spacing:-.035em;line-height:1.18;text-wrap:initial;margin:0 0 22px}
+.install-mask{display:block;overflow:hidden}
+.install-mask>span{display:block}
+.install-instructions ol{display:grid;gap:12px;margin:0 0 15px;padding:0;list-style:none;counter-reset:install}
+.install-instructions li{position:relative;counter-increment:install;padding-left:25px;font:600 .89rem/1.36 var(--font-body)}
+.install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:.18em;color:#dbc59f;font:650 .68rem/1.5 var(--font-body)}
+.install-instructions li strong{font-size:1.08em}
+.install-instructions li b{margin-inline-start:3px;color:#eacb8a}
+.install-instructions small{display:block;color:var(--install-muted);font-size:.8rem;font-weight:500;line-height:1.4;margin-top:3px}
+.install-preview{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:#e2cda7;font-size:.79rem;text-underline-offset:4px}
+.install-cue{position:fixed;right:max(12px,calc(env(safe-area-inset-right) + 10px));bottom:calc(env(safe-area-inset-bottom) + 9px);width:35px;height:29px;display:grid;place-items:center;border:1px solid #8d6cae;border-radius:12px;color:#ede1fc;background:#140c20;font:700 1.3rem/1 var(--font-body);z-index:3}
+.install-cue span{transform:translateY(-2px)}
+.install-screen:not(.install-iphone) .install-cue{display:none}
+#install-mark{position:fixed;z-index:3;top:0;left:0;width:160px;height:160px;max-width:none;object-fit:cover;border-radius:50%;transform-origin:0 0;pointer-events:none}
+#install-portal{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+#install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.portal-glow{stroke-width:8;filter:blur(4px);opacity:.52}
+.portal-core{stroke-width:2.25}
+.portal-trail{stroke-width:.88;opacity:.65}
+.portal-sparks path{stroke:#ebf1a1;stroke-width:.7}
+.portal-sparks .portal-gold{stroke:#fbd48a}
+.portal-sparks .portal-violet{stroke:#b777f0}
+.portal-sparks .portal-ember{opacity:.34;stroke-width:.55}
+.portal-sparks .portal-hot{opacity:.78}
+.portal-point{stroke-width:1.4}
+.install-acting .install-mask>span{transform:translateY(108%);opacity:0}
+.install-acting .install-instructions li::before,.install-acting .install-edition,.install-acting .install-preview,.install-acting .install-cue{opacity:0}
+.install-revealed .install-mask>span{animation:install-rise 676ms var(--ease-out) both}
+.install-revealed h1 .install-mask:nth-child(2)>span{animation-delay:85ms}
+.install-revealed .install-instructions li>span{animation-delay:150ms}
+.install-revealed .install-instructions li:nth-child(2)>span{animation-delay:266ms}
+.install-revealed .install-instructions li:nth-child(3)>span{animation-delay:351ms}
+.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview,.install-revealed .install-cue{animation:install-copy-in 507ms ease-out both}
+.install-revealed .install-preview{animation-delay:390ms}
+.install-cue{pointer-events:none}
+.install-welcome{position:fixed;z-index:25;pointer-events:none;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border-radius:14px;padding:13px 19px;text-align:center;color:#f8e8c9;background:#21142e;border:1px solid #8f6aaf;box-shadow:0 8px 45px #09050e88;font:650 1rem/1.35 var(--font-heading);animation:install-greeting 2600ms ease both}
+.install-welcome[hidden]{display:none}
+@keyframes install-rise{from{transform:translateY(108%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes install-copy-in{from{opacity:0}to{opacity:1}}
+@keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
+@media (max-height:660px){.install-screen{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 74px);padding-bottom:calc(env(safe-area-inset-bottom) + 46px)}.install-header{top:calc(env(safe-area-inset-top) + 13px)}.install-copy h1{margin-bottom:12px}.install-instructions ol{gap:8px;margin-bottom:4px}}
+@media (max-width:360px){.install-screen{padding-right:max(54px,calc(env(safe-area-inset-right) + 48px));padding-left:max(17px,env(safe-area-inset-left))}.install-header{left:max(17px,env(safe-area-inset-left))}}
+@media (orientation:landscape) and (max-height:520px){.install-screen{padding-right:96px}.install-cue,#install-portal{display:none}}
+@media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-edition,.install-revealed .install-preview,.install-revealed .install-cue{animation:none}}
 </style></head><body class="loading">
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
- <div class="install-brand"><img class="install-logo" src="assets/images/hero.jpg" width="108" height="108" alt="МФИ 2027"></div>
- <h1 id="install-title">Помощник форума МФИ</h1>
- <p>Программа, спикеры и заметки к лекциям.</p>
- <div class="install-steps">
-  <h2>Добавьте на экран «Домой»</h2>
-  <div id="install-ios">
-   <p><span class="install-arrow" aria-hidden="true">→</span><span class="install-control" aria-hidden="true">↑</span><strong>В Safari нажмите «Поделиться»</strong></p>
-   <ol><li>Выберите «На экран “Домой”».</li><li>Если есть переключатель «Открыть как веб-приложение», включите его.</li><li>Нажмите «Добавить».</li></ol>
+ <header class="install-header">
+  <div id="install-dock" aria-hidden="true"></div>
+  <span class="install-edition">МФИ 2027<span>Помощник форума</span></span>
+ </header>
+ <div class="install-copy">
+  <h1 id="install-title" aria-label="Добавь МФИ на экран Домой"><span class="install-mask"><span>Добавь МФИ</span></span><span class="install-mask"><span>на экран «Домой»</span></span></h1>
+  <div id="install-ios" class="install-instructions">
+   <ol aria-label="Установка в Safari">
+    <li class="install-mask"><span><strong>Нажми три точки <b aria-hidden="true">⋯</b></strong><small>Меню Safari внизу справа.</small></span></li>
+    <li class="install-mask"><span>Выбери «Поделиться» <span aria-hidden="true">↑</span><small>Если видишь значок «Поделиться» сразу, нажми его.</small></span></li>
+    <li class="install-mask"><span>Выбери «На экран „Домой“»<small>Включи «Открыть как веб-приложение» и нажми «Добавить».</small></span></li>
+   </ol>
   </div>
-  <div id="install-android">
-   <p><span class="install-arrow" aria-hidden="true">→</span><span class="install-control" aria-hidden="true">⋮</span><strong>В Chrome откройте меню ⋮</strong></p>
-   <ol><li>Выберите «Установить приложение» или «Добавить на главный экран».</li><li>Подтвердите установку.</li></ol>
+  <div id="install-android" class="install-instructions">
+   <ol aria-label="Установка в Chrome">
+    <li class="install-mask"><span>В Chrome открой меню ⋮</span></li>
+    <li class="install-mask"><span>Выбери «Установить приложение» или «Добавить на главный экран».</span></li>
+    <li class="install-mask"><span>Подтверди установку.</span></li>
+   </ol>
   </div>
+  <a class="install-preview" href="?app=1">Открыть программу в браузере <span aria-hidden="true">↗</span></a>
  </div>
- <p>Если нужного пункта нет, откройте ссылку в Safari на iPhone или в Chrome на Android.</p>
- <a href="?app=1">Открыть программу в браузере</a>
-</section><a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/icons/icon-512.png" alt="МФИ 2027" width="184" height="184"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v32</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+ <div class="install-cue" aria-hidden="true"><span>⋯</span></div>
+ <img id="install-mark" src="assets/icons/icon-192.png" width="192" height="192" alt="" decoding="async">
+ <svg id="install-portal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="install-spectrum" x1="0%" y1="84%" x2="100%" y2="17%"><stop stop-color="#cfff68"/><stop offset=".48" stop-color="#fce3a2"/><stop offset=".75" stop-color="#b571ff"/><stop offset="1" stop-color="#9361ec"/></linearGradient></defs>
+  <path class="portal-glow" stroke="url(#install-spectrum)"/>
+  <path class="portal-core" stroke="url(#install-spectrum)"/>
+  <path class="portal-trail" stroke="url(#install-spectrum)"/>
+  <g class="portal-sparks">
+   <path class="portal-ember"/><path class="portal-hot"/>
+   <path class="portal-ember portal-gold"/><path class="portal-hot portal-gold"/>
+   <path class="portal-ember portal-violet"/><path class="portal-hot portal-violet"/>
+  </g>
+  <path class="portal-point" stroke="#e8d4ff"/>
+ </svg>
+</section>
+<div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/icons/icon-512.png" alt="МФИ 2027" width="184" height="184"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v35</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -341,6 +389,149 @@ if(typeof ResizeObserver === "function") {
  }).observe(nav);
 }
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function stageInstallPortal(screen,play){
+ const svg=screen.querySelector('#install-portal');
+ const logo=screen.querySelector('#install-mark');
+ const dock=screen.querySelector('#install-dock');
+ const cue=screen.querySelector('.install-cue');
+ const copy=screen.querySelector('.install-copy');
+ if(!svg||!logo||!dock||!cue||!copy)return;
+
+ const paths=[...svg.querySelectorAll('.portal-glow,.portal-core,.portal-trail')];
+ const sparks=[...svg.querySelectorAll('.portal-sparks path')];
+ const point=svg.querySelector('.portal-point');
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const samples=96;
+ const pace=1.3;
+ const turn=Math.PI*2;
+ const startAngle=.77;
+ const sparkCount=350;
+ const clamp=(n)=>Math.min(1,Math.max(0,n));
+ const mix=(a,b,p)=>a+(b-a)*p;
+ const smooth=(p)=>p*p*(3-2*p);
+ let frame=0,start=0,running=false,geometry;
+
+ function layout(){
+  const box=svg.getBoundingClientRect();
+  const width=box.width||window.innerWidth,height=box.height||window.innerHeight;
+  const dockBox=dock.getBoundingClientRect(),copyBox=copy.getBoundingClientRect(),cueBox=cue.getBoundingClientRect();
+  const inlineTarget=cueBox.width>0;
+  const endX=inlineTarget?cueBox.left+cueBox.width*.5:Math.min(width-24,copyBox.right+36);
+  const endY=inlineTarget?cueBox.top-6:Math.min(height-25,copyBox.top+110);
+  const gutter=Math.min(endX-9,copyBox.right+12);
+  return {width,height,dockBox,inlineTarget,endX,endY,
+   cx:width*.5,cy:height*.48,r:Math.max(42,Math.min(99,width*.245,height*.21)),
+   ax:Math.min(endX-16,gutter),ay:Math.max(30,Math.min(endY-57,copyBox.top+copyBox.height*.22))};
+ }
+ function ring(t,g){
+  const angle=startAngle+t*turn;
+  return [g.cx+g.r*Math.cos(angle),g.cy+g.r*Math.sin(angle)];
+ }
+ function arrow(t,g){
+  const curve=(s,a,b,c,d)=>a*(1-s)**3+3*b*s*(1-s)**2+3*c*s*s*(1-s)+d*s**3;
+  const kneeX=Math.min(g.width-13,g.endX+6);
+  const kneeY=g.ay+Math.min(73,(g.endY-g.ay)*.31);
+  if(t<.34){
+   const p=t/.34;
+   return [curve(p,g.ax,g.ax+9,kneeX-13,kneeX),curve(p,g.ay,g.ay-34,kneeY-65,kneeY)];
+  }
+  const p=(t-.34)/.66;
+  return [curve(p,kneeX,kneeX+15,g.endX-18,g.endX),curve(p,kneeY,kneeY+60,g.endY-57,g.endY)];
+ }
+ const coords=([x,y])=>x.toFixed(1)+','+y.toFixed(1);
+ function pathData(progress,blend,g){
+  const steps=Math.max(2,Math.floor(samples*progress));
+  const points=Array.from({length:steps+1},(_,i)=>{
+   const t=progress*i/steps;
+   const a=ring(t,g),b=arrow(t,g);
+   return [mix(a[0],b[0],blend),mix(a[1],b[1],blend)];
+  });
+  return 'M'+points.map(coords).join('L');
+ }
+ function arrowTip(g,opacity){
+  const tip=arrow(1,g),back=arrow(.978,g);
+  const angle=Math.atan2(tip[1]-back[1],tip[0]-back[0]);
+  const wing=(turn)=>[tip[0]-9*Math.cos(angle+turn),tip[1]-9*Math.sin(angle+turn)];
+  point.setAttribute('d','M'+coords(wing(.55))+'L'+coords(tip)+'L'+coords(wing(-.55)));
+  point.style.opacity=String(opacity);
+ }
+ function placeLogo(x,y,size,opacity){
+  logo.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+size/160+')';
+  logo.style.opacity=String(opacity);
+ }
+ function paintSparks(progress,blend,clock,g){
+  const strokes=['','','','','',''];
+  const count=Math.ceil(sparkCount*Math.min(1,.18+progress));
+  for(let i=0;i<count;i++){
+   const seed=(i*.61803398875)%1;
+   const energy=(i*.41421356237)%1;
+   const age=(seed+clock/(190+390*energy))%1;
+   const along=(i*.75487766624)%1;
+   const t=i<82?Math.max(0,progress-age*mix(.055,.21,energy)):along*progress;
+   const angle=startAngle+t*turn;
+   const a=ring(t,g),b=arrow(t,g);
+   const x=mix(a[0],b[0],blend),y=mix(a[1],b[1],blend);
+   const normalX=Math.cos(angle),normalY=Math.sin(angle);
+   const outward=g.r*mix(.045,.36,energy);
+   const tangential=g.r*mix(.22,.82,seed);
+   const streak=mix(.2,.42,energy);
+   function ember(u){
+    const scatter=1-blend;
+    const r=(outward*u*u+mix(-1,3,seed))*scatter;
+    const drag=tangential*u*scatter;
+    return [x+normalX*r+normalY*drag,y+normalY*r-normalX*drag];
+   }
+   if(age<.02 || age>.98)continue;
+   const alpha=age<.63?1:0;
+   const color=normalX>.28&&energy>.27?2:energy>.46?1:0;
+   strokes[color*2+alpha]+='M'+coords(ember(Math.max(0,age-streak)))+'L'+coords(ember(age));
+  }
+  sparks.forEach((path,i)=>path.setAttribute('d',strokes[i]));
+  if(sparks[0])sparks[0].parentElement.style.opacity=String(Math.min(1,progress*6)*(1-blend)**1.85);
+ }
+ function finalStage(){
+  running=false;
+  if(frame)window.cancelAnimationFrame(frame);
+  frame=0;
+  const g=geometry=layout();
+  placeLogo(g.dockBox.left,g.dockBox.top,g.dockBox.width,1);
+  paths.forEach(path=>path.setAttribute('d',pathData(1,1,g)));
+  sparks.forEach(path=>path.setAttribute('d',''));
+  arrowTip(g,1);
+  screen.classList.remove('install-acting');
+ }
+ function tick(now){
+  frame=0;
+  if(!running)return;
+  start||=now;
+  const clock=(now-start)/pace;
+  const g=geometry;
+  const progress=smooth(clamp(clock/780));
+  const blend=smooth(clamp((clock-1130)/810));
+  const travel=smooth(clamp((clock-990)/830));
+  const markOn=smooth(clamp((clock-360)/460));
+  const size=g.r*1.56;
+  placeLogo(mix(g.cx-size*.5,g.dockBox.left,travel),mix(g.cy-size*.5,g.dockBox.top,travel),
+   mix(size*(.89+markOn*.11),g.dockBox.width,travel),markOn);
+  const stroke=pathData(progress,blend,g);
+  paths.forEach(path=>path.setAttribute('d',stroke));
+  paintSparks(progress,blend,clock,g);
+  arrowTip(g,smooth(clamp((clock-1700)/230)));
+  if(clock>=1680)screen.classList.add('install-revealed');
+  if(clock>=1970){finalStage();return}
+  frame=window.requestAnimationFrame(tick);
+ }
+ window.addEventListener('resize',()=>{if(running)geometry=layout();else finalStage()},{passive:true});
+ motion.addEventListener?.('change',()=>{if(motion.matches)finalStage()});
+ screen.addEventListener('focusin',()=>{if(running)finalStage()});
+ if(!play||motion.matches||!window.requestAnimationFrame){finalStage();return}
+ running=true;
+ geometry=layout();
+ logo.style.opacity='0';
+ screen.classList.add('install-acting');
+ frame=window.requestAnimationFrame(tick);
+}
+
 function revealApp(){
  const splash=$("#splash");
  if(!splash||document.body.classList.contains("app-ready"))return;
@@ -360,12 +551,23 @@ function revealApp(){
  splash.classList.add("done");
  splash.setAttribute("aria-hidden","true");
  setTimeout(()=>splash.remove(),350);
+ const welcome=$("#install-welcome");
+ if(installed && !previewLecture && welcome){
+  const key='ifm2027:'+storageScope+':standalone-welcome';
+  try{
+   if(!backend.getItem(key)){
+    backend.setItem(key,'1');
+    welcome.hidden=false;
+    setTimeout(()=>{welcome.hidden=true},2600);
+   }
+  }catch{}
+ }
 }
 function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v32 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v35 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -373,12 +575,16 @@ if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  const apple=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
  $('#install-ios').hidden=/Android/i.test(ua);
  $('#install-android').hidden=apple;
+ let play=true;
  try{
-  const key='ifm2027:'+storageScope+':install-intro';
-  if(params.get('motion')==='1' || !backend.getItem(key)){installScreen.classList.add('install-first');backend.setItem(key,'1')}
+  const key='ifm2027:'+storageScope+':portal-intro';
+  play=params.get('motion')==='1' || !backend.getItem(key);
+  backend.setItem(key,'1');
  }catch{}
  installScreen.hidden=false;
  document.body.classList.add('install-view');
+ if(apple)installScreen.classList.add('install-iphone');
+ if(installScreen.querySelector)stageInstallPortal(installScreen,play);
 }
 const forumNow=()=>previewLecture ? Date.parse('2027-01-20T17:10:00+03:00') : Date.now();
 const L=IFM.storage(backend,storageScope,()=>toast('Не удалось сохранить данные. До закрытия вкладки они останутся в памяти.'),{migrateLegacy:!previewLecture});
@@ -629,14 +835,6 @@ function resetBackdrop(){
   sheetBackdrop.style.opacity="";
  }
 }
-function sheetDeparture(sheet){
- const anchor=focusBeforeSheet?.closest?.('.event-ticket,.ev') || focusBeforeSheet;
- const source=anchor?.getBoundingClientRect?.();
- const bounds=sheet.getBoundingClientRect();
- const x=source?Math.max(-60,Math.min(60,source.x+source.width/2-bounds.x-bounds.width/2)):0;
- const y=source?Math.max(-110,Math.min(110,source.y+source.height/2-bounds.y-bounds.height/2)):70;
- return 'translate('+x+'px,'+y+'px) scale(.88)';
-}
 function animateSheet(sheet,frames,duration,after){
  sheetMotion?.cancel();
  if(!sheet.animate){after?.();return}
@@ -653,6 +851,9 @@ function sh(h,instant=false){
  const first=sheet.style.display!=='block';
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  sheetMotion?.cancel();
+ if(swipeMotion || swipe?.active)sheet.style.transform='';
+ cancelSwipeMotion();
+ swipe=undefined;
  sheetClosing=false;
  document.body.classList.remove("sheet-leaving");
  resetBackdrop();
@@ -678,6 +879,7 @@ function dismissSheet(){
  sheet.style.display='none';
  sheetMotion?.cancel();
  sheetMotion=null;
+ cancelSwipeMotion();
  sheetClosing=false;
  swipe=undefined;
  sheet.toggleAttribute?.('inert',false);
@@ -692,7 +894,7 @@ function dismissSheet(){
  focusBeforeSheet=null;
  return true;
 }
-function closeSh(animate=true,swipeFrom=0,updateHistory=true){
+function closeSh(animate=true,updateHistory=true){
  const sheet=$('#sh');
  if(sheet.style.display!=='block' || (sheetClosing && animate))return;
  const finish=()=>{if(dismissSheet() && updateHistory && location.hash==='#detail')history.back()};
@@ -702,13 +904,12 @@ function closeSh(animate=true,swipeFrom=0,updateHistory=true){
  resetBackdrop();
  const current=getComputedStyle(sheet);
  const from={opacity:Number(current.opacity),transform:current.transform};
+ cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
- const to=reduceMotion() ? {opacity:0} : swipeFrom
-  ? {opacity:1,transform:'translateX(100%)'}
-  : {opacity:0,transform:sheetDeparture(sheet)};
+ const to=reduceMotion() ? {opacity:0} : {opacity:0,transform:'translateY(70px) scale(.94)'};
  animateSheet(sheet,[from,to],reduceMotion()?110:260,finish);
 }
-window.addEventListener('popstate',()=>closeSh(false,0,false));
+window.addEventListener('popstate',()=>closeSh(false,false));
 const swipeSheet=$("#sh");
 const viewport=window.visualViewport;
 if(viewport){
@@ -732,7 +933,12 @@ if(viewport){
  for(const type of ["focusin","focusout"])swipeSheet.addEventListener(type,queueKeyboard);
 }
 let dragFrame;
+let swipeMotion;
 let preventSwipeClick=false;
+function cancelSwipeMotion(){
+ if(swipeMotion)window.cancelAnimationFrame(swipeMotion.frame);
+ swipeMotion=undefined;
+}
 function applyDrag(){
  dragFrame=undefined;
  if(swipe)paintDrag(swipe.dx,swipe.width);
@@ -740,6 +946,39 @@ function applyDrag(){
 function paintDrag(distance,width){
  swipeSheet.style.transform="translateX("+distance+"px)";
  if(sheetBackdrop)sheetBackdrop.style.opacity=String(.54*Math.max(0,1-distance/Math.max(1,width)));
+}
+function settleSwipe(position,velocity,width,dismiss){
+ cancelSwipeMotion();
+ const target=dismiss?width:0;
+ const finish=()=>{
+  swipeMotion=undefined;
+  if(dismiss){closeSh(false);return}
+  swipeSheet.style.transform="";
+  resetBackdrop();
+ };
+ if(!window.requestAnimationFrame || reduceMotion()){finish();return}
+ if(sheetBackdrop)sheetBackdrop.style.transition="none";
+ const state={position,velocity,dismiss,frame:undefined};
+ swipeMotion=state;
+ // Evaluate the critically damped spring from the release position and speed.
+ const omega=20;
+ const offset=position-target;
+ const slope=velocity+omega*offset;
+ let start;
+ const tick=now=>{
+  start??=now;
+  const elapsed=(now-start)/1000;
+  const decay=Math.exp(-omega*elapsed);
+  const remaining=(offset+slope*elapsed)*decay;
+  state.position=Math.max(0,target+remaining);
+  state.velocity=(slope-omega*(offset+slope*elapsed))*decay;
+  paintDrag(state.position,width);
+  if((dismiss && state.position>=target) || (Math.abs(remaining)<.55 && Math.abs(state.velocity)<12)){
+   finish();return;
+  }
+  state.frame=window.requestAnimationFrame(tick);
+ };
+ state.frame=window.requestAnimationFrame(tick);
 }
 document.addEventListener("pointerdown",()=>{preventSwipeClick=false},true);
 document.addEventListener("click",event=>{
@@ -750,25 +989,36 @@ document.addEventListener("click",event=>{
 },true);
 swipeSheet.addEventListener?.("pointerdown",event=>{
  if(!event.isPrimary || event.pointerType==="mouse" || sheetClosing || reduceMotion())return;
- if(event.clientX<28 || event.clientX>window.innerWidth*.6 || event.target.closest("input,textarea,select,[contenteditable],button,a"))return;
+ const interrupted=swipeMotion;
+ if(event.clientX<28 || (!interrupted && event.clientX>window.innerWidth*.6)
+   || event.target.closest("input,textarea,select,[contenteditable],button,a"))return;
  const x=event.clientX,t=event.timeStamp;
- swipe={id:event.pointerId,x,y:event.clientY,dx:0,width:swipeSheet.clientWidth,active:false,sampleX:x,sampleT:t,lastX:x,lastT:t};
+ const start=interrupted?.position??0;
+ const width=swipeSheet.clientWidth;
+ swipe={id:event.pointerId,x,y:event.clientY,dx:start,start,width,active:Boolean(interrupted),
+  samples:[{x,t}],interrupted};
+ if(interrupted){
+  cancelSwipeMotion();
+  swipeSheet.setPointerCapture?.(event.pointerId);
+ }
 });
 swipeSheet.addEventListener?.("pointermove",event=>{
  if(event.pointerId!==swipe?.id)return;
  const x=event.clientX,t=event.timeStamp,dx=x-swipe.x,dy=event.clientY-swipe.y;
  if(!swipe.active){
-  if(Math.hypot(dx,dy)<12)return;
+  if(Math.hypot(dx,dy)<10)return;
   if(dx<Math.abs(dy)*1.7 || dx<=0){swipe=undefined;return}
   swipe.active=true;
   if(sheetBackdrop)sheetBackdrop.style.transition="none";
   sheetMotion?.cancel();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
- if(t-swipe.sampleT>90){swipe.sampleX=swipe.lastX;swipe.sampleT=swipe.lastT}
- swipe.lastX=x;
- swipe.lastT=t;
- swipe.dx=Math.max(0,dx);
+ swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);
+ swipe.samples.push({x,t});
+ const distance=swipe.start+dx;
+ const overshoot=distance-swipe.width;
+ const resistance=overshoot>0?(overshoot*.55*swipe.width)/(swipe.width+overshoot*.55):0;
+ swipe.dx=Math.max(0,overshoot>0?swipe.width+resistance:distance);
  if(dragFrame===undefined){
   if(window.requestAnimationFrame)dragFrame=window.requestAnimationFrame(applyDrag);
   else applyDrag();
@@ -776,22 +1026,25 @@ swipeSheet.addEventListener?.("pointermove",event=>{
 });
 function endSwipe(event){
  if(event.pointerId!==swipe?.id)return;
- const {active,dx,width,sampleX,sampleT,lastX,lastT}=swipe;
+ const {active,dx,width,samples,interrupted}=swipe;
  swipe=undefined;
  if(dragFrame!==undefined){window.cancelAnimationFrame(dragFrame);dragFrame=undefined}
  if(!active)return;
  const released=event.type==="pointerup";
  if(released)preventSwipeClick=true;
- const speed=(lastX-sampleX)/Math.max(1,event.timeStamp-sampleT);
- const flick=dx>=36 && event.timeStamp-lastT<120 && speed>=.24;
- if(released && (dx>=width*.32 || flick)){
-  paintDrag(dx,width);
-  closeSh(true,dx);
+ if(released && samples.length===1 && interrupted){
+  settleSwipe(dx,interrupted.velocity,width,interrupted.dismiss);
   return;
  }
- swipeSheet.style.transform="";
- resetBackdrop();
- if(dx)animateSheet(swipeSheet,[{transform:"translateX("+dx+"px)"},{transform:"none"}],160);
+ const last=samples.at(-1);
+ const first=samples.find(sample=>event.timeStamp-sample.t<=100)??last;
+ const measured=last.t>first.t?(last.x-first.x)*1000/(last.t-first.t):0;
+ const speed=released?Math.max(-1700,Math.min(1700,measured)):0;
+ const rate=.998;
+ const projected=dx+(speed/1000)*rate/(1-rate);
+ const dismiss=released && (projected>=width*.32 && (dx>=36 || Boolean(interrupted)));
+ paintDrag(dx,width);
+ settleSwipe(dx,speed,width,dismiss);
 }
 for(const type of ["pointerup","pointercancel","lostpointercapture"])swipeSheet.addEventListener?.(type,endSwipe);
 document.addEventListener('keydown',event=>{const sheet=$('#sh');if(sheet.style.display!=='block')return;if(event.key==='Escape'){event.preventDefault();closeSh(false);return}if(event.key!=='Tab')return;const els=[...sheet.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(el=>!el.disabled);if(!els.length)return;const first=els[0],last=els[els.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}})

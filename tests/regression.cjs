@@ -331,3 +331,41 @@ test('speaker notes display existing lecture text and edit the same record used 
  assert.match(elements['#sh'].innerHTML,/id="event-note"[\s\S]*Дополнено из спикера/);
  assert.match(vm.runInContext('buildExport()',ctx),/Спикер: Asi Wind[\s\S]*Дополнено из спикера/);
 });
+
+test('a settling swipe can be caught and reversed before the card closes',async()=>{
+ const {ctx,elements}=app({ok:true,json:async()=>data});await flush();
+ const sheet=elements['#sh'],backdrop=elements['#sheet-backdrop'];
+ const frames=new Map();
+ let nextFrame=0;
+ ctx.window.requestAnimationFrame=fn=>{frames.set(++nextFrame,fn);return nextFrame};
+ ctx.window.cancelAnimationFrame=id=>frames.delete(id);
+ const tick=time=>{const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(time))};
+ vm.runInContext("openEv('b5')",ctx);
+ const send=(type,x,time,options={})=>sheet.listeners[type]({
+  type,isPrimary:true,pointerType:'touch',pointerId:5,clientX:x,clientY:120,
+  target:{closest:()=>null},timeStamp:time,...options
+ });
+ send('pointerdown',60,0);
+ send('pointermove',142,60);
+ send('pointerup',142,65);
+ tick(70);tick(102);
+ const inFlight=parseFloat(sheet.style.transform.split('(')[1]);
+ assert.ok(inFlight>82 && inFlight<390);
+ send('pointerdown',200,105);
+ assert.equal(frames.size,0);
+ assert.equal(parseFloat(sheet.style.transform.split('(')[1]),inFlight);
+ send('pointermove',72,142);
+ tick(150);
+ assert.ok(parseFloat(sheet.style.transform.split('(')[1])<inFlight);
+ send('pointerup',72,151);
+ for(let t=165;t<1050;t+=16)tick(t);
+ assert.equal(sheet.style.display,'block');
+ assert.equal(sheet.style.transform,'');
+ assert.equal(backdrop.style.opacity,'');
+ send('pointerdown',65,1100);
+ send('pointermove',251,1166);
+ send('pointerup',251,1170);
+ for(let t=1180;t<1950;t+=16)tick(t);
+ assert.equal(sheet.style.display,'none');
+ assert.equal(frames.size,0);
+});
