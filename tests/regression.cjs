@@ -79,7 +79,7 @@ test('short tabs keep navigation outside scroll area; sheet restores its scroll 
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.ok(html.indexOf('<nav id="nv"')>html.indexOf('<div id="tab-preview"'));
  assert.match(html,/body\{position:relative;[^}]*height:100dvh/);
- assert.match(html,/body:not\(\.install-view\)\{display:flex;flex-direction:column\}/);
+ assert.match(html,/body:not\(\.install-view\)\{display:flex;flex-direction:column;height:var\(--app-viewport-height,100dvh\)\}/);
  assert.match(html,/\.app-scroll\{flex:1 1 auto;min-height:0;[^}]*overflow-y:auto/);
  assert.match(html,/nav\{position:relative;flex:none;/);
  vm.runInContext("openEv('a1')",ctx);
@@ -221,6 +221,10 @@ test('delay keeps planned pauses, finishing recalculates from the actual end',as
  assert.equal(times(b.ctx,['a6'])[0][1],'15:55');
  const c=await live({live:{a5:{ended:Date.parse('2027-01-19T16:10:00+03:00')}}});
  assert.deepEqual(times(c.ctx,['a6']),[['a6','16:25','moved',false]]);
+ vm.runInContext('S.live.a6={start:"15:30"}',c.ctx);
+ assert.equal(times(c.ctx,['a6'])[0][1],'16:10');
+ vm.runInContext('S.live.a6={start:"16:15"}',c.ctx);
+ assert.equal(times(c.ctx,['a6'])[0][1],'16:15');
  vm.runInContext('S=IFM.state({live:{a6:{start:"15:30"}}})',c.ctx);
  assert.equal(times(c.ctx,['a6'])[0][1],'15:30');
 });

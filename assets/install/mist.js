@@ -118,6 +118,7 @@
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
+    if (document.body.matches('.tab-moving,.sheet-moving')) { last = now; return; }
     const interval = install?.classList.contains('install-acting') ? 76 : install ? 31 : 42;
     if (last && now - last < interval) return;
     if (last) elapsed += Math.min(.09, (now - last) / 1000);

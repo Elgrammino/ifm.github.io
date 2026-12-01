@@ -55,12 +55,6 @@
 
 nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 
-/* ── Фильтры: золотая «таблетка» перетекает между кнопками ────────────── */
-.tabs, .day-selector { position: relative; }
-.tabs .chip { position: relative; z-index: 1; }
-.flip-ghost { position: absolute; z-index: 0; border-radius: 99px; background: var(--gold); pointer-events: none; transform-origin: top left; }
-.chip.flip-wait { background: transparent !important; border-color: transparent !important; }
-
 /* ── Лист деталей: размытие фона ──────────────────────────────────────── */
 .sheet-open .sheet-backdrop { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
 

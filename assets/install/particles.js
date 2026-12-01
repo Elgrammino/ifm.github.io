@@ -9,6 +9,7 @@
   const body = document.body;
   const splash = document.querySelector('#splash');
   const installMark = document.querySelector('#install-mark');
+  const tabPreview = document.querySelector('#tab-preview-page');
   const visitor = document.querySelector('#v');
   const scroller = document.querySelector('#app-scroll');
 
@@ -256,13 +257,18 @@
     if (lastDraw && now - lastDraw < 30) { wake(); return; }
     lastDraw = now;
     ctx.clearRect(0, 0, width, height);
+    const canvasRect = canvas.getBoundingClientRect();
+    ctx.save();
+    ctx.translate(-canvasRect.left, -canvasRect.top);
     batches = Array(batchCount);
     const time = now / 1000;
     const rect = mark?.getBoundingClientRect();
-    const visibleMark = rect && rect.width && rect.bottom > 0 && rect.top < height;
+    const bounds = mark?.closest('#app-scroll,#tab-preview')?.getBoundingClientRect() || canvasRect;
+    const visibleMark = rect && rect.width && rect.bottom > bounds.top && rect.top < bounds.bottom
+      && rect.right > bounds.left && rect.left < bounds.right;
     if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
     if (visibleMark) {
-      const radius = rect.width * .382;
+      const radius = Math.min(rect.width, rect.height) * .418;
       const progress = mark === installMark ? markProgress : 1;
       drawHalo({
         cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, r: radius, progress,
@@ -273,7 +279,7 @@
     bursts = bursts.filter(source => now - source.started < 730);
     for (const source of bursts) drawBurst(source, now);
     flushSparks();
-    ctx.globalAlpha = 1;
+    ctx.restore();
     if (visibleMark || portal || guide || bursts.length) wake();
   }
 
@@ -281,7 +287,7 @@
     mark = body.classList.contains('install-view') ? installMark
       : body.classList.contains('sheet-open') ? null
       : body.classList.contains('loading') && !body.classList.contains('installed') ? splash.querySelector('img')
-      : visitor.querySelector('.hero img');
+      : visitor.querySelector('.hero img') || tabPreview?.querySelector('.hero img');
     wake();
   }
   function resize() {
@@ -316,6 +322,7 @@
   const observer = new MutationObserver(selectMark);
   observer.observe(body, { attributes: true, attributeFilter: ['class'] });
   observer.observe(visitor, { childList: true });
+  if(tabPreview)observer.observe(tabPreview, { childList: true });
   scroller.addEventListener('scroll', wake, { passive: true });
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pagehide', pause);

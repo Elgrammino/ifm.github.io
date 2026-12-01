@@ -5,7 +5,6 @@
   'use strict';
   const body = document.body;
   const view = document.getElementById('v');
-  const sheet = document.getElementById('sh');
   if (!view || !view.animate) return;
 
   const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -13,90 +12,6 @@
   const navButtons = Array.from(document.querySelectorAll('#nv [data-view]'));
   const navIndex = () => navButtons.findIndex(b => b.getAttribute('aria-current') === 'page');
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-
-  /* ── 1. Выход экрана: каскад карточек + направление по вкладкам ─────── */
-  let lastKey = '', lastIdx = -1, raf = 0, pendingFirst = false;
-
-  const stateKey = () => {
-    const on = Array.from(view.querySelectorAll('.chip[aria-pressed="true"], .subview .btn[aria-pressed="true"]'));
-    return navIndex() + '|' + on.map(n => n.textContent.trim()).join(',');
-  };
-
-  function cascade(dir, sameTab, first) {
-    const items = sameTab
-      ? Array.from(view.querySelectorAll(':scope > .cd'))
-      : Array.from(view.children);
-    items.slice(0, 12).forEach((el, i) => {
-      const dx = sameTab || first ? 0 : dir * 18;
-      const dy = sameTab ? 10 : 20;
-      el.animate(
-        [{ opacity: 0, transform: `translate(${dx}px,${dy}px)` }, { opacity: 1, transform: 'none' }],
-        { duration: sameTab ? 340 : 560, delay: (first ? 140 : 0) + i * (sameTab ? 26 : 42), easing: EASE, fill: 'backwards' }
-      );
-    });
-  }
-
-  function onView() {
-    raf = 0;
-    const fromSwipe = view.dataset.fromTabSwipe === 'true';
-    delete view.dataset.fromTabSwipe;
-    if (reduce.matches) { snapshotChips(); return; }
-    if (body.classList.contains('loading')) { pendingFirst = true; return; }
-    const idx = navIndex();
-    const key = stateKey();
-    if (!fromSwipe) flipChips();
-    if (key !== lastKey) {
-      const first = lastKey === '';
-      if (!fromSwipe) cascade(Math.sign(idx - lastIdx) || 1, !first && idx === lastIdx, first);
-      lastKey = key;
-      lastIdx = idx;
-    }
-    snapshotChips();
-  }
-  const schedule = () => { if (!raf) raf = requestAnimationFrame(onView); };
-  new MutationObserver(schedule).observe(view, { childList: true });
-
-  // первая отрисовка идёт под заставкой — ждём, пока она уйдёт
-  new MutationObserver(() => {
-    if (pendingFirst && !body.classList.contains('loading')) { pendingFirst = false; schedule(); }
-  }).observe(body, { attributes: true, attributeFilter: ['class'] });
-
-  /* ── 2. Золотая «таблетка» фильтра перетекает на новую кнопку ───────── */
-  let chipRects = {};
-  const groupOf = chip => (chip.closest('[role="group"]') || chip.parentElement);
-  const groupKey = chip => navIndex() + ':' + (groupOf(chip).getAttribute('aria-label') || chip.parentElement.className);
-
-  function snapshotChips() {
-    chipRects = {};
-    view.querySelectorAll('.chip[aria-pressed="true"]').forEach(chip => {
-      chipRects[groupKey(chip)] = { l: chip.offsetLeft, t: chip.offsetTop, w: chip.offsetWidth, h: chip.offsetHeight };
-    });
-  }
-
-  function flipChips() {
-    if (reduce.matches) return;
-    view.querySelectorAll('.chip[aria-pressed="true"]').forEach(chip => {
-      const from = chipRects[groupKey(chip)];
-      if (!from) return;
-      const to = { l: chip.offsetLeft, t: chip.offsetTop, w: chip.offsetWidth, h: chip.offsetHeight };
-      if (from.l === to.l && from.t === to.t && from.w === to.w) return;
-      const host = chip.offsetParent || chip.parentElement;
-      const ghost = document.createElement('span');
-      ghost.className = 'flip-ghost';
-      host.appendChild(ghost);
-      chip.classList.add('flip-wait');
-      if (!to.w || !to.h) { ghost.remove(); chip.classList.remove('flip-wait'); return; }
-      Object.assign(ghost.style,{left:to.l+'px',top:to.t+'px',width:to.w+'px',height:to.h+'px'});
-      const done = () => { ghost.remove(); chip.classList.remove('flip-wait'); };
-      const a = ghost.animate([
-        {transform:`translate(${from.l-to.l}px,${from.t-to.t}px) scale(${from.w/to.w},${from.h/to.h})`},
-        {transform:'none'}
-      ], { duration: 380, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'both' });
-      const ink = getComputedStyle(chip).color;
-      chip.animate([{ color: '#f7f2fb' }, { color: '#f7f2fb', offset: .38 }, { color: ink, offset: .52 }], { duration: 380 });
-      a.onfinish = done; a.oncancel = done;
-    });
-  }
 
   /* ── 3. Свет под пальцем на карточках ───────────────────────────────── */
   const GLOW = '.cd, .next-event, .ann > .event-ticket';
@@ -159,23 +74,6 @@
     };
   }
 
-  /* ── 6. Лист деталей: содержимое въезжает каскадом ──────────────────── */
-  if (sheet) {
-    let played = false;
-    const playSheet = () => {
-      if (!body.classList.contains('sheet-open')) { played = false; return; }
-      if (played || reduce.matches || !sheet.children.length) return;
-      played = true;
-      Array.from(sheet.children).filter(el => !el.matches('.back')).slice(0, 9).forEach((el, i) => el.animate(
-        [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 480, delay: 90 + i * 45, easing: EASE, fill: 'backwards' }
-      ));
-    };
-    new MutationObserver(playSheet).observe(sheet, { childList: true });
-    new MutationObserver(playSheet).observe(body, { attributes: true, attributeFilter: ['class'] });
-  }
-
-
   /* ── 7. Скелетоны на заставке ───────────────────────────────────────── */
   const splash = document.getElementById('splash');
   if (splash && !splash.querySelector('.sk-stack')) {
@@ -230,13 +128,15 @@
   }
 
   /* ── 9. Сдвиг расписания и новые новости: меняется — подсвечиваем ───── */
-  let timeSnap = {}, newsFirst = '';
+  let timeSnap = {}, newsFirst = '', timeContext;
+  const currentContext = () => navIndex() + '|' + Array.from(view.querySelectorAll('.chip[aria-pressed="true"]'), el => el.dataset.filterKey).join(',');
   const timeKey = (el, i) => {
     const ev = el.closest('[data-open-event]') || el.querySelector && el.querySelector('[data-open-event]');
     return ev ? 'e' + ev.getAttribute('data-open-event') : el.className + i;
   };
   const timeNodes = () => Array.from(view.querySelectorAll('.tm, .event-cue time, .next-event time'));
   function snapTimes() {
+    timeContext = currentContext();
     timeSnap = {};
     timeNodes().forEach((el, i) => { timeSnap[timeKey(el, i)] = el.textContent.trim(); });
     const c = view.querySelector('.cd');
@@ -259,8 +159,7 @@
   }
   // подключаемся к жизненному циклу экрана: сравнение до и после перерисовки
   new MutationObserver(() => {
-    if (body.classList.contains('loading') || !lastKey) return;
-    if (stateKey() === lastKey) highlightChanges();
+    if (!body.classList.contains('loading') && !body.classList.contains('tab-moving') && currentContext() === timeContext) highlightChanges();
     snapTimes();
   }).observe(view, { childList: true });
   setTimeout(snapTimes, 0);
@@ -421,5 +320,4 @@
     reduce.addEventListener?.('change', syncGuide);
   }
 
-  schedule();
 })();

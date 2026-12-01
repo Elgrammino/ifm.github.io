@@ -13,9 +13,10 @@
 :root{--bg:var(--color-background);--ln:var(--color-border);--m:var(--color-text-muted);--lime:var(--color-live);--vio:#a35cff;--gold:var(--color-action);--surface:var(--color-surface);--surface-strong:color-mix(in srgb,var(--surface) 70%,var(--bg));--ink-on-gold:var(--color-on-action);--ease-out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{position:relative;isolation:isolate;margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--color-text);font:var(--weight-body) var(--size-body)/var(--leading-body) var(--font-body)}
-body:not(.install-view){display:flex;flex-direction:column}
+body:not(.install-view){display:flex;flex-direction:column;height:var(--app-viewport-height,100dvh)}
 .app-scroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scroll-padding-bottom:var(--space-2);padding-bottom:var(--space-2)}
 #tab-preview-page{min-height:100%}
+.tab-moving #tab-current .hero,.tab-moving #tab-current .cd{animation:none}
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
 .skip{position:absolute;left:16px;top:-100px;z-index:40;padding:10px 14px;background:var(--gold);color:var(--ink-on-gold)}.skip:focus-visible{top:calc(8px + env(safe-area-inset-top))}
 .btn,.chip,.st,.ann-controls button{transition:transform 120ms var(--ease-out)}
@@ -85,7 +86,7 @@ small,.m{color:var(--m);font-size:14px}
  .portrait-shine::before{content:"";position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;background:conic-gradient(#fff2d9 0deg,var(--vio) 28deg,#a35cff55 95deg,#6a319060 170deg,#d5ff7240 244deg,var(--lime) 328deg,#fff2d9 360deg);animation:portrait-orbit 16s linear infinite}
 }
 @keyframes portrait-orbit{from{transform:translate(-50%,-50%) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn)}}
-.sheet-open #v .portrait-shine::before{animation-play-state:paused}
+.sheet-open #v .portrait-shine::before,.tab-moving .portrait-shine::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.portrait-shine::before{animation:none;transform:translate(-50%,-50%)}}
 .ann-speaker { display: flex; gap: var(--space-3); align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font-weight: 700; margin-bottom: var(--space-3); }
 .ann-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -137,12 +138,14 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
 @media(prefers-reduced-transparency:reduce){
  .nav-glass,.nav-curve-glass{background:var(--nav-surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+.tab-moving .nav-curve-glass{background:var(--nav-surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 .nav-glass::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,var(--bg))}
 .nav-track{
  position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
 }
 .nav-marker{position:absolute;inset:0 auto auto 0;width:20%;height:0;pointer-events:none}
 .app-ready .nav-marker,.app-ready .nav-item{transition:transform var(--motion-slide) var(--nav-ease)}
+.app-ready.tab-dragging .nav-marker,.app-ready.tab-dragging .nav-item{transition:none}
 .nav-curve{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(88px,160%,156px);height:27px}
 .nav-curve-glass{
  --nav-curve-shape:polygon(0% 100%,3.3% 100%,4.42% 100%,5.64% 99.83%,6.97% 99.4%,8.4% 98.65%,9.9% 97.53%,11.47% 95.95%,13.11% 93.87%,14.79% 91.21%,15.81% 89.26%,16.8% 87.17%,17.78% 84.87%,18.78% 82.31%,19.85% 79.41%,21% 76.13%,22.28% 72.39%,23.71% 68.13%,25.48% 62.76%,26.91% 58.21%,28.09% 54.29%,29.13% 50.77%,30.13% 47.46%,31.18% 44.15%,32.39% 40.63%,33.86% 36.7%,34.77% 34.37%,35.65% 32.17%,36.53% 30.08%,37.42% 28.1%,38.33% 26.24%,39.28% 24.5%,40.28% 22.85%,41.35% 21.32%,42.64% 19.78%,43.88% 18.59%,45.07% 17.71%,46.21% 17.12%,47.27% 16.75%,48.27% 16.59%,49.19% 16.59%,50.02% 16.7%,50.85% 16.6%,51.76% 16.62%,52.76% 16.81%,53.83% 17.2%,54.96% 17.81%,56.16% 18.68%,57.41% 19.84%,58.7% 21.32%,59.78% 22.85%,60.79% 24.5%,61.74% 26.24%,62.65% 28.1%,63.53% 30.08%,64.4% 32.17%,65.28% 34.37%,66.19% 36.7%,67.66% 40.56%,68.86% 44.02%,69.92% 47.3%,70.92% 50.6%,71.96% 54.13%,73.14% 58.09%,74.57% 62.69%,76.34% 68.13%,77.79% 72.39%,79.07% 76.13%,80.22% 79.41%,81.28% 82.31%,82.29% 84.87%,83.26% 87.17%,84.24% 89.26%,85.26% 91.21%,86.94% 93.88%,88.58% 95.98%,90.15% 97.58%,91.65% 98.74%,93.07% 99.5%,94.41% 99.92%,95.63% 100%,96.75% 100%,100% 100%);
@@ -166,11 +169,42 @@ nav button[data-view="prog"]{color:var(--gold)}
 nav button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50% + 10px);width:6px;height:6px;border-radius:50%;background:var(--lime)}
 @media(prefers-reduced-motion:reduce){.app-ready .nav-marker,.app-ready .nav-item,.nav-icon{transition:none}nav button:active .nav-icon{transform:none}}
+.admin{display:grid;gap:var(--space-5);line-height:1.4}
+.admin h1,.admin h2,.admin p{margin:0}
+.admin h1{font-size:clamp(var(--size-heading),6vw,var(--size-title))}
+.admin h2{font-size:var(--size-subheading)}
+.admin-heading,.admin-group,.admin-fields{display:grid;gap:var(--space-3)}
+.admin-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1);padding:var(--space-1);border:1px solid var(--ln);border-radius:var(--radius-control);background:var(--color-field)}
+.admin-switch button{min-height:var(--target-touch);border:1px solid transparent;border-radius:var(--radius-control);background:none;color:var(--m);padding:var(--space-2);font-weight:var(--weight-action);overflow-wrap:anywhere}
+.admin-switch [aria-pressed="true"]{border-color:var(--color-control-border);background:var(--surface);color:var(--color-text)}
+.admin-pane{display:grid;gap:var(--space-5)}
+.admin-pane[hidden],.admin-fields[hidden]{display:none}
+.admin-group{padding:var(--space-4);border:1px solid var(--ln);border-radius:var(--radius-card);background:var(--surface)}
+.admin-group label{display:grid;gap:var(--space-1);min-width:0;margin:0;font-size:var(--size-caption);font-weight:var(--weight-action)}
+.admin-group input,.admin-group select,.admin-group textarea{max-width:100%;width:100%;min-height:var(--target-touch);margin:0}
+.admin-group .btn{min-width:0;white-space:normal}
+.admin-schedule{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--ln);border-radius:var(--radius-control);background:var(--color-field)}
+.admin-schedule p{display:grid;gap:var(--space-1)}
+.admin-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.admin-schedule time{color:var(--gold);font-variant-numeric:tabular-nums}
+.admin-preview{min-height:2.5em;color:var(--m);font-size:var(--size-caption);overflow-wrap:anywhere}
+.admin-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--space-2)}
+.admin-summary small{font-variant-numeric:tabular-nums}
+.admin-list{display:grid;gap:var(--space-2)}
+.admin-list .pr{flex-wrap:wrap}
+.admin-list .b{min-width:min(100%,9rem);overflow-wrap:anywhere}
+.admin-tools{display:grid;gap:var(--space-3)}
+.admin-tools>summary{cursor:pointer;min-height:var(--target-touch);padding-block:var(--space-3)}
+.admin-tools[open]>summary{margin-bottom:var(--space-3)}
+.admin-danger{color:var(--gold)}
+@media(min-width:420px){.admin-switch{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}}
 .sheet-backdrop{position:fixed;inset:0;z-index:8;background:#07040d;opacity:0;pointer-events:none;transition:opacity var(--motion-ui) var(--ease-out)}
 .sheet-open .sheet-backdrop{opacity:.54}
 .sheet-open.sheet-leaving .sheet-backdrop{opacity:0}
 @media(prefers-reduced-motion:reduce){.sheet-backdrop{transition-duration:110ms}}
 #sh{position:fixed;inset:0;height:100dvh;z-index:9;background:var(--bg);background:color-mix(in srgb,var(--bg) 76%,transparent);overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 12px) 0 calc(24px + env(safe-area-inset-bottom));display:none}
+#sh:has(.admin){background:var(--bg)}
+.sheet-open .install-welcome{display:none}
 .back{margin:0 calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
 .toast{position:fixed;left:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-left));right:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-right));bottom:calc(var(--nav-clearance) + 4px);z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--gold);color:var(--color-text);box-shadow:var(--shadow-raised);font-weight:700;border-radius:14px;padding:12px 14px;transition:transform var(--motion-ui) var(--ease-out),opacity var(--motion-ui) var(--ease-out)}
 .toast.leaving{opacity:0;transform:translateY(14px);transition-duration:var(--motion-exit)}
@@ -211,8 +245,8 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 .app-update .btn:disabled{opacity:.68}
 :root{--nav-safe-bottom:env(safe-area-inset-bottom,0px)}
 body{--nav-bottom:max(4px,var(--nav-safe-bottom));--nav-clearance:calc(var(--nav-height,calc(52px + var(--nav-bottom))) + 27px + var(--space-2))}
-/* Standalone uses the top 10px of the bottom inset while leaving room for the Home indicator. */
-body.installed{--nav-bottom:max(4px,calc(var(--nav-safe-bottom) - 10px))}
+/* The installed shell already reserves space around the iOS Home indicator. */
+body.installed{--nav-bottom:clamp(4px,calc(var(--nav-safe-bottom) - 20px),14px)}
 #sh{top:var(--sheet-viewport-top,0px);height:var(--sheet-viewport-height,100dvh)}
 html{overscroll-behavior:none}
 .topics{flex-wrap:wrap;overflow:visible}
@@ -408,8 +442,8 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div>
 <div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
- <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main></div></div>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v46</span></div>
+ <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v47</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:fixed tw:z-4 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -469,16 +503,22 @@ function stageInstallPortal(screen,play){
   const box=svg.getBoundingClientRect();
   const width=box.width||window.innerWidth,height=box.height||window.innerHeight;
   const copyBox=copy.getBoundingClientRect();
+  const anchor=dock.getBoundingClientRect();
   const viewport=window.visualViewport;
-  const visibleBottom=viewport?.scale===1?Math.min(height,viewport.offsetTop+viewport.height):height;
+  const unzoomed=viewport?.scale===1;
+  const visibleLeft=unzoomed?Math.max(0,viewport.offsetLeft-box.left):0;
+  const visibleTop=unzoomed?Math.max(0,viewport.offsetTop-box.top):0;
+  const visibleRight=unzoomed?Math.min(width,viewport.offsetLeft+viewport.width-box.left):width;
+  const visibleBottom=unzoomed?Math.min(height,viewport.offsetTop+viewport.height-box.top):height;
   const nativeTarget=screen.classList.contains('install-iphone') && width<=560 && height>width;
   // In the compact iPhone toolbar, the menu is inset from the right edge.
   // Safari chrome is outside the DOM; draw to the viewport edge at its measured alignment.
   const menuInset=Math.min(64,Math.max(43,width*.135));
-  const endX=nativeTarget?width-menuInset:Math.min(width-22,copyBox.right);
-  const endY=nativeTarget?visibleBottom-9:Math.min(height-24,copyBox.bottom+16);
-  return {width,height,nativeTarget,endX,endY,
-   cx:width*.5,cy:height*.48,r:Math.min(144,width*.335,height*.23)};
+  const endX=nativeTarget?visibleRight-menuInset:Math.min(width-22,copyBox.right-box.left);
+  const endY=nativeTarget?visibleBottom-9:Math.min(height-24,copyBox.bottom-box.top+16);
+  return {left:box.left,top:box.top,anchor,nativeTarget,endX,endY,
+   cx:(visibleLeft+visibleRight)/2,cy:visibleTop+(visibleBottom-visibleTop)*.48,
+   r:Math.min(144,(visibleRight-visibleLeft)*.335,(visibleBottom-visibleTop)*.23)};
  }
  function ring(t,g){
   const angle=startAngle+t*turn;
@@ -533,10 +573,10 @@ function stageInstallPortal(screen,play){
   const travel=smooth(clamp((clock-1160)/930));
   const markOn=smooth(clamp((clock-535)/430));
   const corner=smooth(clamp((clock-2150)/700));
-  const anchor=dock.getBoundingClientRect();
+  const anchor=g.anchor;
   const size=mix(g.r*2*(.89+markOn*.11),anchor.width,travel);
-  const x=mix(g.cx-anchor.left,anchor.width*.5,travel)-size*.5;
-  const y=mix(g.cy-anchor.top,anchor.height*.5,travel)-size*.5;
+  const x=mix(g.left+g.cx-anchor.left,anchor.width*.5,travel)-size*.5;
+  const y=mix(g.top+g.cy-anchor.top,anchor.height*.5,travel)-size*.5;
   logo.style.transform=`translate3d(${x}px,${y}px,0) scale(${size/Math.max(1,anchor.width)})`;
   logo.style.opacity=String(markOn);
   const trace=pathPoints(progress,blend,g);
@@ -544,9 +584,9 @@ function stageInstallPortal(screen,play){
   paths.forEach(path=>path.setAttribute('d',stroke));
   strokes.style.opacity=String(smooth(clamp((blend-.76)/.24)));
   window.IFMParticles?.portal({
-   cx:g.cx,cy:g.cy,r:g.r,startAngle,progress,
+   cx:g.left+g.cx,cy:g.top+g.cy,r:g.r,startAngle,progress,
    opacity:Math.min(1,progress*5)*(1-smooth(clamp((blend-.78)/.22))),
-   trace:blend>0?trace:null,morph:blend
+   trace:blend>0?trace.map(([x,y])=>[x+g.left,y+g.top]):null,morph:blend
   },corner);
   arrowTip(g,smooth(clamp((clock-1850)/320)));
   if(blend>.86)screen.classList.add('install-aimed');
@@ -557,6 +597,8 @@ function stageInstallPortal(screen,play){
  const resize=()=>{if(running)geometry=layout();else finalStage()};
  window.addEventListener('resize',resize,{passive:true});
  window.visualViewport?.addEventListener('resize',resize,{passive:true});
+ window.visualViewport?.addEventListener('scroll',resize,{passive:true});
+ if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(dock);
  motion.addEventListener?.('change',()=>{if(motion.matches)finalStage()});
  screen.addEventListener('focusin',()=>{if(running)finalStage()});
  if(!play||motion.matches||!window.requestAnimationFrame){finalStage();return}
@@ -604,7 +646,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v46 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v47 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -633,7 +675,7 @@ const tm=t=>moscowTime.format(t);
 const plural=(n,a,b,c)=>{const m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c};
 /* Пересчёт дня: плановая пауза между событиями сохраняется, отметки администратора (S.live) сдвигают остаток дня. */
 function build(state,now=forumNow()){
- const base=[...D.events,...state.add].map(e=>({...e,plan:T0+e.day*864e5+hm(e.t)*6e4+state.shift*6e4})).sort((a,b)=>a.plan-b.plan);
+ const base=[...D.events,...state.add].map(e=>({...e,plan:T0+e.day*864e5+hm(e.t)*6e4+state.shift*6e4})).sort((a,b)=>a.day-b.day||a.plan-b.plan);
  let prev=null;
  const fin=Number.isFinite;
  const list=base.map(e=>{
@@ -643,8 +685,9 @@ function build(state,now=forumNow()){
   let ts=e.plan,eta='',est=false;
   if(prev){const after=prev.end+Math.max(0,e.plan-prev.planEnd);if(after>e.plan){ts=after;est=prev.est;eta=est?'estimate':'moved'}}
   if(l.start){ts=T0+e.day*864e5+hm(l.start)*6e4;est=false;eta=ts!==e.plan?'moved':''}
-  if(fin(l.started)){ts=l.started;est=false;eta=ts>e.plan?'moved':''}
-  const ended=fin(l.ended),end=ended?l.ended:ts+len+(l.delay||0)*6e4;
+  if(fin(l.started)){ts=l.started;est=false;eta=ts!==e.plan?'moved':''}
+  if(prev && ts<prev.end){ts=prev.end;est=prev.est;eta=est?'estimate':'moved'}
+  const ended=fin(l.ended),end=ended?Math.max(ts,l.ended):ts+len+(l.delay||0)*6e4;
   const item={...e,ts,end,planEnd,eta,est:!ended&&(l.delay>0||est),mark:l,live:false,over:false,unknown:false,held:false};
   prev=item;return item;
  });
@@ -711,7 +754,7 @@ function stagePortrait(s,variant){
  </span>`;
 }
 function nowSpeaker(s){
- return `<button type="button" class="now-speaker" onclick="openSp('${s.id}')">${stagePortrait(s,'now')}<span dir="auto">${esc(speakerCardName(s))}</span></button>`;
+ return `<button type="button" class="now-speaker" data-open-speaker="${s.id}" onclick="openSp('${s.id}')">${stagePortrait(s,'now')}<span dir="auto">${esc(speakerCardName(s))}</span></button>`;
 }
 let activeToast,toastTimer;
 function toast(text){
@@ -791,11 +834,11 @@ const V={
 prog(){const l=EV(),tps=[...new Set([...D.events,...S.add].map(e=>e.topic).filter(Boolean))];
  return `<h1 class="tab-title">Программа</h1><div class="tabs day-tabs" role="group" aria-label="День форума"><div class="day-selector">${[0,1,2].map(i=>`<button class="chip ${day==i?'on':''}" aria-pressed="${day==i}" data-filter-key="day-${i}" onclick="selectDay(${i})"><span>${19+i}</span> <span>янв</span></button>`).join('')}</div></div>
  <div class="tabs topics" role="group" aria-label="Темы"><button class="chip ${!topic?'on':''}" aria-pressed="${!topic}" id="all-topics" data-filter-key="all-topics" onclick="resetTopic()">Все темы</button>${tps.map((t,i)=>`<button class="chip ${topic==t?'on':''}" aria-pressed="${topic==t}" data-filter-key="topic-${i}" onclick="topicAt(${i})">${esc(t)}</button>`).join('')}</div>
- ${l.filter(e=>e.day==day&&(!topic||e.topic==topic)).map(card).join('')||(l.length?(topic?'<div class="cd m">В этот день нет событий по выбранной теме.<br><button type="button" class="btn g" onclick="resetTopic()">Сбросить тему</button></div>':'<div class="cd m">На этот день пока нет событий.</div>'):'<div class="cd m">Программа пока не опубликована. Загляните сюда позже.</div>')}`},
+ <div class="program-events">${l.filter(e=>e.day==day&&(!topic||e.topic==topic)).map(card).join('')||(l.length?(topic?'<div class="cd m">В этот день нет событий по выбранной теме.<br><button type="button" class="btn g" onclick="resetTopic()">Сбросить тему</button></div>':'<div class="cd m">На этот день пока нет событий.</div>'):'<div class="cd m">Программа пока не опубликована. Загляните сюда позже.</div>')}</div>`},
  sp(){
   const cards=D.speakers.map(s=>{
    const subtitle=speakerMembers(s)||speakerRole(s);
-   return `<button type="button" class="cd speaker-card" onclick="openSp('${s.id}')">${stagePortrait(s,'catalog')}
+   return `<button type="button" class="cd speaker-card" data-open-speaker="${s.id}" onclick="openSp('${s.id}')">${stagePortrait(s,'catalog')}
     <span class="speaker-caption"><b dir="auto">${esc(speakerCardName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
    </button>`;
   }).join('');
@@ -815,9 +858,18 @@ prog(){const l=EV(),tps=[...new Set([...D.events,...S.add].map(e=>e.topic).filte
  },
  news(){return `<h1 class="tab-title">Новости</h1>${S.news.map(n=>`<div class="cd"><b>${esc(n.t.trim()||'Обновление программы')}</b>${n.x.trim()?`<p style="margin:6px 0">${esc(n.x)}</p>`:''}<small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small></div>`).join('')||'<div class="cd m">Новостей пока нет. Здесь организаторы сообщат об изменениях в программе.</div>'}`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
+let dayMotion;
 function selectDay(index){
+ if(index===day)return;
+ const direction=Math.sign(index-day);
+ dayMotion?.cancel();
  day=index;
  render();saveResume();
+ const list=$('.program-events');
+ if(!reduceMotion()&&list?.animate)dayMotion=list.animate(
+  [{opacity:.4,transform:`translateX(${direction*14}px)`},{opacity:1,transform:'none'}],
+  {duration:190,easing:motionEase}
+ );
 }
 function resetTopic(){
  topic="";
@@ -832,7 +884,7 @@ function updateNav(){
   button.classList.toggle("on",selected);
   if(selected){
    button.setAttribute("aria-current","page");
-   if(navMarker)navMarker.style.transform="translateX("+(index*100)+"%)";
+   if(navMarker&&!document.body.classList.contains('tab-dragging'))navMarker.style.transform="translateX("+(index*100)+"%)";
   }else button.removeAttribute("aria-current");
   if(view==="news")button.toggleAttribute("data-unread",S.news[0]?.ts>seen && tab!=="news");
  });
@@ -851,15 +903,13 @@ function render(){
   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
  updateNav();
- if(adm)admPanel();
 }
 function showNoteView(view,button){
  noteView=view;
  render();
  if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus();
 }
-function go(t){
- tabGestures?.reset();
+function commitTab(t){
  if(t!==tab){
   const tabHadFocus=document.activeElement?.closest?.("#nv");
   document.body.classList.remove("launch-motion");
@@ -871,20 +921,35 @@ function go(t){
  render();
  $("#app-scroll").scrollTop=0;
 }
-const tabGestures=window.IFMTabGestures?.({tabs:TABS,getTab:()=>tab,preview:next=>V[next](),fit:fitPortraitNames,go});
-let focusBeforeSheet=null, sheetScrollY=0, sheetMotion, sheetClosing=false, swipe;
+function go(t){
+ if(!TABS.includes(t))return;
+ if(tabGestures)tabGestures.navigate(t);
+ else commitTab(t);
+}
+const tabGestures=window.IFMTabGestures?.({tabs:TABS,getTab:()=>tab,preview:next=>V[next](),fit:fitPortraitNames,commit:commitTab});
+let focusBeforeSheet=null, sheetScrollY=0, sheetMotion, sheetClosing=false, swipe, sheetAnchor;
+const detailTrail=[];
+let detailRoute=false;
 let pendingViewRefresh=false;
-let sheetTrigger, triggerFromKeyboard=false;
+let sheetTrigger, triggerFromKeyboard=false, triggeringClick;
 document.addEventListener('click',event=>{
+ triggeringClick=event;
  sheetTrigger=event.target.closest?.('button,[role="button"]');
  triggerFromKeyboard=event.detail===0;
- queueMicrotask(()=>{sheetTrigger=undefined;triggerFromKeyboard=false});
+ setTimeout(()=>{
+  if(triggeringClick!==event)return;
+  triggeringClick=sheetTrigger=undefined;
+  triggerFromKeyboard=false;
+ },0);
 },true);
 const motionEase='cubic-bezier(.23,1,.32,1)';
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function lockSheet(){
  const scroller=$('#app-scroll');
  sheetScrollY=scroller.scrollTop;
+ const data=focusBeforeSheet?.dataset;
+ const key=data?.openEvent?'data-open-event':data?.openSpeaker?'data-open-speaker':'';
+ sheetAnchor=key&&{selector:`[${key}="${data.openEvent||data.openSpeaker}"]`,top:focusBeforeSheet.getBoundingClientRect().top};
  scroller.style.overflowY='hidden';
  scroller.toggleAttribute?.('inert',true);
  $('#nv').toggleAttribute?.('inert',true);
@@ -912,23 +977,30 @@ function animateSheet(sheet,frames,duration,after){
  sheetMotion?.cancel();
  if(!sheet.animate){after?.();return}
  const animation=sheet.animate(frames,{duration,easing:motionEase,fill:'both'});
+ document.body.classList.add('sheet-moving');
  sheetMotion=animation;
  animation.finished.then(()=>{
   if(sheetMotion!==animation)return;
   after?.();
   if(sheetMotion===animation){animation.cancel();sheetMotion=null}
- },()=>{});
+  document.body.classList.remove('sheet-moving');
+ },()=>{if(sheetMotion===animation)document.body.classList.remove('sheet-moving')});
 }
-function sh(h,instant=false){
+function sh(h,instant=false,detail){
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
+ const nested=!first&&detail!==undefined&&detailRoute&&sheetTrigger?.closest('#sh');
+ if(nested)detailTrail.push({nodes:[...sheet.childNodes],scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
+ detailRoute=detail!==undefined;
+ if(detailRoute){openEventId=detail;saveResume()}
  sheetMotion?.cancel();
  if(swipeMotion || swipe?.active)sheet.style.transform='';
  cancelSwipeMotion();
  swipe=undefined;
  sheetClosing=false;
  document.body.classList.remove("sheet-leaving");
+ document.body.classList.remove('sheet-moving');
  resetBackdrop();
  sheet.toggleAttribute?.('inert',false);
  sheet.innerHTML='<button class="btn g back" onclick="closeSh(true)">‹ Назад</button>'+h;
@@ -936,20 +1008,44 @@ function sh(h,instant=false){
  sheet.style.display='block';
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
- if(first && !instant && !triggerFromKeyboard){
+ if((first||nested) && !instant && !triggerFromKeyboard){
   const frames=reduceMotion()? [{opacity:0},{opacity:1}] : [
-   {opacity:0,transform:'translateY(70px) scale(.94)'},
-   {opacity:1,transform:'translateY(14px) scale(.985)',offset:.66},
+   {opacity:0,transform:nested?'translateX(30px)':'translateX(min(72px,16vw))'},
+   {opacity:1,transform:'translateX(10px)',offset:.46},
    {opacity:1,transform:'none'}
   ];
-  animateSheet(sheet,frames,reduceMotion()?110:330);
+  animateSheet(sheet,frames,reduceMotion()?110:235);
  }
- if(location.hash!=='#detail')history.pushState({sheet:true},'','#detail');
+ if(location.hash!=='#detail'||nested)history.pushState({sheet:true,detailDepth:detailTrail.length+1},'','#detail');
+}
+function restorePreviousDetail(){
+ const previous=detailTrail.pop(),sheet=$('#sh');
+ sheetMotion?.cancel();
+ sheetMotion=null;
+ cancelSwipeMotion();
+ sheetClosing=false;
+ swipe=undefined;
+ resetBackdrop();
+ document.body.classList.remove("sheet-leaving");
+ sheet.style.transform='';
+ sheet.toggleAttribute('inert',false);
+ sheet.replaceChildren(...previous.nodes);
+ for(const input of sheet.querySelectorAll('[data-note-id]')){
+  const value=notes[input.dataset.noteId]||'';
+  if(input.value!==value)input.value=value;
+ }
+ sheet.scrollTop=previous.scroll;
+ previous.trigger?.focus({preventScroll:true});
+ openEventId=previous.eventId;
+ saveResume();
 }
 function dismissSheet(){
  const sheet=$('#sh');
  if(sheet.style.display!=='block')return false;
  openEventId='';saveResume();
+ detailTrail.length=0;
+ detailRoute=false;
+ document.body.classList.remove('sheet-moving');
  sheet.style.display='none';
  sheetMotion?.cancel();
  sheetMotion=null;
@@ -960,18 +1056,28 @@ function dismissSheet(){
  sheet.style.transform='';
  adm=0;
  if(pendingViewRefresh){pendingViewRefresh=false;render()}
- const eventId=focusBeforeSheet?.dataset?.openEvent;
+ const anchor=sheetAnchor&&$(sheetAnchor.selector);
  const target=focusBeforeSheet?.isConnected ? focusBeforeSheet
-  : (eventId && $('[data-open-event="'+eventId+'"]')) || $('#v');
+  : anchor || $('#v');
  unlockSheet();
+ if(anchor&&anchor!==focusBeforeSheet){
+  const scroller=$('#app-scroll');
+  scroller.scrollTop+=anchor.getBoundingClientRect().top-sheetAnchor.top;
+ }
  if(focusBeforeSheet) target?.focus?.({preventScroll:true});
  focusBeforeSheet=null;
+ sheetAnchor=null;
  return true;
 }
 function closeSh(animate=true,updateHistory=true){
  const sheet=$('#sh');
  if(sheet.style.display!=='block' || (sheetClosing && animate))return;
- const finish=()=>{if(dismissSheet() && updateHistory && location.hash==='#detail')history.back()};
+ const nested=detailTrail.length>0;
+ const finish=()=>{
+  if(nested)restorePreviousDetail();
+  else dismissSheet();
+  if(updateHistory&&location.hash==='#detail')history.back();
+ };
  if(!animate || !sheet.animate){finish();return}
  sheetClosing=true;
  document.body.classList.add("sheet-leaving");
@@ -980,10 +1086,15 @@ function closeSh(animate=true,updateHistory=true){
  const from={opacity:Number(current.opacity),transform:current.transform};
  cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
- const to=reduceMotion() ? {opacity:0} : {opacity:0,transform:'translateY(70px) scale(.94)'};
- animateSheet(sheet,[from,to],reduceMotion()?110:260,finish);
+ const to=reduceMotion() ? {opacity:0} : {opacity:0,transform:'translateX(min(72px,16vw))'};
+ animateSheet(sheet,[from,to],reduceMotion()?110:195,finish);
 }
-window.addEventListener('popstate',()=>closeSh(false,false));
+window.addEventListener('popstate',event=>{
+ if($('#sh').style.display!=='block')return;
+ const depth=event?.state?.detailDepth||0;
+ if(!depth){dismissSheet();return}
+ while(detailTrail.length&&depth<detailTrail.length+1)restorePreviousDetail();
+});
 const swipeSheet=$("#sh");
 const viewport=window.visualViewport;
 if(viewport){
@@ -991,8 +1102,14 @@ if(viewport){
  const updateKeyboard=()=>{
   keyboardFrame=undefined;
   const focused=document.activeElement;
-  const editing=focused?.closest?.("#sh") && focused.matches("input,textarea,[contenteditable]");
+  const editing=focused?.closest?.("#sh") && focused.matches("input,textarea,select,[contenteditable]");
   const keyboard=editing && (viewport.scale??1)===1 && window.innerHeight-viewport.height>120;
+  if(!keyboard&&(viewport.scale??1)===1&&viewport.height){
+   const bottom=Math.round(viewport.offsetTop+viewport.height);
+   const root=document.documentElement.style;
+   const height=bottom+"px";
+   if(root.getPropertyValue("--app-viewport-height")!==height)root.setProperty("--app-viewport-height",height);
+  }
   if(keyboard){
    swipeSheet.style.setProperty("--sheet-viewport-height",Math.round(viewport.height)+"px");
    swipeSheet.style.setProperty("--sheet-viewport-top",Math.round(viewport.offsetTop)+"px");
@@ -1004,7 +1121,11 @@ if(viewport){
  const queueKeyboard=()=>{if(keyboardFrame===undefined)keyboardFrame=window.requestAnimationFrame(updateKeyboard)};
  viewport.addEventListener("resize",queueKeyboard);
  viewport.addEventListener("scroll",queueKeyboard);
+ window.addEventListener("resize",queueKeyboard,{passive:true});
+ window.addEventListener("pageshow",queueKeyboard);
  for(const type of ["focusin","focusout"])swipeSheet.addEventListener(type,queueKeyboard);
+ updateKeyboard();
+ queueKeyboard();
 }
 let dragFrame;
 let swipeMotion;
@@ -1062,10 +1183,11 @@ document.addEventListener("click",event=>{
  event.stopImmediatePropagation();
 },true);
 swipeSheet.addEventListener?.("pointerdown",event=>{
- if(!event.isPrimary || event.pointerType==="mouse" || sheetClosing || reduceMotion())return;
+ if(!event.isPrimary || event.pointerType==="mouse" || sheetClosing)return;
  const interrupted=swipeMotion;
- if(event.clientX<28 || (!interrupted && event.clientX>window.innerWidth*.6)
-   || event.target.closest("input,textarea,select,[contenteditable],button,a"))return;
+ const left=swipeSheet.getBoundingClientRect?.().left||0;
+ if(event.clientX<left+18 || (!interrupted && event.clientX>left+swipeSheet.clientWidth*.82)
+   || event.target.closest("input,textarea,select,[contenteditable],a,[data-admin-tab],.admin,.back"))return;
  const x=event.clientX,t=event.timeStamp;
  const start=interrupted?.position??0;
  const width=swipeSheet.clientWidth;
@@ -1084,6 +1206,9 @@ swipeSheet.addEventListener?.("pointermove",event=>{
   if(dx<Math.abs(dy)*1.7 || dx<=0){swipe=undefined;return}
   swipe.active=true;
   if(sheetBackdrop)sheetBackdrop.style.transition="none";
+  if(sheetMotion?.playState==='running'&&typeof DOMMatrix==='function'){
+   swipe.start=Math.max(0,new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx);
+  }
   sheetMotion?.cancel();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
@@ -1100,6 +1225,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
 });
 function endSwipe(event){
  if(event.pointerId!==swipe?.id)return;
+ if(event.type==='lostpointercapture'&&event.target!==swipeSheet)return;
  const {active,dx,width,samples,interrupted}=swipe;
  swipe=undefined;
  if(dragFrame!==undefined){window.cancelAnimationFrame(dragFrame);dragFrame=undefined}
@@ -1111,12 +1237,10 @@ function endSwipe(event){
   return;
  }
  const last=samples.at(-1);
- const first=samples.find(sample=>event.timeStamp-sample.t<=100)??last;
- const measured=last.t>first.t?(last.x-first.x)*1000/(last.t-first.t):0;
+ const first=samples.find(sample=>last.t-sample.t<=100)??last;
+ const measured=event.timeStamp-last.t<85&&last.t>first.t?(last.x-first.x)*1000/(last.t-first.t):0;
  const speed=released?Math.max(-1700,Math.min(1700,measured)):0;
- const rate=.998;
- const projected=dx+(speed/1000)*rate/(1-rate);
- const dismiss=released && (projected>=width*.32 && (dx>=36 || Boolean(interrupted)));
+ const dismiss=released && (dx>=width*.30 || (dx>=35 && speed>=520));
  paintDrag(dx,width);
  settleSwipe(dx,speed,width,dismiss);
 }
@@ -1146,7 +1270,7 @@ function toggleEventFavourite(id,button){
  refreshVisitorView();
 }
 function eventNote(event,fieldId="event-note",label=event.type==="lec"?"Заметка к лекции":"Заметка к событию"){
- return `<div class="event-note"><label for="${fieldId}">${esc(label)}</label><textarea id="${fieldId}" aria-describedby="${fieldId}-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${event.id}',this.value)">${esc(notes[event.id]||"")}</textarea><small id="${fieldId}-hint">Записи хранятся на этом устройстве.</small></div>`;
+ return `<div class="event-note"><label for="${fieldId}">${esc(label)}</label><textarea id="${fieldId}" data-note-id="${event.id}" aria-describedby="${fieldId}-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${event.id}',this.value)">${esc(notes[event.id]||"")}</textarea><small id="${fieldId}-hint">Записи хранятся на этом устройстве.</small></div>`;
 }
 function speakerNotes(events){
  if(!events.length)return '';
@@ -1163,7 +1287,6 @@ function openEv(id,focusNote=false){
  if(!event) return toast("Событие не найдено");
  const speaker=SP(event.sp);
  const live=!!event.live || event.id===demoEvent([event])?.id;
- openEventId=id;saveResume();
  const date=new Date(event.ts).toLocaleDateString("ru",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
  const status=S.off[id] ? "Событие отменено" : live ? "Идёт сейчас" : TY[event.type];
  sh(`<div class="pad"><article class="event-ticket" aria-label="Событие">
@@ -1174,7 +1297,7 @@ function openEv(id,focusNote=false){
   <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>
  </article>
  ${event.desc ? `<p>${esc(event.desc)}</p>` : ""}
- ${eventNote(event)}${prods(speaker)}</div>`,focusNote);
+ ${eventNote(event)}${prods(speaker)}</div>`,focusNote,id);
  if(focusNote) $("#event-note")?.focus();
 }
 function prodRevealed(p,now=forumNow()){
@@ -1197,7 +1320,7 @@ function openSp(id){
  const subtitle=speakerMembers(s)||speakerRole(s);
  sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
  <div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:16px 0 0">Выступления</h2></div>
- ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`);
+ ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`,false,'');
 }
 function saveNote(id,value){
  notes[id]=value;
@@ -1299,69 +1422,181 @@ function tickKey(){
 }
 let lastTick='';
 function tick(){
+ if(adm&&adminTab==='live'){refreshLiveOverview();return}
  if(tab!=="home" || document.hidden || document.body.classList.contains("install-view"))return;
  const key=tickKey();
  if(key!==lastTick){lastTick=key;refreshVisitorView()}
 }
 /* ===== скрытая админка: 6 касаний по фото организаторов ===== */
 function sec(){clearTimeout(tt);if(++tp>=6){tp=0;if(!REMOTE.ready)return toast('Общие правки пока не подключены');sh('<div class="pad"><h1>Вход организатора</h1><form onsubmit="event.preventDefault();signIn()"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Войти</button></form></div>')}tt=setTimeout(()=>tp=0,2500)}
-async function signIn(){try{await REMOTE.login($('#email').value,$('#password').value);await sync();adm=1;admPanel()}catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}}
-function admPanel(){$('#sh').innerHTML='<button class="btn g back" onclick="closeSh()">‹ Назад</button>'+`<div class="pad"><h1 class="gold">Администратор</h1><p class="m">${REMOTE.ready?"Обновления видны всем посетителям.":"Общие правки пока не подключены."} Сдвиг сейчас: ${S.shift} мин</p>
- ${admLive()}
- <h2 style="margin:16px 0 4px">Сдвинуть всё расписание</h2><label for="n">Минуты сдвига</label><input id="n" type="number" min="1" max="720" value="10" inputmode="numeric"><div class="row"><button class="btn b" onclick="shift(1)">Позже на N мин</button><button class="btn g b" onclick="shift(-1)">Раньше на N мин</button></div>
- <h2 style="margin:20px 0 4px">Новость</h2><label for="nt">Заголовок</label><input id="nt"><label for="nx">Текст новости</label><textarea id="nx" style="min-height:80px"></textarea><button class="btn" onclick="pub()">Опубликовать</button>
- <h2 style="margin:20px 0 4px">Добавить событие</h2><label for="at">Название</label><input id="at"><div class="row"><div class="b"><label for="ad">День</label><select id="ad"><option value="0">19 янв</option><option value="1">20 янв</option><option value="2">21 янв</option></select></div><div class="b"><label for="ah">Время</label><input id="ah" type="time" value="12:00"></div><div class="b"><label for="am">Минуты</label><input id="am" type="number" min="1" max="1440" value="30"></div></div><label for="ay">Тип события</label><select id="ay">${Object.entries(TY).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="btn" onclick="addE()">Добавить</button>
- ${admProd()}
- <h2 style="margin:20px 0 4px">Отмена событий</h2>${EV().map(e=>`<div class="row pr"><div class="b"><b>${esc(e.title)}</b><br><small>${19+e.day}&nbsp;янв, ${tm(e.ts)}</small></div><button class="btn g" onclick="save(null,s=>{s.off['${e.id}']=!s.off['${e.id}']})">${S.off[e.id]?'Вернуть':'Отменить'}</button></div>`).join('')}
- <button class="btn g" style="margin:20px 0" onclick="if(confirm('Сбросить все изменения?')){save(null,()=>({shift:0,off:{},add:[],news:[]}))}">Сбросить всё</button><button class="btn g" onclick="REMOTE.logout();closeSh()">Выйти</button></div>`}
+async function signIn(){
+ try{
+  await REMOTE.login($('#email').value,$('#password').value);
+  await sync();
+  if($('#sh').style.display!=='block')return;
+  adm=1;
+  admPanel('live');
+ }catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}
+}
+const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа'};
+let adminTab='live';
+function adminScreen(){
+ if(adminTab==='live')return admLive();
+ if(adminTab==='props')return admProd();
+ if(adminTab==='news')return `<form class="admin-group" onsubmit="event.preventDefault();pub()"><h2>Новость для участников</h2>
+  <label>Заголовок<input id="nt" required></label><label>Текст<textarea id="nx" rows="4"></textarea></label>
+  <button class="btn" type="submit">Опубликовать новость</button></form>`;
+ return `<form class="admin-group" onsubmit="event.preventDefault();addE()"><h2>Добавить событие</h2>
+  <label>Название<input id="at" required></label><div class="admin-fields admin-pair">
+  <label>День<select id="ad"><option value="0">19 января</option><option value="1">20 января</option><option value="2">21 января</option></select></label>
+  <label>Начало<input id="ah" type="time" value="12:00" required></label>
+  <label>Длительность, мин<input id="am" type="number" min="1" max="1440" value="30" inputmode="numeric" required></label>
+  <label>Тип события<select id="ay">${Object.entries(TY).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div>
+  <button class="btn" type="submit">Добавить в программу</button></form>
+ <details class="admin-group admin-tools"><summary>Отмена событий</summary><div class="admin-list">${EV().map(e=>`<div class="row pr"><div class="b"><b>${esc(e.title)}</b><br><small>${19+e.day}&nbsp;янв, ${tm(e.ts)}</small></div><button class="btn g" onclick="save('Статус события обновлён',s=>{s.off['${e.id}']=!s.off['${e.id}']})">${S.off[e.id]?'Вернуть':'Отменить'}</button></div>`).join('')}</div></details>
+ <details class="admin-group admin-tools"><summary>Общий сдвиг и сброс</summary>
+  <div class="admin-fields"><p class="m">Общий сдвиг расписания ${S.shift} мин</p><label>Минуты сдвига<input id="n" type="number" min="1" max="720" value="10" inputmode="numeric"></label>
+  <div class="admin-fields admin-pair"><button class="btn g" onclick="shift(-1)">Сдвинуть раньше</button><button class="btn g" onclick="shift(1)">Сдвинуть позже</button></div>
+  <button class="btn g admin-danger" onclick="if(confirm('Сбросить общие изменения программы, новости и ссылки?'))save('Общие изменения сброшены',()=>IFM.state(null))">Сбросить общие изменения</button></div></details>`;
+}
+function admPanel(section=adminTab){
+ adminTab=section;
+ const sheet=$('#sh');
+ sheet.innerHTML=`<button class="btn g back" type="button" onclick="closeSh()">‹ Назад</button>
+ <div class="pad admin" id="admin-editor"><header class="admin-heading"><h1>Редактор форума</h1>
+ <div class="admin-switch" role="group" aria-label="Разделы редактора">${Object.entries(ADMIN_TABS).map(([key,label])=>`<button type="button" data-admin-tab="${key}" aria-pressed="${section===key}" onclick="selectAdmin('${key}')">${label}</button>`).join('')}</div></header>
+ <div class="admin-pane" id="admin-pane">${adminScreen()}</div>
+ <button class="btn g" type="button" onclick="REMOTE.logout();closeSh()">Выйти из редактора</button></div>`;
+ sheet.scrollTop=0;
+ sheet.querySelector?.('[data-admin-tab][aria-pressed="true"]')?.focus({preventScroll:true});
+ updateLivePreview();
+}
+function renderAdminSection(){
+ const pane=$('#admin-pane');
+ if(!adm||!pane)return;
+ const openDetails=[...pane.querySelectorAll('details')].map(el=>el.open);
+ const focused=document.activeElement?.id;
+ pane.innerHTML=adminScreen();
+ pane.querySelectorAll('details').forEach((el,i)=>{el.open=!!openDetails[i]});
+ if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+ updateLivePreview();
+}
+function selectAdmin(section){
+ if(!Object.hasOwn(ADMIN_TABS,section)||adminTab===section)return;
+ adminTab=section;
+ for(const button of document.querySelectorAll('[data-admin-tab]'))button.setAttribute('aria-pressed',String(button.dataset.adminTab===section));
+ renderAdminSection();
+}
+function adminEvent(id){
+ admEvent=id;
+ renderAdminSection();
+}
+function liveOverview(list,e){
+ const next=list.slice(list.indexOf(e)+1).find(x=>x.day===e.day&&!S.off[x.id]);
+ const status=e.live?'Идёт сейчас':e.over?'Завершилось':e.unknown?'Время уточняется':'По расписанию';
+ return `<strong>${esc(e.title)}</strong><div class="admin-timing"><p><small>${status}</small><time>${tm(e.ts)} – ${tm(e.end)}</time></p>
+ ${next?`<p><small>Дальше${next.est?' · ориентир':''}</small><time>${next.unknown?'Время уточняется':tm(next.ts)}</time></p>`:''}</div>`;
+}
+function refreshLiveOverview(){
+ const overview=$('#admin-overview'),list=EV().filter(e=>!S.off[e.id]),e=list.find(x=>x.id===admEvent);
+ if(overview&&e)overview.innerHTML=liveOverview(list,e);
+ else if(overview)overview.textContent='Выбранное событие снято с программы.';
+ updateLivePreview();
+}
 function admLive(){
- const list=EV(),def=list.find(e=>e.live)||nextEvent(list,forumNow())||list[0];
- if(!list.some(e=>e.id===admEvent))admEvent=def?.id||'';
+ const list=EV().filter(e=>!S.off[e.id]);
+ if(!list.some(e=>e.id===admEvent))admEvent=(list.find(e=>e.live)||nextEvent(list,forumNow())||list[0])?.id||'';
  const e=list.find(x=>x.id===admEvent);
- if(!e)return '';
- const l=e.mark||{},state=S.off[e.id]?'Отменено':e.live?'Идёт':e.over?'Закончилось':e.unknown?'Начало задерживается':'Ещё не началось';
- const tin=new Date(e.ts+10800000).toISOString().slice(11,16);
- return `<h2 style="margin:20px 0 4px">Ход программы</h2><p class="m">Отметки пересчитывают остаток дня: плановые паузы между событиями сохраняются.</p>
- <label for="lv-e">Событие</label><select id="lv-e" onchange="admEvent=this.value;admPanel();$('#lv-e').focus()">${list.map(x=>`<option value="${esc(x.id)}"${x.id===admEvent?' selected':''}>${19+x.day} янв, ${tm(x.ts)} · ${esc(x.title)}</option>`).join('')}</select>
- <p class="m">${state} · начало ${tm(e.ts)}${e.ts!==e.plan?' (по плану '+tm(e.plan)+')':''} · конец ${tm(e.end)}${l.delay?' · задержка '+l.delay+' мин':''}</p>
- <div class="row"><button class="btn b" onclick="liveSet('start')">Началось</button><button class="btn g b" onclick="liveSet('going')">Уже идёт</button></div>
- <div class="row" style="margin-top:8px"><button class="btn g b" onclick="liveSet('end')">Закончилось</button><button class="btn g b" onclick="liveSet('reset')">Сбросить отметки</button></div>
- <div class="row"><div class="b"><label for="lv-n">Задержка, мин</label><input id="lv-n" type="number" min="1" max="720" value="${l.delay||15}" inputmode="numeric"></div><button class="btn g b" onclick="liveSet('delay')">Задерживается</button></div>
- <div class="row"><div class="b"><label for="lv-t">Начало в</label><input id="lv-t" type="time" value="${tin}"></div><button class="btn g b" onclick="liveSet('time')">Назначить время</button></div>`;
+ if(!e)return '<section class="admin-group"><h2>Ход программы</h2><p>В программе пока нет активных событий.</p></section>';
+ const action=e.live?'end':e.over?'time':'start';
+ const actions=[['start','Началось сейчас'],['going','Уже идёт'],['delay','Задерживается'],['end','Закончилось'],['time','Назначить время начала'],['reset','Снять отметки события']];
+ return `<form class="admin-group" aria-labelledby="live-heading" onsubmit="event.preventDefault();liveSet($('#lv-action').value)" oninput="updateLivePreview()">
+ <div class="admin-summary"><h2 id="live-heading">Ход программы</h2><small>Время Москвы</small></div>
+ <div class="admin-schedule" id="admin-overview">${liveOverview(list,e)}</div>
+ <label>Событие<select id="lv-e" onchange="adminEvent(this.value)">${list.map(x=>`<option value="${x.id}"${x===e?' selected':''}>${19+x.day} янв, ${tm(x.ts)} · ${esc(x.title)}</option>`).join('')}</select></label>
+ <label>Действие<select id="lv-action">${actions.map(([value,label])=>`<option value="${value}"${value===action?' selected':''}>${label}</option>`).join('')}</select></label>
+ <div class="admin-fields" id="lv-delay-field" hidden><label>Оценка задержки, мин<input id="lv-n" type="number" min="1" max="720" value="${e.mark.delay||15}" inputmode="numeric"></label></div>
+ <div class="admin-fields" id="lv-time-field" hidden><label>Новое время начала<input id="lv-t" type="time" value="${tm(e.ts)}"></label></div>
+ <p class="admin-preview" id="lv-preview" aria-live="polite"></p>
+ <button id="lv-apply" class="btn" type="submit">Опубликовать изменение</button>
+ </form>`;
+}
+function liveChoice(kind){
+ if(kind==='delay')return +$('#lv-n')?.value;
+ if(kind==='time')return $('#lv-t')?.value;
+}
+function changeLive(state,id,kind,value,now){
+ const list=build(state,now),e=list.find(x=>x.id===id&&!state.off[x.id]);
+ if(!e)return 'Выберите активное событие.';
+ const mark={...e.mark};
+ if(kind==='reset'){delete state.live[id];return ''}
+ if(kind==='delay'){
+  if(!Number.isInteger(value)||value<1||value>720)return 'Введите задержку от 1 до 720 минут.';
+  if(e.over&&Number.isFinite(mark.ended))return 'Событие уже завершено. Выберите следующее событие.';
+  mark.delay=value;
+ }else if(kind==='start'||kind==='going'){
+  if(Number.isFinite(mark.ended))return 'Событие уже завершено. Снимите отметки, чтобы начать снова.';
+  const previous=list.slice(0,list.indexOf(e)).findLast(x=>x.day===e.day&&!state.off[x.id]);
+  if(previous&&(previous.end>now||previous.held))return 'Сначала завершите предыдущее событие.';
+  mark.started=kind==='going'?Math.min(e.ts,now):now;
+  if(kind==='start')delete mark.delay;
+ }else if(kind==='end'){
+  if(Number.isFinite(mark.ended))return 'Фактическое завершение уже опубликовано.';
+  if(now<e.ts)return 'Событие ещё не началось по текущему расписанию.';
+  mark.ended=now;
+  delete mark.delay;
+ }else if(kind==='time'){
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return 'Укажите время начала.';
+  if(Number.isFinite(mark.started)||Number.isFinite(mark.ended))return 'Время можно назначить для события, которое ещё не начиналось.';
+  mark.start=value;
+ }else return 'Выберите действие.';
+ state.live[id]=mark;
+ return '';
+}
+function updateLivePreview(){
+ const select=$('#lv-action');
+ if(!select)return;
+ const kind=select.value;
+ $('#lv-delay-field').hidden=kind!=='delay';
+ $('#lv-time-field').hidden=kind!=='time';
+ $('#lv-n').disabled=kind!=='delay'||saving;
+ $('#lv-t').disabled=kind!=='time'||saving;
+ const value=liveChoice(kind),now=forumNow(),state=IFM.state(S);
+ const error=changeLive(state,admEvent,kind,value,now);
+ $('#lv-apply').disabled=Boolean(error)||saving;
+ if(error){$('#lv-preview').textContent=error;return}
+ const list=build(state,now).filter(e=>!state.off[e.id]),e=list.find(x=>x.id===admEvent);
+ const next=list[list.indexOf(e)+1];
+ const limited=kind==='time'&&tm(e.ts)!==value;
+ const forecast=next?.day===e.day?` Следующее — ${tm(next.ts)}${next.est?' ориентировочно':''}.`:'';
+ $('#lv-preview').textContent=(limited?`Ближайшее возможное начало — ${tm(e.ts)}. Предыдущее событие ещё занимает это время.`:`Событие ${tm(e.ts)} – ${tm(e.end)}.`)+forecast;
 }
 function liveSet(kind){
- const now=forumNow(),all=EV(),e=all.find(x=>x.id===admEvent);
- if(!e)return toast('Выберите событие');
- let patch;
- if(kind==='start')patch={started:now};
- else if(kind==='going')patch={started:Math.min(e.ts,now)};
- else if(kind==='end')patch={ended:now};
- else if(kind==='delay'){const n=+$('#lv-n').value;if(!Number.isInteger(n)||n<1||n>720)return toast('Введите задержку от 1 до 720 минут.');patch={delay:n}}
- else if(kind==='time'){const v=$('#lv-t').value;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))return toast('Укажите время начала.');patch={start:v}}
- else patch=null;
- const id=e.id;
- save('Отметка сохранена',s=>{
-  const before=build(s,now);
-  const live={...s.live};
-  if(patch===null)delete live[id];else live[id]={...(live[id]||{}),...patch};
-  s.live=live;
-  const after=build(s,now),i=after.findIndex(x=>x.id===id);
-  const moved=after.slice(i+1).find(x=>!s.off[x.id]&&x.day===e.day&&x.ts!==before.find(b=>b.id===x.id)?.ts);
-  if(moved){
-   const how=moved.eta==='estimate'?'начало ориентировочно в':moved.eta==='moved'?'начало перенесено на':'начало снова по плану, в';
-   s.news.unshift({t:'Расписание изменено',x:`«${moved.title}»: ${how} ${tm(moved.ts)}. Остальные события дня сдвигаются.`,ts:Date.now()});
+ const id=admEvent,value=liveChoice(kind),now=forumNow();
+ return save('Расписание обновлено',state=>{
+  const before=build(state,now);
+  const error=changeLive(state,id,kind,value,now);
+  if(error)throw new AdminEditError(error);
+  const after=build(state,now),changed=after.find(e=>e.id===id),previous=before.find(e=>e.id===id);
+  const next=after.slice(after.indexOf(changed)+1).find(e=>e.day===changed.day&&!state.off[e.id]&&e.ts!==before.find(old=>old.id===e.id)?.ts);
+  if(next||changed.ts!==previous.ts||changed.end!==previous.end||changed.live!==previous.live||changed.over!==previous.over){
+   const headline=next||changed;
+   const time=headline.est?'ориентировочно в '+tm(headline.ts):tm(headline.ts);
+   const text=next||!headline.over?`«${headline.title}» · ${time}.`:`«${headline.title}» завершилось в ${tm(headline.end)}.`;
+   state.news.unshift({t:'Расписание изменено',x:text,ts:Date.now()});
   }
  });
 }
 function admProd(){
  const sp=D.speakers.filter(s=>s&&typeof s.id==='string');
- return `<h2 style="margin:20px 0 4px">Ссылка на реквизит</h2>
- <label for="pp-s">Спикер</label><select id="pp-s">${sp.map(s=>`<option value="${esc(s.id)}">${esc(speakerName(s))}</option>`).join('')}</select>
- <label for="pp-n">Название реквизита</label><input id="pp-n"><label for="pp-d">Описание (необязательно)</label><input id="pp-d">
- <label for="pp-sn">Название магазина</label><input id="pp-sn"><label for="pp-u">Ссылка (https://…)</label><input id="pp-u" type="url" inputmode="url">
- <div class="row"><div class="b"><label for="pp-w">Когда показать</label><select id="pp-w"><option value="now">Сразу</option><option value="after">После лекции</option></select></div><div class="b"><label for="pp-m">Через, мин</label><input id="pp-m" type="number" min="0" max="1440" value="60" inputmode="numeric"></div></div>
- <button class="btn" onclick="addProd()">Добавить ссылку</button>
- ${S.prod.map(p=>`<div class="row pr"><div class="b"><b>${esc(p.n)}</b><br><small>${esc(speakerName(SP(p.sp)))} · ${Number.isInteger(p.after)?'через '+p.after+' мин после лекции':'сразу'}</small></div><button class="btn g" onclick="save(null,s=>{s.prod=s.prod.filter(x=>x.id!=='${p.id}')})">Удалить</button></div>`).join('')}`;
+ return `<form class="admin-group" onsubmit="event.preventDefault();addProd()"><h2>Ссылка на реквизит</h2>
+ <label>Спикер<select id="pp-s">${sp.map(s=>`<option value="${esc(s.id)}">${esc(speakerName(s))}</option>`).join('')}</select></label>
+ <label>Название реквизита<input id="pp-n" required></label><label>Описание<input id="pp-d"></label>
+ <label>Магазин<input id="pp-sn" required></label><label>Ссылка<input id="pp-u" type="url" inputmode="url" placeholder="https://" required></label>
+ <label>Когда показать<select id="pp-w" onchange="$('#pp-delay').hidden=$('#pp-m').disabled=this.value!=='after'"><option value="now">Сразу</option><option value="after">После лекции</option></select></label>
+ <div class="admin-fields" id="pp-delay" hidden><label>Минут после лекции<input id="pp-m" type="number" min="0" max="1440" value="60" inputmode="numeric" disabled></label></div>
+ <button class="btn" type="submit">Опубликовать ссылку</button></form>
+ ${S.prod.length?`<section class="admin-group"><h2>Опубликованные ссылки</h2><div class="admin-list">${S.prod.map(p=>`<div class="row pr"><div class="b"><b>${esc(p.n)}</b><br><small>${esc(speakerName(SP(p.sp)))} · ${Number.isInteger(p.after)?'через '+p.after+' мин после лекции':'сразу'}</small></div><button class="btn g" onclick="if(confirm('Убрать ссылку на реквизит?'))save('Ссылка удалена',s=>{s.prod=s.prod.filter(x=>x.id!=='${p.id}')})">Удалить</button></div>`).join('')}</div></section>`:''}`;
 }
 function addProd(){
  const sp=$('#pp-s').value,n=$('#pp-n').value.trim(),sn=$('#pp-sn').value.trim(),u=$('#pp-u').value.trim(),m=+$('#pp-m').value;
@@ -1375,8 +1610,37 @@ function addProd(){
 function shift(k){const n=+$('#n').value;if(!Number.isInteger(n)||n<1||n>720||Math.abs(S.shift+k*n)>1440)return toast('Введите от 1 до 720 минут. Общий сдвиг — не больше суток.');save('Расписание сдвинуто',s=>{if(Math.abs(s.shift+k*n)>1440)throw Error('Слишком большой сдвиг');s.shift+=k*n;s.news.unshift({t:'Расписание изменено',x:'Все события ' + (k>0?'сдвинуты на '+n+' минут позже':'начинаются на '+n+' минут раньше') + '.',ts:Date.now()})})}
 function pub(){const t=$('#nt').value.trim(),x=$('#nx').value;if(!t)return toast('Введите заголовок');save('Новость опубликована',s=>{s.news.unshift({t,x,ts:Date.now()})})}
 function addE(){const t=$('#at').value.trim();if(!t)return toast('Введите название');const e={id:'x'+Date.now()+'_'+Math.random().toString(36).slice(2,7),day:+$('#ad').value,t:$('#ah').value,d:+$('#am').value,type:$('#ay').value,title:t};if(!IFM.validEvent(e))return toast('Проверьте время и длительность: от 1 до 1440 минут.');save('Событие добавлено',s=>{s.add.push(e)})}
-let saving=false;
-async function save(message,change){if(!REMOTE.ready||!REMOTE.signedIn())return toast('Войдите как организатор');if(saving)return; saving=true;try{const next=await REMOTE.update(raw=>{const state=IFM.state(raw);return IFM.state(change(state)||state)});S=IFM.state(next);L('s',S);if(message)toast(message);render()}catch(e){if(!REMOTE.signedIn())REMOTE.logout();toast('Не удалось опубликовать. Изменения не сохранены, попробуйте снова.')}finally{saving=false}}
+class AdminEditError extends Error {}
+let saving=false,stateGeneration=0;
+async function save(message,change){
+ if(!REMOTE.ready||!REMOTE.signedIn())return toast('Войдите как организатор');
+ if(saving)return;
+ saving=true;
+ const editor=$('#admin-editor');
+ const submitted=editor?.querySelector('#admin-pane')?.firstElementChild;
+ const controls=[...editor?.querySelectorAll('#admin-pane :is(button,input,select,textarea):not(:disabled)')||[]];
+ controls.forEach(button=>{button.disabled=true});
+ editor?.setAttribute('aria-busy','true');
+ let updated=false;
+ try{
+  const next=await REMOTE.update(raw=>{const state=IFM.state(raw);return IFM.state(change(state)||state)});
+  stateGeneration++;
+  S=IFM.state(next);
+  L('s',S);
+  updated=true;
+  refreshVisitorView();
+  if(message)toast(message);
+ }catch(e){
+  if(!REMOTE.signedIn())REMOTE.logout();
+  toast(e instanceof AdminEditError?e.message:'Не удалось опубликовать. Поля сохранены, попробуйте снова.');
+ }finally{
+  saving=false;
+  editor?.removeAttribute('aria-busy');
+  controls.forEach(button=>{button.disabled=false});
+  if(updated&&submitted&&submitted===$('#admin-pane')?.firstElementChild)renderAdminSection();
+  else if(adm&&adminTab==='live')refreshLiveOverview();
+ }
+}
 let lastSync=Number(L('program-sync-at')) || 0;
 let statusVisible=false;
 let syncInFlight;
@@ -1402,11 +1666,13 @@ function sync({initial=false}={}){
   if(initial || statusVisible) showProgramStatus();
   return Promise.resolve(false);
  }
- if(!REMOTE.ready) return Promise.resolve(!launchOffline);
+ if(!REMOTE.ready||saving) return Promise.resolve(!launchOffline);
  if(syncInFlight) return syncInFlight;
+ const generation=stateGeneration;
  syncInFlight=(async()=>{
   try{
    const next=IFM.state(await REMOTE.read());
+   if(saving||generation!==stateGeneration)return true;
    const changed=JSON.stringify(next)!==JSON.stringify(S);
    const latest=S.news[0]?.ts;
    if(changed){S=next;L("s",S)}
@@ -1414,7 +1680,10 @@ function sync({initial=false}={}){
    L('program-sync-at',lastSync);
    hideProgramStatus();
    if($('#sh').style.display!=='block' && !adm && tab!=='news' && latest && S.news[0] && S.news[0].ts!==latest) toast('Новость: '+S.news[0].t);
-   if(changed) refreshVisitorView();
+   if(changed){
+    refreshVisitorView();
+    if(adm&&adminTab==='live')refreshLiveOverview();
+   }
    return true;
   }catch{
    if(initial || statusVisible) showProgramStatus();
