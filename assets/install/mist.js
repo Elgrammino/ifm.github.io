@@ -1,0 +1,152 @@
+(() => {
+  const canvas = document.querySelector('#install-mist');
+  if (!canvas || canvas.closest('#install').hidden) return;
+
+  const layer = canvas.parentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const vertexSource = `#version 300 es
+    const vec2 corners[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
+    void main() { gl_Position=vec4(corners[gl_VertexID],0.,1.); }`;
+  const fragmentSource = `#version 300 es
+    precision mediump float;
+    uniform vec2 resolution;
+    uniform float seconds;
+    out vec4 pixel;
+
+    float hash(vec2 p) {
+      p=fract(p*vec2(.3183099,.3678794))*23.7;
+      return fract(p.x*p.y*(p.x+p.y));
+    }
+    float noise(vec2 p) {
+      vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+                 mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+    }
+    float cloud(vec2 p) {
+      float sum=0., weight=.53;
+      for(int i=0; i<4; i++) {
+        sum+=weight*noise(p);
+        p=mat2(1.62,1.16,-1.16,1.62)*p+1.7;
+        weight*=.49;
+      }
+      return sum;
+    }
+    float plume(vec2 uv, vec2 center, float direction, float t) {
+      vec2 delta=uv-center;
+      float mask=1.-smoothstep(.13,1.,length(delta*vec2(1.38,1.57)));
+      vec2 flow=delta*vec2(4.1,4.7);
+      float curl=cloud(flow*.71+vec2(direction*t*.075,t*.09));
+      flow+=vec2(direction*curl*1.7, curl*1.25);
+      float fold=cloud(flow-vec2(direction*t*.12,t*.14));
+      float detail=cloud(flow*1.42+vec2(fold*1.9,fold*1.3-t*.11));
+      return mask*smoothstep(.29,.77,mix(fold,detail,.53));
+    }
+    void main() {
+      vec2 uv=gl_FragCoord.xy/resolution;
+      float t=seconds;
+      float lime=plume(uv,vec2(.035+sin(t*.16)*.077,.45),1.,t+3.)*.57;
+      float violet=plume(uv,vec2(.965+sin(t*.19+1.)*.083,.32),-1.,t+28.)*.66;
+      float total=lime+violet;
+      vec3 color=(lime*vec3(.40,.72,.15)+violet*vec3(.53,.22,.85))/max(total,.001);
+      float shade=mix(1.,.52,smoothstep(.55,.94,uv.y));
+      pixel=vec4(color,min(total*shade,.56));
+    }`;
+
+  function makeRenderer() {
+    const gl = canvas.getContext('webgl2', {
+      alpha: true, premultipliedAlpha: false, antialias: false,
+      depth: false, stencil: false, powerPreference: 'low-power'
+    });
+    if (!gl) return null;
+
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+      gl.deleteShader(shader);
+      return null;
+    }
+
+    const vertex = compile(gl.VERTEX_SHADER, vertexSource);
+    const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    if (program && vertex && fragment) {
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, fragment);
+      gl.linkProgram(program);
+    }
+    if (vertex) gl.deleteShader(vertex);
+    if (fragment) gl.deleteShader(fragment);
+    if (!program || !gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      if (program) gl.deleteProgram(program);
+      return null;
+    }
+
+    const resolution = gl.getUniformLocation(program, 'resolution');
+    const seconds = gl.getUniformLocation(program, 'seconds');
+    gl.useProgram(program);
+    return {
+      resize() {
+        const width = Math.max(1, canvas.clientWidth);
+        const height = Math.max(1, canvas.clientHeight);
+        // Broad gradients need fewer pixels than the text and SVG above them.
+        const scale = Math.min(.62, Math.sqrt(105000 / (width * height)));
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(resolution, canvas.width, canvas.height);
+      },
+      draw(time) {
+        gl.uniform1f(seconds, time);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    };
+  }
+
+  let renderer, unavailable = false, frame = 0, last = 0, elapsed = 0;
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = last = 0;
+  }
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    if (last && now - last < 31) return;
+    if (last) elapsed += Math.min(.065, (now - last) / 1000);
+    last = now;
+    renderer.draw(elapsed);
+  }
+  function sync() {
+    pause();
+    if (document.hidden || unavailable) return;
+    if (!renderer) {
+      try { renderer = makeRenderer(); } catch { renderer = null; }
+      if (!renderer) { unavailable = true; return; }
+    }
+    renderer.resize();
+    renderer.draw(elapsed);
+    layer.classList.add('is-rendering');
+    if (!reduced.matches) frame = requestAnimationFrame(tick);
+  }
+  function resize() {
+    if (!renderer) return;
+    renderer.resize();
+    renderer.draw(elapsed);
+  }
+
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    pause();
+    renderer = null;
+    unavailable = true;
+    layer.classList.remove('is-rendering');
+  });
+  canvas.addEventListener('webglcontextrestored', () => { unavailable = false; sync(); });
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', sync);
+  window.addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', sync);
+  reduced.addEventListener?.('change', sync);
+  sync();
+})();

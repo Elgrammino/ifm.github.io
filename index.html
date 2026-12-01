@@ -63,25 +63,24 @@ small,.m{color:var(--m);font-size:14px}
 .speaker-portrait{
  position:relative;display:block;isolation:isolate;overflow:hidden;aspect-ratio:1;
  border-radius:var(--radius-control);container-type:inline-size;background:#170e20;
- background-image:linear-gradient(180deg,#110b18a6,#180c2ac4),url(assets/participants/ifm-background.webp);
+ background-image:linear-gradient(180deg,#110b186e,#180c2aa8),url(assets/participants/ifm-background.webp);
  background-position:center;background-size:cover;
 }
 .speaker-portrait::after{content:"";position:absolute;inset:0;border:1px solid var(--color-border);border-radius:inherit;pointer-events:none;z-index:2}
 .speaker-portrait-name{
- position:absolute;inset:16% 5% auto;color:#f5dcae;opacity:.9;text-transform:uppercase;
- font:800 1.35rem/.97 var(--font-body);font-size:clamp(.95rem,10.5cqi,3rem);
- letter-spacing:-.035em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
+ position:absolute;z-index:0;inset:7% 4% auto;display:grid;justify-items:center;
+ color:#f5dcae;font:800 1rem/.86 var(--font-body);
+ text-align:center;text-transform:uppercase;
 }
-.speaker-portrait--group .speaker-portrait-name{font-size:clamp(.9rem,8.6cqi,2.4rem)}
+.speaker-portrait-line{display:block;max-width:100%;font-size:15cqi;white-space:nowrap;letter-spacing:-.028em}
 .speaker-portrait img{
- position:absolute;z-index:1;inset:auto 0 0;width:100%;height:86%;
+ position:absolute;z-index:1;inset:auto 0 0;width:100%;height:81%;
  object-fit:contain;object-position:center bottom;
 }
 .speaker-portrait--now{width:min(100%,17.5rem);justify-self:center}
 .speaker-portrait--detail{width:min(100%,24rem);margin:0 auto var(--space-3)}
 .speaker-portrait--thumb{width:44px;height:44px;flex:none;border-radius:8px}
-.speaker-portrait--thumb img{height:100%}
-.speaker-portrait--thumb .speaker-portrait-name{inset:34% 4% auto;font-size:.5rem}
+.speaker-portrait--thumb img{height:85%}
 .portrait-shine{display:none}
 @supports (mask-composite:exclude){
  .portrait-shine{display:block;position:absolute;z-index:3;inset:0;overflow:hidden;border-radius:inherit;padding:2px;pointer-events:none;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
@@ -341,6 +340,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
 </style><link rel="stylesheet" href="motion.css"></head><body class="loading">
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
+ <div class="install-atmosphere" aria-hidden="true"><canvas id="install-mist"></canvas></div>
  <header class="install-header">
   <div id="install-dock" aria-hidden="true"><img id="install-mark" src="assets/install/ifm-logo.svg" width="1360" height="1360" alt=""></div>
   <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
@@ -376,7 +376,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v41</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v42</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -583,7 +583,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v41 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v42 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -655,12 +655,35 @@ const speakerName=s=>typeof s?.name==='string'&&s.name.trim()?s.name.trim():'И�
 const speakerRole=s=>typeof s?.role==='string'?s.role.trim():'';
 const speakerMembers=s=>Array.isArray(s?.members)?s.members.filter(name=>typeof name==='string'&&name.trim()).join(', '):'';
 const speakerPhoto=s=>typeof s?.photo==='string'&&/^[a-zA-Z0-9_./-]+$/.test(s.photo)&&!s.photo.includes('..')?s.photo:'';
+function portraitLines(name){
+ const words=name.toLocaleUpperCase('ru').replace(/\s+/g,' ').replaceAll(' И ','\u00a0И ').split(' ');
+ const wordsPerLine=Math.ceil(words.length/4);
+ const lines=[];
+ for(let i=0;i<words.length;i+=wordsPerLine) lines.push(words.slice(i,i+wordsPerLine).join(' '));
+ return lines;
+}
+let portraitMeasure;
+function fitPortraitNames(root){
+ if(!portraitMeasure)return;
+ for(const label of root.querySelectorAll('.speaker-portrait-name')){
+  const cap=Math.min(43,82/label.children.length);
+  for(const line of label.children){
+   const width=portraitMeasure.measureText(line.textContent).width;
+   line.style.fontSize=Math.min(cap,9180/width).toFixed(2)+'cqi';
+  }
+ }
+}
+document.fonts?.load('800 100px Onest','АСИ МИРГАСАНОВ BLAKE WIND').then(()=>{
+ portraitMeasure=document.createElement('canvas').getContext('2d');
+ if(!portraitMeasure)return;
+ portraitMeasure.font='800 100px Onest';
+ fitPortraitNames(document);
+},()=>{});
 function stagePortrait(s,variant){
  const photo=speakerPhoto(s);
- const name=typeof s.portraitName==='string'&&s.portraitName.trim()?s.portraitName.trim():speakerName(s);
- const group=name.length>24?' speaker-portrait--group':'';
- return `<span class="speaker-portrait speaker-portrait--${variant}${group}" aria-hidden="true">
-  <span class="speaker-portrait-name" dir="auto">${esc(name)}</span>
+ const title=portraitLines(speakerName(s)).map(line=>`<span class="speaker-portrait-line">${esc(line)}</span>`).join('');
+ return `<span class="speaker-portrait speaker-portrait--${variant}" aria-hidden="true">
+  <span class="speaker-portrait-name" dir="auto">${title}</span>
   ${photo?`<img src="${esc(photo)}" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
   ${variant==='thumb'?'':'<span class="portrait-shine"></span>'}
  </span>`;
@@ -798,7 +821,9 @@ function render(){
  const filterKey=active?.dataset?.filterKey;
  const html=V[tab]();
  if(html!==lastViewMarkup){
-  $("#v").innerHTML=html;
+  const view=$("#v");
+  view.innerHTML=html;
+  fitPortraitNames(view);
   lastViewMarkup=html;
   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
@@ -882,6 +907,7 @@ function sh(h,instant=false){
  resetBackdrop();
  sheet.toggleAttribute?.('inert',false);
  sheet.innerHTML='<button class="btn g back" onclick="closeSh(true)">‹ Назад</button>'+h;
+ fitPortraitNames(sheet);
  sheet.style.display='block';
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
@@ -1553,4 +1579,4 @@ async function registerAppWorker() {
 if ('serviceWorker' in navigator) {
  registerAppWorker().catch(() => toast('Офлайн-режим недоступен. Приложение продолжит работать с интернетом.'));
 }
-</script><script src="motion.js"></script></body></html>
+</script><script src="motion.js"></script><script src="assets/install/mist.js" defer></script></body></html>

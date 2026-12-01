@@ -2,16 +2,22 @@
   <title id="ifm-title">МФИ 2027</title>
   <desc id="ifm-desc">Золотая монограмма в зелёно-фиолетовом кольце. Буквы, цифры, контур, свечение и искры выполнены отдельными векторными слоями.</desc>
   <style>
-    .ring-light {
-      transform-box: view-box;
-      transform-origin: 50% 50%;
-      animation: ring-light-orbit 7s linear infinite;
+    .ring-ember {
+      opacity: 0;
+      animation: ember-flight var(--life, 2.2s) linear var(--phase) infinite;
     }
-    @keyframes ring-light-orbit {
-      to { transform: rotate(1turn) }
+    .ring-ember--drift { --life: 2.8s; --exit-x: 226px; --exit-y: -85px }
+    .ring-ember--flicker { --life: 1.7s; --exit-x: 185px; --exit-y: -39px }
+    @keyframes ember-flight {
+      0%   { transform: translate(0,0); opacity: 0 }
+      14%  { transform: translate(36px,1px); opacity: .98 }
+      35%  { transform: translate(84px,7px); opacity: .82 }
+      53%  { transform: translate(125px,15px); opacity: .68 }
+      72%  { transform: translate(177px,10px); opacity: .40 }
+      100% { transform: translate(var(--exit-x,250px),var(--exit-y,-63px)); opacity: 0 }
     }
     @media (prefers-reduced-motion: reduce) {
-      .ring-light { animation: none }
+      .ring-ember { animation: none }
     }
   </style>
   <defs>
@@ -33,6 +39,15 @@
     <filter id="ifm-halo" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="12"/>
     </filter>
+    <g id="ember-dot">
+      <circle r="11" fill="currentColor" opacity=".24"/>
+      <circle r="5.5" fill="currentColor"/>
+    </g>
+    <g id="ember-streak">
+      <path d="M-32 0H0" stroke="currentColor" stroke-width="4.8" opacity=".56"/>
+      <circle r="9.5" fill="currentColor" opacity=".28"/>
+      <circle r="4.7" fill="#fff3d5"/>
+    </g>
   </defs>
   <g id="portal-ring" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <circle id="ring-glow" cx="800" cy="800" r="516" stroke="url(#ifm-spectrum)" stroke-width="35" opacity=".58" filter="url(#ifm-halo)"/>
@@ -81,10 +96,42 @@
     <path d="M1209.2 1110.6L1203.1 1114.7L1197 1118.9L1191.1 1123L1185.3 1127.2L1179.7 1131.5L1174.2 1135.9L1168.9 1140.4L1163.8 1145L1158.8 1149.8L1154.1 1154.7L1149.4 1159.8L1144.9 1165.1L1140.5 1170.5L1136.2 1176L1131.9 1181.6L1127.7 1187.4L1123.5 1193.2L1119.2 1199L1114.9 1204.8L1110.5 1210.7L1106 1216.5" stroke-width="1.6" opacity="0.39"/>
     </g>
     <path id="ring-core" d="M800 284A516 516 0 1 1 799.9 284Z" pathLength="1" stroke="url(#ifm-spectrum)" stroke-width="10"/>
-    <g class="ring-light">
-      <path d="M481 394A516 516 0 0 1 800 284" stroke="#f8d977" stroke-width="30" opacity=".95" filter="url(#ifm-halo)"/>
-      <path d="M523 365A516 516 0 0 1 800 284" stroke="#ffdeb0" stroke-width="13" opacity=".70"/>
-      <path d="M708 292A516 516 0 0 1 800 284" stroke="#fff8df" stroke-width="17"/>
+    <!-- Each emitter starts at the same radius. The local x-axis is tangent to the ring. -->
+    <g id="ring-embers">
+      <g color="#ffe49c">
+        <g transform="rotate(345 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-.18s"/></g>
+        <g transform="rotate(354 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-2.39s"/></g>
+        <g transform="rotate(3 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-.82s"/></g>
+        <g transform="rotate(12 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-1.59s"/></g>
+        <g transform="rotate(24 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-1.08s"/></g>
+        <g transform="rotate(141 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-1.81s"/></g>
+        <g transform="rotate(157 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-2.53s"/></g>
+        <g transform="rotate(175 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-.56s"/></g>
+        <g transform="rotate(188 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-.37s"/></g>
+      </g>
+      <g color="#d2a0ff">
+        <g transform="rotate(36 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-.5s"/></g>
+        <g transform="rotate(49 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-1.8s"/></g>
+        <g transform="rotate(61 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-1.27s"/></g>
+        <g transform="rotate(73 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-1.98s"/></g>
+        <g transform="rotate(82 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-.36s"/></g>
+        <g transform="rotate(96 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-.6s"/></g>
+        <g transform="rotate(103 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-1.07s"/></g>
+        <g transform="rotate(118 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-2.18s"/></g>
+        <g transform="rotate(132 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-1.05s"/></g>
+      </g>
+      <g color="#cafb80">
+        <g transform="rotate(202 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-1.54s"/></g>
+        <g transform="rotate(215 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-1.28s"/></g>
+        <g transform="rotate(227 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-1.44s"/></g>
+        <g transform="rotate(240 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-.42s"/></g>
+        <g transform="rotate(252 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-.73s"/></g>
+        <g transform="rotate(266 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-.92s"/></g>
+        <g transform="rotate(280 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-dot" style="--phase:-2.15s"/></g>
+        <g transform="rotate(295 800 800) translate(800 284)"><use class="ring-ember" href="#ember-streak" style="--phase:-.13s"/></g>
+        <g transform="rotate(308 800 800) translate(800 284)"><use class="ring-ember ring-ember--flicker" href="#ember-dot" style="--phase:-1.29s"/></g>
+        <g transform="rotate(327 800 800) translate(800 284)"><use class="ring-ember ring-ember--drift" href="#ember-streak" style="--phase:-.78s"/></g>
+      </g>
     </g>
     <g id="ring-sparks">
       <path d="M732.2 1323.3L750.2 1352M254.5 777.4L209.1 790.5M467.1 1198.9L474 1228M916.1 1316.1L956.6 1334.6M278.5 966.4L244.1 1008.6M278.5 662.5L234.2 684.1M982.1 1291.1L1010.2 1304.4M310.1 1032.1L279.8 1063.5M684.2 1339.3L700.4 1393.9M270.1 734L235.5 747.8M418.5 1187.1L410.5 1237.8M278.3 920L252.9 959M303 624L267.8 648M476.7 1230.3L467.1 1269.2M947.3 1327.5L986.3 1364.5M303.9 986.7L283.5 1014M643.5 1316.4L661.3 1361.3M289.2 692.9L264.8 709.1M397 1146.4L395.7 1190.2M282 874.8L266 912M714.7 1327.4L725.2 1362.6M450.3 1193.1L447.7 1224M901 1326.1L937 1353.6M301.8 941.8L291.6 966.6M605.9 1290.5L626.6 1326.3M276.8 644.3L226.7 657.1M379.5 1104.9L385.7 1143" stroke="#d8ed71" stroke-width="1.4" opacity="0.31"/>

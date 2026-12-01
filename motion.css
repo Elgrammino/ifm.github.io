@@ -153,11 +153,6 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 }
 
 /* После портала: мягкий маяк, подсветка шагов и комета вдоль стрелки. */
-.install-guided #install-mark { animation: mark-glow 3.6s ease-in-out infinite; }
-@keyframes mark-glow {
-  0%, 100% { filter: drop-shadow(0 0 7px rgb(163 92 255 / .28)); }
-  50% { filter: drop-shadow(0 0 16px rgb(247 220 177 / .42)); }
-}
 .install-guided .portal-glow { animation: portal-breathe 3.4s ease-in-out infinite; }
 @keyframes portal-breathe { 0%, 100% { opacity: .28; } 50% { opacity: .51; } }
 .install-iphone.install-guided .portal-point { animation: tip-nudge 1.5s ease-in-out infinite; }
@@ -187,8 +182,44 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 #install-portal .comet { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .install-guided #install-mark, .install-guided .portal-glow, .install-iphone.install-guided .portal-point,
+  .install-guided .portal-glow, .install-iphone.install-guided .portal-point,
   .install-guided .install-preview > span, .install-iphone.install-guided::before { animation: none; }
   .install-guided .install-instructions li { opacity: 1; transform: none; transition: none; }
   #install-portal .comet { display: none; }
+}
+
+/* The two fallback plumes also cover devices without WebGL. */
+.install-atmosphere { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.install-atmosphere::before, .install-atmosphere::after {
+  content: "";
+  position: absolute;
+  width: 96%;
+  height: 73%;
+  opacity: .84;
+  transition: opacity var(--motion-ui) ease;
+}
+.install-atmosphere::before {
+  left: -32%;
+  top: 15%;
+  background:
+    radial-gradient(ellipse 40% 32% at 54% 44%, rgb(114 181 44 / .22), transparent 100%),
+    radial-gradient(ellipse 40% 30% at 63% 62%, rgb(91 145 35 / .24), transparent 100%);
+  animation: install-haze-left 19s ease-in-out infinite alternate;
+}
+.install-atmosphere::after {
+  right: -32%;
+  bottom: 4%;
+  background:
+    radial-gradient(ellipse 42% 42% at 44% 48%, rgb(153 78 232 / .23), transparent 100%),
+    radial-gradient(ellipse 38% 33% at 38% 67%, rgb(93 31 163 / .24), transparent 100%);
+  animation: install-haze-right 24s ease-in-out infinite alternate;
+}
+@keyframes install-haze-left { to { transform: translate(16%, 11%) rotate(-14deg) scale(1.17); } }
+@keyframes install-haze-right { to { transform: translate(-16%, -11%) rotate(16deg) scale(1.14); } }
+.install-atmosphere canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--motion-ui) ease; }
+.install-atmosphere.is-rendering canvas { opacity: 1; }
+.install-atmosphere.is-rendering::before, .install-atmosphere.is-rendering::after { opacity: 0; animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .install-atmosphere::before, .install-atmosphere::after { animation: none; transition: none; }
+  .install-atmosphere canvas { transition: none; }
 }
