@@ -8,6 +8,7 @@
 <link rel="preload" href="assets/fonts/literata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="assets/fonts/ifm-fonts.css">
+<link rel="stylesheet" href="assets/css/tailwind.css">
 <style>
 :root{--bg:var(--color-background);--ln:var(--color-border);--m:var(--color-text-muted);--lime:var(--color-live);--vio:#a35cff;--gold:var(--color-action);--surface:var(--color-surface);--surface-strong:color-mix(in srgb,var(--surface) 70%,var(--bg));--ink-on-gold:var(--color-on-action);--ease-out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -61,22 +62,17 @@ small,.m{color:var(--m);font-size:14px}
 .ann h2 { font-size: var(--size-heading); margin: var(--space-3) 0; }
 .now-speaker{display:grid;gap:var(--space-2);width:100%;min-height:44px;margin:0 0 var(--space-4);padding:0;border:0;background:none;text-align:center;font-weight:var(--weight-action)}
 .speaker-portrait{
- position:relative;display:block;isolation:isolate;overflow:hidden;aspect-ratio:1;
  border-radius:var(--radius-control);container-type:inline-size;background:#170e20;
  background-image:linear-gradient(180deg,#110b186e,#180c2aa8),url(assets/participants/ifm-background.webp);
  background-position:center;background-size:cover;
 }
 .speaker-portrait::after{content:"";position:absolute;inset:0;border:1px solid var(--color-border);border-radius:inherit;pointer-events:none;z-index:2}
 .speaker-portrait-name{
- position:absolute;z-index:0;inset:7% 4% auto;display:grid;justify-items:center;
+ inset:7% 4% auto;
  color:#f5dcae;font:800 1rem/.86 var(--font-body);
- text-align:center;text-transform:uppercase;
 }
-.speaker-portrait-line{display:block;max-width:100%;font-size:15cqi;white-space:nowrap;letter-spacing:-.028em}
-.speaker-portrait img{
- position:absolute;z-index:1;inset:auto 0 0;width:100%;height:81%;
- object-fit:contain;object-position:center bottom;
-}
+.speaker-portrait-line{font-size:15cqi;letter-spacing:-.028em}
+.speaker-portrait img{height:81%}
 .speaker-portrait--now{width:min(100%,17.5rem);justify-self:center}
 .speaker-portrait--detail{width:min(100%,24rem);margin:0 auto var(--space-3)}
 .speaker-portrait--thumb{width:44px;height:44px;flex:none;border-radius:8px}
@@ -340,7 +336,9 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
 </style><link rel="stylesheet" href="motion.css"></head><body class="loading">
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
- <div class="install-atmosphere" aria-hidden="true"><canvas id="install-mist"></canvas></div>
+ <div class="install-atmosphere tw:fixed tw:inset-0 tw:z-0 tw:overflow-hidden tw:pointer-events-none" aria-hidden="true">
+  <canvas id="install-mist" class="tw:block tw:size-full"></canvas>
+ </div>
  <header class="install-header">
   <div id="install-dock" aria-hidden="true"><img id="install-mark" src="assets/install/ifm-logo.svg" width="1360" height="1360" alt=""></div>
   <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
@@ -376,7 +374,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v42</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v43</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -583,7 +581,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v42 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v43 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -652,11 +650,12 @@ function demoEvent(schedule){
 }
 const SP=id=>D.speakers.find(s=>s?.id===id);
 const speakerName=s=>typeof s?.name==='string'&&s.name.trim()?s.name.trim():'Имя спикера уточняется';
+const speakerCardName=s=>typeof s?.cardName==='string'&&s.cardName.trim()?s.cardName.trim():speakerName(s);
 const speakerRole=s=>typeof s?.role==='string'?s.role.trim():'';
 const speakerMembers=s=>Array.isArray(s?.members)?s.members.filter(name=>typeof name==='string'&&name.trim()).join(', '):'';
 const speakerPhoto=s=>typeof s?.photo==='string'&&/^[a-zA-Z0-9_./-]+$/.test(s.photo)&&!s.photo.includes('..')?s.photo:'';
 function portraitLines(name){
- const words=name.toLocaleUpperCase('ru').replace(/\s+/g,' ').replaceAll(' И ','\u00a0И ').split(' ');
+ const words=name.toLocaleUpperCase('ru').replace(/\s+/g,' ').replaceAll(' И ',' ').split(' ');
  const wordsPerLine=Math.ceil(words.length/4);
  const lines=[];
  for(let i=0;i<words.length;i+=wordsPerLine) lines.push(words.slice(i,i+wordsPerLine).join(' '));
@@ -681,15 +680,15 @@ document.fonts?.load('800 100px Onest','АСИ МИРГАСАНОВ BLAKE WIND')
 },()=>{});
 function stagePortrait(s,variant){
  const photo=speakerPhoto(s);
- const title=portraitLines(speakerName(s)).map(line=>`<span class="speaker-portrait-line">${esc(line)}</span>`).join('');
- return `<span class="speaker-portrait speaker-portrait--${variant}" aria-hidden="true">
-  <span class="speaker-portrait-name" dir="auto">${title}</span>
-  ${photo?`<img src="${esc(photo)}" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
+ const title=portraitLines(speakerCardName(s)).map(line=>`<span class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
+ return `<span class="speaker-portrait speaker-portrait--${variant} tw:relative tw:block tw:isolate tw:overflow-hidden tw:aspect-square" aria-hidden="true">
+  <span class="speaker-portrait-name tw:absolute tw:z-0 tw:grid tw:justify-items-center tw:text-center tw:uppercase" dir="auto">${title}</span>
+  ${photo?`<img src="${esc(photo)}" class="tw:absolute tw:z-1 tw:inset-x-0 tw:bottom-0 tw:w-full tw:object-contain tw:object-bottom" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
   ${variant==='thumb'?'':'<span class="portrait-shine"></span>'}
  </span>`;
 }
 function nowSpeaker(s){
- return `<button type="button" class="now-speaker" onclick="openSp('${s.id}')">${stagePortrait(s,'now')}<span dir="auto">${esc(speakerName(s))}</span></button>`;
+ return `<button type="button" class="now-speaker" onclick="openSp('${s.id}')">${stagePortrait(s,'now')}<span dir="auto">${esc(speakerCardName(s))}</span></button>`;
 }
 let activeToast,toastTimer;
 function toast(text){
@@ -774,7 +773,7 @@ prog(){const l=EV(),tps=[...new Set([...D.events,...S.add].map(e=>e.topic).filte
   const cards=D.speakers.map(s=>{
    const subtitle=speakerMembers(s)||speakerRole(s);
    return `<button type="button" class="cd speaker-card" onclick="openSp('${s.id}')">${stagePortrait(s,'catalog')}
-    <span class="speaker-caption"><b dir="auto">${esc(speakerName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
+    <span class="speaker-caption"><b dir="auto">${esc(speakerCardName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
    </button>`;
   }).join('');
   return `<h1 class="tab-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
@@ -1170,7 +1169,7 @@ function openSp(id){
  if(!s)return toast('Спикер не найден');
  const ls=EV().filter(e=>e.sp===id);
  const subtitle=speakerMembers(s)||speakerRole(s);
- sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
+ sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
  <div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:16px 0 0">Выступления</h2></div>
  ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`);
 }

@@ -8,7 +8,7 @@
     const vec2 corners[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
     void main() { gl_Position=vec4(corners[gl_VertexID],0.,1.); }`;
   const fragmentSource = `#version 300 es
-    precision mediump float;
+    precision highp float;
     uniform vec2 resolution;
     uniform float seconds;
     out vec4 pixel;
@@ -48,13 +48,18 @@
       float violet=plume(uv,vec2(.965+sin(t*.19+1.)*.083,.32),-1.,t+28.)*.66;
       float total=lime+violet;
       vec3 color=(lime*vec3(.40,.72,.15)+violet*vec3(.53,.22,.85))/max(total,.001);
-      float shade=mix(1.,.52,smoothstep(.55,.94,uv.y));
-      pixel=vec4(color,min(total*shade,.56));
+      float shade=mix(1.,.46,smoothstep(.55,.94,uv.y));
+      float density=max(0.,total*shade);
+      float opacity=density/(1.+1.3*density);
+      // Bake the dark base into the pixel so the GPU canvas never supplies a bright transparent color.
+      const vec3 base=vec3(5.,4.,7.)/255.;
+      const vec3 ceiling=vec3(44.,55.,71.)/255.;
+      pixel=vec4(min(mix(base,color,opacity),ceiling),1.);
     }`;
 
   function makeRenderer() {
     const gl = canvas.getContext('webgl2', {
-      alpha: true, premultipliedAlpha: false, antialias: false,
+      alpha: false, antialias: false,
       depth: false, stencil: false, powerPreference: 'low-power'
     });
     if (!gl) return null;

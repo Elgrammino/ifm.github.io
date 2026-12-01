@@ -5,3 +5,6 @@ exclude:
   - PRODUCT.md
   - README.md
   - server.cjs
+  - styles
+  - package.json
+  - package-lock.json

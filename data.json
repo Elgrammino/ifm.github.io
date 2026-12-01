@@ -7,7 +7,7 @@
 {"id":"asi","name":"Asi Wind","role":"Приглашённый спикер МФИ","photo":"assets/participants/asi.webp","bio":"Описание появится позже.","products":[{"n":"Демо-товар (пример карточки)","d":"Так будет выглядеть реквизит, который спикер привёз на форум.","shops":[{"n":"Магазин (демо)","u":"https://ucmmagic.ru/mfi/"}]}]},
 {"id":"mind","name":"Mind Cafe","members":["Сергей Полевов","Александр Шишук","Виктор Фадеев"],"role":"Приглашённые спикеры","photo":"assets/participants/mind.webp","bio":"Описание появится позже.","products":[]},
 {"id":"umid","name":"Умид Миргасанов","role":"Приглашённый спикер","photo":"assets/participants/umid.webp","bio":"Описание появится позже.","products":[]},
-{"id":"duo","name":"Андрей Зардаев и Александр Суслов","role":"Приглашённые спикеры","photo":"assets/participants/duo.webp","bio":"Описание появится позже.","products":[]},
+{"id":"duo","name":"Андрей Зардаев и Александр Суслов","cardName":"Андрей и Александр","role":"Приглашённые спикеры","photo":"assets/participants/duo.webp","bio":"Описание появится позже.","products":[]},
 {"id":"artak","name":"Артак Масаян","role":"Приглашённый спикер","photo":"assets/participants/artak.webp","bio":"Описание появится позже.","products":[]}
 ],
 "events":[

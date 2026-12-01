@@ -189,13 +189,12 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 }
 
 /* The two fallback plumes also cover devices without WebGL. */
-.install-atmosphere { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .install-atmosphere::before, .install-atmosphere::after {
   content: "";
   position: absolute;
   width: 96%;
   height: 73%;
-  opacity: .84;
+  opacity: .64;
   transition: opacity var(--motion-ui) ease;
 }
 .install-atmosphere::before {
@@ -216,7 +215,7 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 }
 @keyframes install-haze-left { to { transform: translate(16%, 11%) rotate(-14deg) scale(1.17); } }
 @keyframes install-haze-right { to { transform: translate(-16%, -11%) rotate(16deg) scale(1.14); } }
-.install-atmosphere canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--motion-ui) ease; }
+.install-atmosphere canvas { opacity: 0; transition: opacity var(--motion-ui) ease; }
 .install-atmosphere.is-rendering canvas { opacity: 1; }
 .install-atmosphere.is-rendering::before, .install-atmosphere.is-rendering::after { opacity: 0; animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
