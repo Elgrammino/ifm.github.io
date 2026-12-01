@@ -362,5 +362,116 @@
   document.addEventListener('touchend', endPull, { passive: true });
   document.addEventListener('touchcancel', endPull, { passive: true });
 
+  /* Экран установки: подсказки после завершения портала. */
+  const install = document.getElementById('install');
+  if (install && !install.hidden) initInstallGuide(install);
+
+  function initInstallGuide(screen) {
+    const svg = screen.querySelector('#install-portal');
+    const core = svg?.querySelector('.portal-core');
+    const tip = svg?.querySelector('.portal-point');
+    const steps = [...screen.querySelectorAll('.install-instructions:not([hidden]) li')];
+    if (!core || !tip || steps.length < 2) return;
+
+    const ready = () => screen.classList.contains('install-aimed') && !screen.classList.contains('install-acting');
+    const visible = () => ready() && !document.hidden && !screen.hidden && !reduce.matches;
+    let step = 0, stepTimer = 0, cometTimer = 0, frame = 0;
+    let dots = [];
+
+    function select(index) {
+      step = index;
+      steps.forEach((el, i) => el.classList.toggle('step-on', i === step));
+    }
+    function scheduleStep(delay) {
+      clearTimeout(stepTimer);
+      stepTimer = setTimeout(() => {
+        if (!visible()) return;
+        select((step + 1) % steps.length);
+        scheduleStep(2700);
+      }, delay);
+    }
+    function clearComet() {
+      clearTimeout(cometTimer);
+      cancelAnimationFrame(frame);
+      cometTimer = frame = 0;
+      dots.forEach(dot => { dot.style.opacity = '0'; });
+    }
+    function points() {
+      const ns = 'http://www.w3.org/2000/svg';
+      return Array.from({ length: 8 }, (_, i) => {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('r', String(3.1 - i * .32));
+        dot.setAttribute('fill', i ? '#fce3a2' : '#fff');
+        dot.setAttribute('class', 'comet');
+        dot.style.opacity = '0';
+        svg.appendChild(dot);
+        return dot;
+      });
+    }
+    function startComet() {
+      if (!visible() || tip.style.opacity === '0' || !svg.getClientRects().length) return;
+      if (!dots.length) dots = points();
+      const span = 2400;
+      let start, previousPath = '', length = 0;
+      function tick(now) {
+        if (!visible() || tip.style.opacity === '0') { clearComet(); return; }
+        start ??= now;
+        const p = Math.min(1, (now - start) / span);
+        const path = core.getAttribute('d');
+        if (path !== previousPath) {
+          previousPath = path;
+          length = core.getTotalLength();
+        }
+        for (const [i, dot] of dots.entries()) {
+          const offset = 1 - (1 - p)**2.2 - i * .016;
+          const opacity = offset < 0 || !length || p >= 1 ? 0 : (1 - i / dots.length) * Math.sin(Math.PI * p);
+          if (opacity) {
+            const q = core.getPointAtLength(length * offset);
+            dot.setAttribute('cx', q.x.toFixed(1));
+            dot.setAttribute('cy', q.y.toFixed(1));
+          }
+          dot.style.opacity = String(opacity);
+        }
+        if (p < 1) frame = requestAnimationFrame(tick);
+        else { frame = 0; cometTimer = setTimeout(startComet, 2800); }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function syncGuide() {
+      clearTimeout(stepTimer);
+      clearComet();
+      const running = visible();
+      screen.classList.toggle('install-guided', running);
+      if (!running) return;
+      select(step);
+      scheduleStep(2700);
+      cometTimer = setTimeout(startComet, 250);
+    }
+
+    steps.forEach((el, i) => el.addEventListener('pointerdown', () => {
+      if (!visible()) return;
+      select(i);
+      scheduleStep(5400);
+    }, { passive: true }));
+    if (ready()) syncGuide();
+    else {
+      const observer = new MutationObserver(() => {
+        if (!ready()) return;
+        observer.disconnect();
+        syncGuide();
+      });
+      observer.observe(screen, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('visibilitychange', syncGuide);
+    window.addEventListener('pagehide', () => {
+      clearTimeout(stepTimer);
+      clearComet();
+      screen.classList.remove('install-guided');
+    });
+    window.addEventListener('pageshow', syncGuide);
+    window.addEventListener('orientationchange', syncGuide);
+    reduce.addEventListener?.('change', syncGuide);
+  }
+
   schedule();
 })();

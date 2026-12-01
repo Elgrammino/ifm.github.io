@@ -159,3 +159,44 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
   .note-saved path { animation: none !important; stroke-dashoffset: 0; }
   .sheet-open .sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* После портала: мягкий маяк, подсветка шагов и комета вдоль стрелки. */
+.install-guided #install-mark { animation: mark-glow 3.6s ease-in-out infinite; }
+@keyframes mark-glow {
+  0%, 100% { filter: drop-shadow(0 0 7px rgb(163 92 255 / .28)); }
+  50% { filter: drop-shadow(0 0 16px rgb(247 220 177 / .42)); }
+}
+.install-guided .portal-glow { animation: portal-breathe 3.4s ease-in-out infinite; }
+@keyframes portal-breathe { 0%, 100% { opacity: .28; } 50% { opacity: .51; } }
+.install-iphone.install-guided .portal-point { animation: tip-nudge 1.5s ease-in-out infinite; }
+@keyframes tip-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .install-iphone.install-guided::before {
+    content: "";
+    position: fixed;
+    right: calc(clamp(43px, 13.5vw, 64px) - 55px);
+    bottom: -24px;
+    width: 110px;
+    height: 100px;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgb(247 220 177 / .26), rgb(163 92 255 / .13) 55%, transparent 88%);
+    animation: beacon 3.2s ease-in-out infinite;
+  }
+}
+@keyframes beacon { 0%, 100% { opacity: .36; transform: scale(.92); } 50% { opacity: .95; transform: scale(1.08); } }
+
+.install-guided .install-instructions li { transition: opacity 420ms ease, transform 560ms var(--ease-spring); opacity: .82; }
+.install-guided .install-instructions li::before { transition: color 300ms ease, text-shadow 300ms ease; }
+.install-guided .install-instructions .step-on { opacity: 1; transform: translateX(5px); }
+.install-guided .install-instructions .step-on::before { color: var(--lime); text-shadow: 0 0 10px rgb(198 255 61 / .65); }
+.install-guided .install-preview > span { display: inline-block; animation: arrow-nudge 4.5s ease-in-out infinite; }
+@keyframes arrow-nudge { 0%, 86%, 100% { transform: translate(0, 0); } 93% { transform: translate(3px, -3px); } }
+#install-portal .comet { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .install-guided #install-mark, .install-guided .portal-glow, .install-iphone.install-guided .portal-point,
+  .install-guided .install-preview > span, .install-iphone.install-guided::before { animation: none; }
+  .install-guided .install-instructions li { opacity: 1; transform: none; transition: none; }
+  #install-portal .comet { display: none; }
+}
