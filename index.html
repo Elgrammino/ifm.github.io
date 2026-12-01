@@ -174,7 +174,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:4px;right:12%;wi
  box-shadow:var(--shadow-raised);
  font-size:var(--size-caption);
 }
-.loading .app-update,.app-update[hidden]{display:none}
+.loading:not(.install-view) .app-update,.app-update[hidden]{display:none}
 .app-update .btn{flex:none;padding-inline:var(--space-3)}
 .app-update .btn:disabled{opacity:.68}
 :root{--nav-bottom:max(4px,env(safe-area-inset-bottom, 0px));--nav-clearance:calc(var(--nav-height, calc(47px + var(--nav-bottom))) + var(--space-2))}
@@ -288,7 +288,8 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
-.install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.install-view .app-update,.installed .splash,.sheet-open .app-update{display:none}
+.install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.installed .splash,.sheet-open .app-update{display:none}
+#install .app-update{position:relative;inset:auto;max-width:420px;margin-top:var(--space-2);flex:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
 .install-header{display:flex;align-items:center;gap:clamp(8px,3vw,16px);margin-bottom:10px}
 #install-dock{position:relative;z-index:3;width:var(--install-logo-size);aspect-ratio:1;flex:none}
@@ -375,7 +376,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v40</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v41</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -582,7 +583,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v40 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v41 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1463,6 +1464,7 @@ async function registerAppWorker() {
  retireDemo().catch(() => {});
  const banner = $('#app-update');
  if (!banner) return;
+ if (document.body.classList.contains('install-view')) installScreen.append(banner);
  const message = banner.querySelector('[role="status"]');
  const button = banner.querySelector('button');
  banner.addEventListener('animationend',event=>{
@@ -1542,6 +1544,9 @@ async function registerAppWorker() {
  const checkForUpdate = () => registration.update().catch(() => {});
  document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkForUpdate();
+ });
+ window.addEventListener('pageshow',event=>{
+  if (event.persisted) checkForUpdate();
  });
  window.addEventListener('online', checkForUpdate);
 }

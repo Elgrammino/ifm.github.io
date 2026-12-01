@@ -1,6 +1,6 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-40';
+const CACHE = PREFIX + 'app-41';
 const ASSETS = [
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js',
@@ -15,8 +15,17 @@ self.addEventListener('install', event => event.waitUntil((async()=>{
  const previous = await caches.keys();
  const cache = await caches.open(CACHE);
  await cache.addAll(ASSETS.map(file => new Request(new URL(file,self.registration.scope),{cache:'reload'})));
- // app-15 has no update button. Newer versions activate only on request.
- if(previous.includes(PREFIX+'app-15') && !previous.includes(PREFIX+'app-22')) await self.skipWaiting();
+ // app-15 has no update button. v35–v40 hide it on the install guide.
+ if(previous.includes(PREFIX+'app-15') && !previous.includes(PREFIX+'app-22')){
+  await self.skipWaiting();
+  return;
+ }
+ if(previous.some(key=>key.startsWith(PREFIX) && /^app-(3[5-9]|40)$/.test(key.slice(PREFIX.length)))){
+  const scope=self.registration.scope;
+  const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(client=>client.url.startsWith(scope));
+  // Repair the browser entry point without switching workers under an open app or notes editor.
+  if(windows.length && windows.every(client=>client.url.split('#')[0]===scope)) await self.skipWaiting();
+ }
 })()));
 self.addEventListener('message', event => {
  if(event.data?.type === 'IFM_ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());

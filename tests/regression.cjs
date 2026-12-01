@@ -109,6 +109,32 @@ test('worker preserves other apps and serves cached data offline',async()=>{
  handlers.fetch({request:{url:scope+'data.json',method:'GET'},respondWith:x=>p=x});assert.equal(await(await p).text(),'cached');
 });
 
+test('legacy install pages can activate the fix without switching an open app',async()=>{
+ const scope='https://example.com/ifm.github.io/',handlers={};
+ let clients=[],previous='app-35',activations=0;
+ const self={
+  registration:{scope},clients:{matchAll:async()=>clients.map(url=>({url}))},
+  skipWaiting:async()=>{activations++},addEventListener:(key,handler)=>handlers[key]=handler
+ };
+ const caches={keys:async()=>['ifm2027:'+scope+':'+previous],open:async()=>({addAll:async()=>{}})};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{URL,Request,Set,self,caches});
+ async function install(urls){
+  clients=urls;
+  let pending;
+  handlers.install({waitUntil:promise=>pending=promise});
+  await pending;
+ }
+ await install([scope,scope+'index.html']);
+ await install([scope,scope+'?app=1']);
+ await install([scope+'?preview=lecture']);
+ assert.equal(activations,0);
+ await install([scope,'https://example.com/other/']);
+ assert.equal(activations,1);
+ previous='app-41';
+ await install([scope]);
+ assert.equal(activations,1,'later builds use the visible update button');
+});
+
 test('reorganized assets resolve and are available to the offline installer',async()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
