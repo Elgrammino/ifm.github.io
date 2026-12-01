@@ -207,7 +207,7 @@ test('export groups notes by day with speaker, keeps free and orphaned notes',as
  const a=await live({});
  vm.runInContext("saveNote('a3','Про ментализм');saveNote('b1','Про карты');saveNote('free-1700000000000','Свободная мысль');notes.gone='Старая';notemeta.gone={title:'Снятая лекция',day:0,ts:T0+36e5*12,sp:''}",a.ctx);
  const out=vm.runInContext('buildExport()',a.ctx);
- assert.match(out,/19 января[\s\S]*Лекция: ментализм[\s\S]*Спикер: Умид Миргасанов[\s\S]*Про ментализм/);
+ assert.match(out,/19 января[\s\S]*Как вставить шутку в фокус[\s\S]*Спикер: Умид Миргасанов[\s\S]*Про ментализм/);
  assert.match(out,/Снятая лекция \(событие снято с программы\)/);
  assert.ok(out.indexOf('19 января')<out.indexOf('20 января'));
  assert.ok(out.indexOf('20 января')<out.indexOf('Свободные записи'));
@@ -269,7 +269,7 @@ test('installed demo presents the agreed lecture and reuses its photograph in th
  assert.match(elements['#v'].innerHTML,/Демо форума/);
  assert.match(elements['#v'].innerHTML,/Идёт сейчас[\s\S]*Asi Wind[\s\S]*Записать заметку/);
  vm.runInContext("openSp('asi')",ctx);
- assert.match(elements['#sh'].innerHTML,/now-portrait[\s\S]*<h1 dir="auto">Asi Wind<\/h1>/);
+ assert.match(elements['#sh'].innerHTML,/speaker-portrait--detail[\s\S]*<h1 dir="auto">Asi Wind<\/h1>/);
  assert.equal((elements['#sh'].innerHTML.match(/<img\b/g)||[]).length,1);
 });
 

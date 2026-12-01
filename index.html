@@ -3,7 +3,7 @@
 <title>IFM 2027</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#110b19">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IFM 2027">
-<link rel="apple-touch-icon" href="assets/icons/icon-180.png"><link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png"><link rel="icon" type="image/svg+xml" href="assets/install/ifm-logo.svg">
 <link rel="preload" href="assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/literata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
@@ -22,10 +22,8 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;
 .splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);background:var(--bg);transition:opacity 300ms var(--ease-out),visibility 0s linear 300ms}
 .splash.done{opacity:0;visibility:hidden;pointer-events:none}
 .splash-mark{width:220px;height:220px;display:grid;place-items:center;position:relative}
-.splash-mark::before{content:"";position:absolute;inset:0;border:2px solid transparent;border-top-color:var(--lime);border-right-color:var(--vio);border-bottom-color:var(--gold);border-radius:50%;animation:splash-orbit 1.8s linear infinite}
-.splash-mark img{width:184px;height:184px;border-radius:50%;object-fit:cover}
+.splash-mark img{width:100%;height:100%;object-fit:contain}
 .splash p{margin:0;color:var(--gold);font-size:14px;letter-spacing:.04em;text-align:center}
-@keyframes splash-orbit{to{transform:rotate(360deg)}}
 button,input,textarea,select{font:inherit;color:inherit}
 
 .pad{padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}h1,h2{margin:0;font-family:var(--font-heading);font-weight:var(--weight-heading);letter-spacing:.01em;overflow-wrap:anywhere;text-wrap:balance}h1{font-size:26px;line-height:1.1}h2{font-size:20px;margin:22px calc(16px + env(safe-area-inset-right)) var(--space-3) calc(16px + env(safe-area-inset-left))}
@@ -34,7 +32,7 @@ small,.m{color:var(--m);font-size:14px}
 .cd{background:var(--surface);border:1px solid var(--ln);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-3) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
 .cd[role="button"]{cursor:pointer;text-align:left;color:inherit;font:inherit;width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 .hero{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) calc(var(--space-4) + env(safe-area-inset-right)) var(--space-3) calc(var(--space-4) + env(safe-area-inset-left));border-bottom:1px solid var(--ln);font-weight:750}
-.hero img{width:40px;height:40px;object-fit:cover;border-radius:50%;display:block}
+.hero img{width:40px;height:40px;object-fit:contain;display:block;flex:none}
 .hero time{margin-inline-start:auto;color:var(--m);font-size:var(--size-caption)}
 .now-intro{margin-block:var(--space-4)}
 .now-intro p{margin:0;color:var(--m);font-size:var(--size-caption)}
@@ -62,20 +60,37 @@ small,.m{color:var(--m);font-size:14px}
 .ann-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .ann h2 { font-size: var(--size-heading); margin: var(--space-3) 0; }
 .now-speaker{display:grid;gap:var(--space-2);width:100%;min-height:44px;margin:0 0 var(--space-4);padding:0;border:0;background:none;text-align:center;font-weight:var(--weight-action)}
-.now-portrait{position:relative;display:block;border-radius:var(--radius-control);box-shadow:0 0 12px color-mix(in srgb,var(--vio) 28%,transparent)}
-.now-portrait img{display:block;width:100%;aspect-ratio:1.95;object-fit:cover;object-position:center 47%;border-radius:inherit}
-.now-portrait:empty{display:none}
-.now-portrait::after{content:"";position:absolute;inset:0;border:1px solid var(--color-border);border-radius:inherit;pointer-events:none}
+.speaker-portrait{
+ position:relative;display:block;isolation:isolate;overflow:hidden;aspect-ratio:1;
+ border-radius:var(--radius-control);container-type:inline-size;background:#170e20;
+ background-image:linear-gradient(180deg,#110b18a6,#180c2ac4),url(assets/participants/ifm-background.webp);
+ background-position:center;background-size:cover;
+}
+.speaker-portrait::after{content:"";position:absolute;inset:0;border:1px solid var(--color-border);border-radius:inherit;pointer-events:none;z-index:2}
+.speaker-portrait-name{
+ position:absolute;inset:16% 5% auto;color:#f5dcae;opacity:.9;text-transform:uppercase;
+ font:800 1.35rem/.97 var(--font-body);font-size:clamp(.95rem,10.5cqi,3rem);
+ letter-spacing:-.035em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
+}
+.speaker-portrait--group .speaker-portrait-name{font-size:clamp(.9rem,8.6cqi,2.4rem)}
+.speaker-portrait img{
+ position:absolute;z-index:1;inset:auto 0 0;width:100%;height:86%;
+ object-fit:contain;object-position:center bottom;
+}
+.speaker-portrait--now{width:min(100%,17.5rem);justify-self:center}
+.speaker-portrait--detail{width:min(100%,24rem);margin:0 auto var(--space-3)}
+.speaker-portrait--thumb{width:44px;height:44px;flex:none;border-radius:8px}
+.speaker-portrait--thumb img{height:100%}
+.speaker-portrait--thumb .speaker-portrait-name{inset:34% 4% auto;font-size:.5rem}
 .portrait-shine{display:none}
 @supports (mask-composite:exclude){
- .portrait-shine{display:block;position:absolute;inset:0;overflow:hidden;border-radius:inherit;padding:3px;pointer-events:none;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+ .portrait-shine{display:block;position:absolute;z-index:3;inset:0;overflow:hidden;border-radius:inherit;padding:2px;pointer-events:none;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
  .portrait-shine::before{content:"";position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;background:conic-gradient(#fff2d9 0deg,var(--vio) 28deg,#a35cff55 95deg,#6a319060 170deg,#d5ff7240 244deg,var(--lime) 328deg,#fff2d9 360deg);animation:portrait-orbit 16s linear infinite}
 }
 @keyframes portrait-orbit{from{transform:translate(-50%,-50%) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn)}}
 .sheet-open #v .portrait-shine::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.portrait-shine::before{animation:none;transform:translate(-50%,-50%)}}
 .ann-speaker { display: flex; gap: var(--space-3); align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font-weight: 700; margin-bottom: var(--space-3); }
-.ann-speaker .av { width: 36px; height: 36px; font-size: var(--size-caption); }
 .ann-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ann-controls button { min-height: 48px; border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); border: 1px solid var(--ln); background: transparent; font: inherit; }
 .ann-controls button:first-child { flex: 1 0 100%; background: var(--gold); border-color: var(--gold); color: var(--ink-on-gold); font-weight: var(--weight-action); }
@@ -101,7 +116,6 @@ small,.m{color:var(--m);font-size:14px}
 .dot{flex:none;width:10px;height:44px;border-radius:5px;background:var(--vio)}
 .con{background:var(--lime)}.show{background:#f7dcb1}.party{background:#ff5fa8}.dealer{background:#5fd4ff}.brk{background:#555}
 .st{flex:none;display:grid;place-items:center;width:48px;height:48px;background:none;border:0;color:var(--m);padding:0}.st.on{color:#f7dcb1}.st svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;fill:none}
-.av{width:64px;height:64px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:20px;background:#20142e;color:var(--gold)}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph{display:grid;place-items:center;font-weight:800;font-size:20px;background:#20142e;border:2px solid var(--lime);color:var(--gold)}
 .big{width:112px;height:112px;margin:0 auto 10px;display:grid}
 .btn{border:0;border-radius:var(--radius-control);min-height:var(--target-touch);padding:var(--space-3) var(--space-4);background:var(--gold);color:var(--ink-on-gold);font-weight:800}.btn.g{background:var(--surface-strong);color:var(--color-text);border:1px solid var(--color-control-border)}
@@ -136,7 +150,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:4px;right:12%;wi
 }
 .demo-notice{padding:calc(env(safe-area-inset-top) + 10px) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));background:#20152f;color:#e0d7ef;font-size:14px;text-align:center}button{cursor:pointer}button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.ev{min-width:0}.ev .b{overflow-wrap:anywhere}.cd{overflow-wrap:anywhere}#sh .row{flex-wrap:wrap}#sh .row input,#sh .row select{flex:1 1 90px;min-width:0}#sh .row .btn{min-width:120px}a{overflow-wrap:anywhere}.pr{border-top:1px solid var(--ln);padding-top:10px;margin-top:10px}a{color:#f7dcb1}label{display:block;margin:12px 0 2px;font-size:14px;font-weight:700;color:#e0d7ef}::selection{background:var(--gold);color:var(--ink-on-gold)}
 @media(max-width:360px){.ann > .event-ticket{padding:var(--space-3)}.ann-controls button{flex:1 1 100%}}
-@media(prefers-reduced-motion:reduce){.btn,.chip,.st,nav button,.ann-controls button{transition:none;transform:none!important}.splash-mark::before{animation:none!important}.splash,.demo-notice,#v,#nv{transition-duration:120ms}}
+@media(prefers-reduced-motion:reduce){.btn,.chip,.st,nav button,.ann-controls button{transition:none;transform:none!important}.splash,.demo-notice,#v,#nv{transition-duration:120ms}}
 @media(min-width:700px){body{max-width:560px;margin:0 auto}nav{max-width:560px;margin:0 auto}}
 .note-preview,button.cd{width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));text-align:left}
 .note-preview span{display:block;margin-top:var(--space-2);white-space:pre-wrap}
@@ -230,10 +244,12 @@ small.eta{display:inline;margin:0}
 .ann .event-cue span{font-size:.9375rem;font-weight:700}
 .ann h2{font-size:clamp(1.55rem,7.4vw,1.95rem);line-height:1.12;letter-spacing:-.028em;margin:13px 0 17px;text-wrap:initial}
 .now-speaker{gap:6px;margin-bottom:17px;font-size:1.0625rem}
-.now-portrait{aspect-ratio:2.08;isolation:isolate;overflow:visible;box-shadow:0 0 14px #a35cff56}
-.now-portrait img{position:absolute;inset:0;margin-inline:auto;width:100%;height:100%;aspect-ratio:auto;object-position:center}
-.now-portrait--asi img{width:78%;object-position:center 46%;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.now-portrait--asi::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--portrait-image) center 46% / cover;filter:blur(10px);opacity:.8}
+.speaker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin-block:var(--space-3)}
+button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:100%;margin:0;padding:var(--space-1);text-align:center;cursor:pointer;color:inherit}
+.speaker-caption{display:grid;align-content:start;gap:var(--space-1);padding:var(--space-2);line-height:1.25;overflow-wrap:anywhere}
+.speaker-caption b{font-size:clamp(.875rem,3.8vw,1.0625rem);text-wrap:balance}
+.speaker-caption small{font-size:.8125rem;line-height:1.35}
+@media(max-width:310px){.speaker-grid{grid-template-columns:minmax(0,1fr)}}
 
 .ann-controls{gap:var(--space-2)}
 .ann-controls button:first-child{min-height:48px;font-size:1.0625rem}
@@ -248,7 +264,6 @@ small.eta{display:inline;margin:0}
 .speaker-note[open]{padding-bottom:var(--space-3)}
 .speaker-stage{margin-bottom:24px}
 .speaker-stage h1{font-size:var(--size-title)}
-.speaker-stage .now-portrait{margin-bottom:12px}
 .speaker-stage p{margin:6px 0 0}
 #sh > .back{min-height:44px;background:none;border:0;color:var(--gold);padding-inline:0}
 .next-section h2{font-size:1.4375rem;margin-top:17px;margin-bottom:8px}
@@ -265,18 +280,23 @@ small.eta{display:inline;margin:0}
 .install-screen{
  --install-ink:#f8f2ee;
  --install-muted:#bdb1c0;
+ --install-logo-size:clamp(84px,32vw,144px);
+ --install-logo-size:clamp(84px,min(32vw,18svh),144px);
  position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;
  justify-content:flex-start;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:620px;
- padding:calc(var(--install-top) + 70px) max(22px,calc(env(safe-area-inset-right) + 20px))
+ padding:calc(var(--install-top) + 12px) max(22px,calc(env(safe-area-inset-right) + 20px))
  calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
 .install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.install-view .app-update,.installed .splash,.sheet-open .app-update{display:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
-.install-header{display:flex;align-items:center;gap:10px;position:absolute;top:calc(var(--install-top) + 14px);left:max(24px,calc(env(safe-area-inset-left) + 22px))}
-#install-dock{width:40px;height:40px;flex:none}
+.install-header{display:flex;align-items:center;gap:clamp(8px,3vw,16px);margin-bottom:10px}
+#install-dock{position:relative;z-index:3;width:var(--install-logo-size);aspect-ratio:1;flex:none}
+.install-header h1{
+ min-width:0;position:relative;z-index:2;
+ font-size:clamp(1.58rem,6vw,2.35rem);letter-spacing:-.033em;line-height:1.12;text-wrap:balance;
+}
 .install-copy{position:relative;z-index:2;max-width:420px}
-.install-copy h1{font-size:clamp(1.58rem,6vw,2.35rem);letter-spacing:-.033em;line-height:1.12;text-wrap:initial;margin:0 0 12px}
 .install-mask{display:block;overflow:hidden}
 .install-mask>span{display:block}
 .install-instructions ol{display:grid;gap:7px;margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
@@ -286,7 +306,7 @@ small.eta{display:inline;margin:0}
 .ios-glyph{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;vertical-align:-.32em;margin-inline:.1em;border-radius:5px;background:#2a2036;color:#f3e3bf;border:1px solid #6a4f86;line-height:0;flex:none}
 .ios-glyph svg{width:1em;height:1em;overflow:visible}
 .install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:44px;padding-top:7px;color:#e2cda7;font-size:.79rem;line-height:1.35;text-underline-offset:4px}
-#install-mark{position:fixed;z-index:3;top:0;left:0;width:160px;height:160px;max-width:none;object-fit:cover;border-radius:50%;transform-origin:0 0;pointer-events:none}
+#install-mark{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;pointer-events:none}
 #install-portal{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 #install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .portal-glow{stroke-width:8;filter:blur(4px);opacity:.52}
@@ -315,17 +335,16 @@ small.eta{display:inline;margin:0}
 @keyframes install-rise{from{transform:translateY(105%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes install-copy-in{from{opacity:0}to{opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
-@media (max-height:660px){.install-screen{padding-top:calc(var(--install-top) + 64px)}.install-header{top:calc(var(--install-top) + 10px)}.install-copy h1{margin-bottom:8px}}
-@media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-header{left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
-@media (orientation:landscape) and (max-height:520px){#install-portal{display:none}}
+@media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
+@media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}#install-portal{display:none}}
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
 </style><link rel="stylesheet" href="motion.css"></head><body class="loading">
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
  <header class="install-header">
-  <div id="install-dock" aria-hidden="true"></div>
+  <div id="install-dock" aria-hidden="true"><img id="install-mark" src="assets/install/ifm-logo.svg" width="1360" height="1360" alt=""></div>
+  <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
  </header>
  <div class="install-copy">
-  <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
   <div id="install-ios" class="install-instructions">
    <ol aria-label="Установка в Safari">
     <li class="install-mask"><span><strong>Нажми на три точки <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="currentColor"><circle cx="5" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/></g></svg></span> внизу справа</strong></span></li>
@@ -342,7 +361,6 @@ small.eta{display:inline;margin:0}
   </div>
   <a class="install-preview" href="?app=1">Открыть программу в браузере <span aria-hidden="true">↗</span></a>
  </div>
- <img id="install-mark" src="assets/install/ifm-logo.png" width="1600" height="1600" alt="" decoding="async">
  <svg id="install-portal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs><linearGradient id="install-spectrum" x1="0%" y1="84%" x2="100%" y2="17%"><stop stop-color="#cfff68"/><stop offset=".48" stop-color="#fce3a2"/><stop offset=".75" stop-color="#b571ff"/><stop offset="1" stop-color="#9361ec"/></linearGradient></defs>
   <path class="portal-glow" stroke="url(#install-spectrum)"/>
@@ -357,7 +375,7 @@ small.eta{display:inline;margin:0}
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/icons/icon-512.png" alt="МФИ 2027" width="184" height="184"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v39</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div><div id="app-scroll" class="app-scroll"><aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside><main id="v" tabindex="-1"></main><div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v40</span></div></div><div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <div class="nav-track">
   <span class="nav-pill" aria-hidden="true"></span>
@@ -418,7 +436,7 @@ function stageInstallPortal(screen,play){
   const endX=nativeTarget?width-menuInset:Math.min(width-22,copyBox.right);
   const endY=nativeTarget?visibleBottom-9:Math.min(height-24,copyBox.bottom+16);
   return {width,height,dockBox,nativeTarget,endX,endY,
-   cx:width*.5,cy:height*.48,r:Math.max(42,Math.min(99,width*.245,height*.21))};
+   cx:width*.5,cy:height*.48,r:Math.min(144,width*.335,height*.23)};
  }
  function ring(t,g){
   const angle=startAngle+t*turn;
@@ -447,10 +465,6 @@ function stageInstallPortal(screen,play){
   const wing=(turn)=>[tip[0]-10*Math.cos(angle+turn),tip[1]-10*Math.sin(angle+turn)];
   point.setAttribute('d','M'+coords(wing(.55))+'L'+coords(tip)+'L'+coords(wing(-.55)));
   point.style.opacity=String(g.nativeTarget?opacity:0);
- }
- function placeLogo(x,y,size,opacity){
-  logo.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+size/160+')';
-  logo.style.opacity=String(opacity);
  }
  function paintSparks(progress,blend,clock,g){
   const strokes=['','','','','',''];
@@ -487,7 +501,8 @@ function stageInstallPortal(screen,play){
   if(frame)window.cancelAnimationFrame(frame);
   frame=0;
   const g=geometry=layout();
-  placeLogo(g.dockBox.left,g.dockBox.top,g.dockBox.width,1);
+  logo.style.removeProperty('transform');
+  logo.style.removeProperty('opacity');
   paths.forEach(path=>path.setAttribute('d',pathData(1,1,g)));
   sparks.forEach(path=>path.setAttribute('d',''));
   arrowTip(g,1);
@@ -504,9 +519,12 @@ function stageInstallPortal(screen,play){
   const blend=smooth(clamp((clock-1080)/1000));
   const travel=smooth(clamp((clock-1000)/950));
   const markOn=smooth(clamp((clock-360)/460));
-  const size=g.r*1.56;
-  placeLogo(mix(g.cx-size*.5,g.dockBox.left,travel),mix(g.cy-size*.5,g.dockBox.top,travel),
-   mix(size*(.89+markOn*.11),g.dockBox.width,travel),markOn);
+  const dock=g.dockBox;
+  const size=mix(g.r*2*(.89+markOn*.11),dock.width,travel);
+  const x=mix(g.cx-dock.left,dock.width*.5,travel)-size*.5;
+  const y=mix(g.cy-dock.top,dock.height*.5,travel)-size*.5;
+  logo.style.transform=`translate3d(${x}px,${y}px,0) scale(${size/dock.width})`;
+  logo.style.opacity=String(markOn);
   const stroke=pathData(progress,blend,g);
   paths.forEach(path=>path.setAttribute('d',stroke));
   paintSparks(progress,blend,clock,g);
@@ -564,7 +582,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v39 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v40 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -634,17 +652,21 @@ function demoEvent(schedule){
 const SP=id=>D.speakers.find(s=>s?.id===id);
 const speakerName=s=>typeof s?.name==='string'&&s.name.trim()?s.name.trim():'Имя спикера уточняется';
 const speakerRole=s=>typeof s?.role==='string'?s.role.trim():'';
+const speakerMembers=s=>Array.isArray(s?.members)?s.members.filter(name=>typeof name==='string'&&name.trim()).join(', '):'';
 const speakerPhoto=s=>typeof s?.photo==='string'&&/^[a-zA-Z0-9_./-]+$/.test(s.photo)&&!s.photo.includes('..')?s.photo:'';
-function stagePortrait(s){
+function stagePortrait(s,variant){
  const photo=speakerPhoto(s);
- if(!photo)return "";
- const asiPortrait=photo==='assets/participants/asi.jpg';
- return `<span class="now-portrait${asiPortrait?' now-portrait--asi':''}"${asiPortrait?' style="--portrait-image:url(assets/participants/asi.jpg)"':''}><img src="${esc(photo)}" alt="" onerror="this.parentElement.remove()"><span class="portrait-shine" aria-hidden="true"></span></span>`;
+ const name=typeof s.portraitName==='string'&&s.portraitName.trim()?s.portraitName.trim():speakerName(s);
+ const group=name.length>24?' speaker-portrait--group':'';
+ return `<span class="speaker-portrait speaker-portrait--${variant}${group}" aria-hidden="true">
+  <span class="speaker-portrait-name" dir="auto">${esc(name)}</span>
+  ${photo?`<img src="${esc(photo)}" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
+  ${variant==='thumb'?'':'<span class="portrait-shine"></span>'}
+ </span>`;
 }
 function nowSpeaker(s){
- return `<button type="button" class="now-speaker" onclick="openSp('${s.id}')">${stagePortrait(s)}<span dir="auto">${esc(speakerName(s))}</span></button>`;
+ return `<button type="button" class="now-speaker" onclick="openSp('${s.id}')">${stagePortrait(s,'now')}<span dir="auto">${esc(speakerName(s))}</span></button>`;
 }
-function av(s,c=''){const name=typeof s?.name==='string'?s.name.trim():'';const words=name.split(/\s+/).filter(Boolean),first=w=>Intl.Segmenter?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(w)][0]?.segment:[...w][0];const initials=words.length?[first(words[0]),...(words.length>1?[first(words.at(-1))]:[])].join(''):'?';const photo=speakerPhoto(s);return `<span class="av ${photo?'':'ph'} ${c}" aria-hidden="true">${esc(initials)}${photo?`<img src="${esc(photo)}" width="64" height="64" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}</span>`}
 let activeToast,toastTimer;
 function toast(text){
  activeToast?.remove();
@@ -697,7 +719,7 @@ const V={
  const cue = featured ? etaText(featured) : '';
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
  const resume = resumeOffer ? `<aside class="resume" aria-label="Продолжить"><button type="button" class="resume-go" onclick="resumeGo()"><small>Вернуться, где остановился</small><strong>${esc(resumeLabel(resumeOffer))}</strong></button><button type="button" class="resume-x" aria-label="Скрыть" onclick="resumeDismiss()">×</button></aside>` : '';
- return `${resume}<div class="hero"><img src="assets/images/hero.jpg" width="52" height="52" alt=""><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
+ return `${resume}<div class="hero"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
   <div class="event-ticket">
@@ -724,7 +746,15 @@ prog(){const l=EV(),tps=[...new Set([...D.events,...S.add].map(e=>e.topic).filte
  return `<h1 class="tab-title">Программа</h1><div class="tabs day-tabs" role="group" aria-label="День форума"><div class="day-selector">${[0,1,2].map(i=>`<button class="chip ${day==i?'on':''}" aria-pressed="${day==i}" data-filter-key="day-${i}" onclick="selectDay(${i})"><span>${19+i}</span> <span>янв</span></button>`).join('')}</div></div>
  <div class="tabs topics" role="group" aria-label="Темы"><button class="chip ${!topic?'on':''}" aria-pressed="${!topic}" id="all-topics" data-filter-key="all-topics" onclick="resetTopic()">Все темы</button>${tps.map((t,i)=>`<button class="chip ${topic==t?'on':''}" aria-pressed="${topic==t}" data-filter-key="topic-${i}" onclick="topicAt(${i})">${esc(t)}</button>`).join('')}</div>
  ${l.filter(e=>e.day==day&&(!topic||e.topic==topic)).map(card).join('')||(l.length?(topic?'<div class="cd m">В этот день нет событий по выбранной теме.<br><button type="button" class="btn g" onclick="resetTopic()">Сбросить тему</button></div>':'<div class="cd m">На этот день пока нет событий.</div>'):'<div class="cd m">Программа пока не опубликована. Загляните сюда позже.</div>')}`},
- sp(){const speakers=D.speakers.filter(s=>s&&/^[a-zA-Z0-9_-]+$/.test(s.id));return `<h1 class="tab-title">Спикеры</h1>${speakers.map(s=>`<div class="cd row" role="button" tabindex="0" onclick="openSp('${s.id}')" onkeydown="keyAction(event,()=>openSp('${s.id}'))">${av(s)}<div class="b"><b dir="auto">${esc(speakerName(s))}</b>${speakerRole(s)?`<br><small>${esc(speakerRole(s))}</small>`:''}</div></div>`).join('')||'<div class="cd m">Информация о спикерах скоро появится.</div>'}`},
+ sp(){
+  const cards=D.speakers.map(s=>{
+   const subtitle=speakerMembers(s)||speakerRole(s);
+   return `<button type="button" class="cd speaker-card" onclick="openSp('${s.id}')">${stagePortrait(s,'catalog')}
+    <span class="speaker-caption"><b dir="auto">${esc(speakerName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
+   </button>`;
+  }).join('');
+  return `<h1 class="tab-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
+ },
  notes(){
  const saved = noteView === 'saved';
  const controls = `<div class="pad subview" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this)">Моё расписание</button></div>`;
@@ -1087,12 +1117,12 @@ function openEv(id,focusNote=false){
  sh(`<div class="pad"><article class="event-ticket" aria-label="Событие">
   <div class="event-detail-meta"><span class="event-status ${live ? "ann-live" : "m"}">${status}</span><time class="event-date">${date}</time></div>
   ${eventCue(event)}${etaText(event) ? `<p class="eta">${esc(etaText(event))}</p>` : ""}<h1>${esc(event.title)}</h1>
-  ${speaker ? `<button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${av(speaker)}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
+  ${speaker ? `<button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${stagePortrait(speaker,'thumb')}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
   ${event.topic ? `<p class="m">Тема · ${esc(event.topic)}</p>` : ""}
   <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>
  </article>
- ${eventNote(event)}
- ${event.desc ? `<p>${esc(event.desc)}</p>` : ""}${prods(speaker)}</div>`,focusNote);
+ ${event.desc ? `<p>${esc(event.desc)}</p>` : ""}
+ ${eventNote(event)}${prods(speaker)}</div>`,focusNote);
  if(focusNote) $("#event-note")?.focus();
 }
 function prodRevealed(p,now=forumNow()){
@@ -1108,7 +1138,15 @@ function prods(s){
  const list=[...own,...added];
  return list.length?`<h2 style="margin:16px 0 6px">Реквизит спикера</h2>`+list.filter(p=>p&&typeof p==='object').map(p=>{const shops=Array.isArray(p.shops)?p.shops.filter(h=>h&&typeof h.n==='string'&&/^https:\/\//.test(h.u)):[];return `<div class="cd" style="margin:8px 0"><b>${esc(p.n||'Реквизит')}</b>${p.d?`<p class="m" style="margin:4px 0">${esc(p.d)}</p>`:''}${shops.length?'Где купить: '+shops.map(h=>`<a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.n)}</a>`).join(' · '):`<span class="m">${p.wait?'Ссылка появится после лекции.':'Ссылка появится позже.'}</span>`}</div>`}).join(''):'';
 }
-function openSp(id){const s=SP(id);if(!s)return toast('Спикер не найден');const ls=EV().filter(e=>e.sp==id);sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s)}<h1 dir="auto">${esc(speakerName(s))}</h1>${speakerRole(s)?`<p class="m">${esc(speakerRole(s))}</p>`:''}</div><div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:16px 0 0">Выступления</h2></div>${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`)}
+function openSp(id){
+ const s=SP(id);
+ if(!s)return toast('Спикер не найден');
+ const ls=EV().filter(e=>e.sp===id);
+ const subtitle=speakerMembers(s)||speakerRole(s);
+ sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
+ <div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:16px 0 0">Выступления</h2></div>
+ ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`);
+}
 function saveNote(id,value){
  notes[id]=value;
  if(!value.trim()&&isFree(id))delete notes[id];

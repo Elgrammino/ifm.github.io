@@ -29,14 +29,6 @@ body.app-ready:not(.install-view)::before {
 }
 
 /* ── Заставка: знак «выдыхает» и растворяется ─────────────────────────── */
-.splash-mark img {
-  box-shadow: 0 0 64px rgb(163 92 255 / .38);
-  animation: mark-breathe 3.2s ease-in-out infinite;
-}
-@keyframes mark-breathe {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.035); }
-}
 .splash .splash-mark { transition: transform 520ms var(--ease-out-expo), filter 420ms ease, opacity 360ms ease; }
 .splash.done .splash-mark { transform: scale(1.22); filter: blur(8px); opacity: 0; }
 .splash.done p { opacity: 0; transform: translateY(8px); transition: opacity 200ms ease, transform 300ms ease; }
@@ -151,7 +143,7 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 
 /* ── Уважаем настройку «уменьшить движение» ───────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  body::before, .splash-mark img, .ann-live::before, .ann > .event-ticket::before,
+  body::before, .ann-live::before, .ann > .event-ticket::before,
   nav button.pop, nav button[data-unread]::after, .hero, .cd { animation: none !important; }
   .cd, .next-event, .ann > .event-ticket, .app-ready .nav-pill { transition-duration: 0s !important; }
   .splash.done .splash-mark { transform: none; filter: none; }
