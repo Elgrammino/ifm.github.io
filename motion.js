@@ -38,14 +38,16 @@
 
   function onView() {
     raf = 0;
+    const fromSwipe = view.dataset.fromTabSwipe === 'true';
+    delete view.dataset.fromTabSwipe;
     if (reduce.matches) { snapshotChips(); return; }
     if (body.classList.contains('loading')) { pendingFirst = true; return; }
     const idx = navIndex();
     const key = stateKey();
-    flipChips();
+    if (!fromSwipe) flipChips();
     if (key !== lastKey) {
       const first = lastKey === '';
-      cascade(Math.sign(idx - lastIdx) || 1, !first && idx === lastIdx, first);
+      if (!fromSwipe) cascade(Math.sign(idx - lastIdx) || 1, !first && idx === lastIdx, first);
       lastKey = key;
       lastIdx = idx;
     }
@@ -132,37 +134,20 @@
   window.addEventListener('blur', unglow);
   reduce.addEventListener?.('change', unglow);
 
-  /* ── 4. Навигация: отскок вкладки и лёгкая вибрация ─────────────────── */
+  /* ── 4. Навигация: лёгкая вибрация ─────────────────────────────────── */
   navButtons.forEach(btn => btn.addEventListener('click', () => {
     if (reduce.matches) return;
     buzz(8);
-    btn.classList.remove('pop');
-    void btn.offsetWidth;
-    btn.classList.add('pop');
-    btn.addEventListener('animationend', () => btn.classList.remove('pop'), { once: true });
   }));
 
   /* ── 5. Искры при добавлении в избранное ────────────────────────────── */
-  const COLORS = ['#f7dcb1', '#d5ff72', '#a35cff', '#fff2d9'];
   function burst(button) {
     if (reduce.matches || !button || !button.getBoundingClientRect) return;
     const r = button.getBoundingClientRect();
     if (!r.width) return;
     const x = r.width > 90 ? r.left + 26 : r.left + r.width / 2;
     const y = r.top + r.height / 2;
-    for (let i = 0; i < 10; i++) {
-      const s = document.createElement('span');
-      s.className = 'spark';
-      s.style.background = COLORS[i % COLORS.length];
-      document.body.appendChild(s);
-      const ang = (Math.PI * 2 * i) / 10 + Math.random() * .5;
-      const dist = 26 + Math.random() * 26;
-      s.animate(
-        [{ transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1 },
-         { transform: `translate(${x + Math.cos(ang) * dist}px,${y + Math.sin(ang) * dist}px) scale(0)`, opacity: 0 }],
-        { duration: 560 + Math.random() * 160, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }
-      ).finished.then(() => s.remove(), () => s.remove());
-    }
+    window.IFMParticles?.burst(x, y);
     buzz(14);
   }
   const baseAck = window.acknowledgeFavourite;
@@ -375,8 +360,7 @@
 
     const ready = () => screen.classList.contains('install-aimed') && !screen.classList.contains('install-acting');
     const visible = () => ready() && !document.hidden && !screen.hidden && !reduce.matches;
-    let step = 0, stepTimer = 0, cometTimer = 0, frame = 0;
-    let dots = [];
+    let step = 0, stepTimer = 0, cometTimer = 0;
 
     function select(index) {
       step = index;
@@ -392,50 +376,14 @@
     }
     function clearComet() {
       clearTimeout(cometTimer);
-      cancelAnimationFrame(frame);
-      cometTimer = frame = 0;
-      dots.forEach(dot => { dot.style.opacity = '0'; });
-    }
-    function points() {
-      const ns = 'http://www.w3.org/2000/svg';
-      return Array.from({ length: 8 }, (_, i) => {
-        const dot = document.createElementNS(ns, 'circle');
-        dot.setAttribute('r', String(3.1 - i * .32));
-        dot.setAttribute('fill', i ? '#fce3a2' : '#fff');
-        dot.setAttribute('class', 'comet');
-        dot.style.opacity = '0';
-        svg.appendChild(dot);
-        return dot;
-      });
+      cometTimer = 0;
+      window.IFMParticles?.guide(null);
     }
     function startComet() {
       if (!visible() || tip.style.opacity === '0' || !svg.getClientRects().length) return;
-      if (!dots.length) dots = points();
       const span = 2400;
-      let start, previousPath = '', length = 0;
-      function tick(now) {
-        if (!visible() || tip.style.opacity === '0') { clearComet(); return; }
-        start ??= now;
-        const p = Math.min(1, (now - start) / span);
-        const path = core.getAttribute('d');
-        if (path !== previousPath) {
-          previousPath = path;
-          length = core.getTotalLength();
-        }
-        for (const [i, dot] of dots.entries()) {
-          const offset = 1 - (1 - p)**2.2 - i * .016;
-          const opacity = offset < 0 || !length || p >= 1 ? 0 : (1 - i / dots.length) * Math.sin(Math.PI * p);
-          if (opacity) {
-            const q = core.getPointAtLength(length * offset);
-            dot.setAttribute('cx', q.x.toFixed(1));
-            dot.setAttribute('cy', q.y.toFixed(1));
-          }
-          dot.style.opacity = String(opacity);
-        }
-        if (p < 1) frame = requestAnimationFrame(tick);
-        else { frame = 0; cometTimer = setTimeout(startComet, 2800); }
-      }
-      frame = requestAnimationFrame(tick);
+      window.IFMParticles?.guide(core, span);
+      cometTimer = setTimeout(startComet, span + 2800);
     }
     function syncGuide() {
       clearTimeout(stepTimer);

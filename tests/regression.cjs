@@ -68,16 +68,20 @@ test('empty program, missing speaker fields and long content stay usable',async(
  assert.match(a.elements['#sh'].innerHTML,/Выступления спикера пока не добавлены/);
  const newsState={'ifm2027:/ifm.github.io/:s':JSON.stringify({shift:0,off:{},add:[],news:[{t:' ',x:'',ts:Date.now()}]})};
  const newsApp=app({ok:true,json:async()=>worst},newsState);await flush();
+ assert.equal(vm.runInContext("V.news();seen",newsApp.ctx),0);
  vm.runInContext("go('news')",newsApp.ctx);
+ assert.equal(vm.runInContext("seen===S.news[0].ts",newsApp.ctx),true);
  assert.match(newsApp.elements['#v'].innerHTML,/Обновление программы/);
  assert.doesNotMatch(newsApp.elements['#v'].innerHTML,/<p style="margin:6px 0"><\/p>/);
 });
 test('short tabs keep navigation outside scroll area; sheet restores its scroll position',async()=>{
  const {ctx,elements}=app({ok:true,json:async()=>data});await flush();
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- assert.ok(html.indexOf('<nav id="nv"')>html.indexOf('</main></div>'));
+ assert.ok(html.indexOf('<nav id="nv"')>html.indexOf('<div id="tab-preview"'));
  assert.match(html,/body\{position:relative;[^}]*height:100dvh/);
- assert.match(html,/nav\{position:fixed;left:0;right:0;bottom:0;/);
+ assert.match(html,/body:not\(\.install-view\)\{display:flex;flex-direction:column\}/);
+ assert.match(html,/\.app-scroll\{flex:1 1 auto;min-height:0;[^}]*overflow-y:auto/);
+ assert.match(html,/nav\{position:relative;flex:none;/);
  vm.runInContext("openEv('a1')",ctx);
  assert.equal(elements['#app-scroll'].style.overflowY,'hidden');
  assert.equal(elements['#sh'].style.display,'block');

@@ -2,3 +2,14 @@
 @import "tailwindcss/theme.css" layer(theme) prefix(tw);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
 @source "../index.html";
+@plugin "tailwindcss-animate";
+
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .app-update.is-new:not([hidden]) {
+      @apply tw:animate-in tw:fade-in tw:slide-in-from-bottom-[6px];
+      animation-duration: var(--motion-ui);
+      animation-timing-function: var(--ease-out);
+    }
+  }
+}

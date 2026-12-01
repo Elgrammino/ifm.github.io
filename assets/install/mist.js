@@ -1,9 +1,10 @@
 (() => {
-  const canvas = document.querySelector('#install-mist');
-  if (!canvas || canvas.closest('#install').hidden) return;
+  const canvas = document.querySelector('#ifm-mist');
+  if (!canvas) return;
 
   const layer = canvas.parentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const install = document.querySelector('#install:not([hidden])');
   const vertexSource = `#version 300 es
     const vec2 corners[3] = vec2[3](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
     void main() { gl_Position=vec4(corners[gl_VertexID],0.,1.); }`;
@@ -117,8 +118,9 @@
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    if (last && now - last < 31) return;
-    if (last) elapsed += Math.min(.065, (now - last) / 1000);
+    const interval = install?.classList.contains('install-acting') ? 76 : install ? 31 : 42;
+    if (last && now - last < interval) return;
+    if (last) elapsed += Math.min(.09, (now - last) / 1000);
     last = now;
     renderer.draw(elapsed);
   }
