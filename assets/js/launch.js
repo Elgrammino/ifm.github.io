@@ -3,16 +3,7 @@
   const phase = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
   const smooth = t => t * t * (3 - 2 * t);
   const mix = (from, to, t) => from + (to - from) * t;
-  // Rear faces are painted first. The front and the two side faces cover their lower edges.
-  const arrangement = [
-    { view:'notes', from:-178, to:-106, back:true, exit:-1 },
-    { view:'prog', from:106, to:178, back:true, exit:1 },
-    { view:'news', from:-90, to:-32, exit:-1 },
-    { view:'sp', from:32, to:90, exit:1 },
-    { view:'home', from:-30, to:30, exit:0 }
-  ];
-
-  window.IFMLaunch = (splash, reveal, preview, fitNames) => {
+  window.IFMLaunch = (splash, reveal) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const particles = window.IFMParticles;
     const current = document.getElementById('tab-current');
@@ -22,26 +13,14 @@
     const status = splash.querySelector('.launch-status');
     const skip = splash.querySelector('.launch-skip');
     const background = splash.querySelector('.launch-background');
-    const back = splash.querySelector('.launch-portal-back');
     const scene = splash.querySelector('.launch-window');
     const viewport = document.querySelector('.tab-viewport');
     const scroller = document.getElementById('app-scroll');
     const origin = current.parentElement;
     const started = performance.now();
     const minimum = 840;
-    const sequence = 4860;
-    const cards = arrangement.map(layout => {
-      const card = document.createElement('div');
-      card.className = 'launch-card';
-      card.dataset.view = layout.view;
-      scene.append(card);
-      const arc = Array.from({ length:25 }, (_, index) => {
-        const angle = mix(layout.from, layout.to, index / 24) * Math.PI / 180;
-        return { horizontal:Math.sin(angle), depth:Math.cos(angle) };
-      }).sort((a, b) => a.horizontal - b.horizontal);
-      return { ...layout, card, arc };
-    });
-    const home = cards.at(-1).card;
+    const sequence = 4080;
+    const home = scene.querySelector('.launch-card');
 
     let frame = 0, mediaTimeout = 0, ending = false;
     let bounds, radius, dock, live, readyAt, staged = false;
@@ -50,7 +29,6 @@
     function fit() {
       bounds = splash.getBoundingClientRect();
       radius = Math.min(bounds.width * .345, bounds.height * .30, 183);
-      particles.backdrop(back);
     }
 
     function measureLive() {
@@ -98,7 +76,6 @@
       nav.style.removeProperty('opacity');
       viewport.inert = nav.inert = false;
       particles.portal(null);
-      particles.backdrop(null);
       window.removeEventListener('resize', resize);
       window.visualViewport?.removeEventListener('resize', resize);
       window.removeEventListener('pagehide', finish);
@@ -141,78 +118,30 @@
         (y - bounds.top - 26) + 'px,0) scale(' + size / 52 + ')';
     }
 
-    // Every card edge is sampled from the same two projected cylinder rims.
-    function projectFace(face, axis, floor) {
-      const points = face.arc.map(({ horizontal, depth }) => {
-        return { x:axis.x + axis.radius * horizontal, top:axis.top + axis.rim * depth,
-          cut:floor + axis.scanRim * depth };
-      });
-      const left = points[0].x;
-      const width = points.at(-1).x - left;
-      const top = Math.min(...points.map(point => point.top));
-      const height = Math.max(...points.map(point => point.top)) - top + axis.wall;
-      return { points, left, width, top, height };
-    }
-
-    function clipFace(card, face, wall, flatten, scanning) {
-      const topEdge = [], bottomEdge = [];
-      for (const point of face.points) {
-        const x = (point.x - face.left) / face.width;
-        const upper = (point.top - face.top) / face.height;
-        const lower = (point.top - face.top + wall) / face.height;
-        const seam = (point.cut - face.top) / face.height;
-        const shown = scanning ? Math.min(lower, Math.max(upper, seam)) : mix(upper, 0, flatten);
-        topEdge.push((x * 100).toFixed(2) + '% ' + (shown * 100).toFixed(2) + '%');
-        bottomEdge.unshift((x * 100).toFixed(2) + '% ' + (mix(lower, 1, flatten) * 100).toFixed(2) + '%');
-      }
-      card.style.clipPath = 'polygon(' + topEdge.concat(bottomEdge).join(',') + ')';
-    }
-
-    function stageCards(t, axis, y) {
+    function showHome(t, floor, openingY) {
       if (!staged) {
         if (!measureLive()) { finish(); return; }
         home.append(current);
         staged = true;
         scene.style.visibility = 'visible';
       }
-      const exit = smooth(phase(t, 3650, sequence));
-      const scanning = t < 3330;
-      for (const face of cards) {
-        const projected = projectFace(face, axis, y);
-        const { left, top, width, height } = projected;
-        const isHome = face.view === 'home';
-        const toX = isHome ? live.x : left + face.exit * bounds.width * .45;
-        const toY = isHome ? live.y : top - bounds.height * .06;
-        const scale = axis.radius / live.width;
-        const panelWidth = isHome ? live.width : width / scale;
-        const panelHeight = mix(height / scale, live.height, isHome ? exit : 0);
-        const headroom = (height - axis.wall) / scale;
-        if (face.panelWidth !== panelWidth) {
-          face.card.style.width = panelWidth + 'px';
-          face.panelWidth = panelWidth;
-        }
-        if (face.panelHeight !== panelHeight) {
-          face.card.style.height = panelHeight + 'px';
-          face.panelHeight = panelHeight;
-        }
-        if (!isHome && face.headroom !== headroom) {
-          face.card.style.setProperty('--launch-headroom', headroom + 'px');
-          face.headroom = headroom;
-        }
-        face.card.style.transform = 'translate3d(' + mix(left, toX, exit) + 'px,' +
-          mix(top, toY, exit) + 'px,0) scale(' + mix(scale, isHome ? 1 : scale, exit) + ')';
-        clipFace(face.card, projected, axis.wall, isHome ? exit : 0, scanning);
-        if (!isHome) face.card.style.opacity = (face.back ? .83 : 1) * (1 - smooth(phase(exit, .12, .9)));
-      }
-      if (!scanning) scene.style.clipPath = 'none';
-      if (t >= 3650) {
-        if (!scene.classList.contains('launch-landing')) {
-          scene.classList.add('launch-landing');
-          document.body.classList.add('launch-reveal');
-        }
-        background.style.opacity = 1 - exit;
-        nav.style.opacity = smooth(phase(exit, .38, 1));
-        skip.style.opacity = 1 - exit;
+      const scale = Math.min(.58, (openingY - bounds.height * .18) / live.height);
+      const width = live.width * scale;
+      const height = live.height * scale;
+      const rise = smooth(phase(t, 1510, 2570));
+      const land = smooth(phase(t, 2510, 3930));
+      const centered = (bounds.width - width) / 2;
+      const raised = Math.min(bounds.height * .235, floor - height - 24);
+      const top = mix(openingY + 14, raised, rise);
+      home.style.transform = 'translate3d(' + mix(centered, live.x, land) + 'px,' +
+        mix(top, live.y, land) + 'px,0) scale(' + mix(scale, 1, land) + ')';
+      scene.style.clipPath = t < 2500 ? 'inset(0 0 ' + Math.max(0, bounds.height - openingY) + 'px 0)' : 'none';
+      home.style.setProperty('--launch-edge', 1 - land);
+      if (t >= 2520) {
+        if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
+        background.style.opacity = 1 - land;
+        nav.style.opacity = smooth(phase(land, .38, 1));
+        skip.style.opacity = 1 - land;
       }
     }
 
@@ -222,35 +151,32 @@
       if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
-      const cylinderRadius = Math.min(bounds.width * .408, bounds.height * .28, 210);
-      const scanRadius = cylinderRadius * 1.08;
-      const scanRim = scanRadius * .25;
-      const wall = live ? live.height * cylinderRadius / live.width : bounds.height * .38;
-      const axis = { x:bounds.width / 2, top:bounds.height * .518 - wall / 2, radius:cylinderRadius,
-        wall, rim:scanRim * .63, scanRim };
-      const floor = axis.top + axis.wall + axis.rim + 18;
-      const drop = smooth(phase(t, 820, 1550));
-      const rise = phase(t, 1550, 3330);
-      const y = mix(mix(bounds.height / 2, floor, drop), axis.top - axis.rim - scanRim - 16, rise);
-      const rx = mix(radius, scanRadius, drop);
-      const ry = mix(radius, scanRim, drop);
+      const floor = bounds.height * .76;
+      const openingRadius = Math.min(bounds.width * .36, bounds.height * .30, 198);
+      const openingRim = openingRadius * .23;
+      const drop = smooth(phase(t, 805, 1500));
+      const travel = smooth(phase(t, 2570, 3900));
+      const ringX = mix(cx, dock?.x ?? cx, travel);
+      const ringY = mix(mix(cy, bounds.top + floor, drop), dock?.y ?? cy, travel);
+      const dockRadius = (dock?.size || 52) * .41;
+      const rx = mix(mix(radius, openingRadius, drop), dockRadius, travel);
+      const ry = mix(mix(radius, openingRim, drop), dockRadius, travel);
       const progress = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
-      const opacity = Math.min(1, progress * 5) * (1 - smooth(phase(t, 3260, 3590)));
       const depth = smooth(phase(t, 127, 680));
-      const move = smooth(phase(t, 730, 1550));
-      const corner = smooth(phase(t, 1550, 2390));
+      const move = smooth(phase(t, 730, 1540));
 
       logo.style.opacity = depth;
       positionLogo(mix(cx, dock?.x ?? cx, move), mix(cy, dock?.y ?? cy, move),
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1550) stageCards(t, axis, y);
+      if (t >= 1500) showHome(t, floor, floor + openingRim * .68);
       if (ending) return;
-      if (corner > 0) particles.launchDock(logo, corner);
-      particles.portal(opacity > 0 ? {
-        cx, cy:bounds.top + y, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
-        opacity, split:staged
+      // Move the same ring to the logo before handing its last frame to the badge canvas.
+      if (travel === 1) particles.launchDock(logo, 1);
+      particles.portal(travel < 1 ? {
+        cx:ringX, cy:ringY, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
+        opacity:Math.min(1, progress * 5), density:mix(1, 180 / 680, travel)
       } : null, now);
       frame = requestAnimationFrame(tick);
     }
@@ -259,14 +185,7 @@
       appReady = true;
       if (ending) { reveal(); return; }
       mediaTimeout = setTimeout(finish, 6000);
-      for (const { view, card } of cards.slice(0, -1)) {
-        card.innerHTML = preview(view);
-        for (const node of card.querySelectorAll('[id],[autofocus]')) {
-          node.removeAttribute('id');
-          node.removeAttribute('autofocus');
-        }
-      }
-      const images = [logo.querySelector('img'), ...current.querySelectorAll('img'), ...scene.querySelectorAll('img')];
+      const images = [logo.querySelector('img'), ...current.querySelectorAll('img')];
       const media = images.map(image => {
         image.loading = 'eager';
         return image.decode?.();
@@ -275,7 +194,6 @@
       clearTimeout(mediaTimeout);
       if (ending) return;
       if (document.hidden || reduce.matches || !measureLive()) { finish(); return; }
-      fitNames(scene);
       readyAt = Math.max(started + minimum, performance.now());
       skip.hidden = false;
       skip.addEventListener('click', () => {

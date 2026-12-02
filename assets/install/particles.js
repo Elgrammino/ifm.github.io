@@ -55,7 +55,7 @@
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let portal, backdrop, guide, bursts = [];
+  let portal, guide, bursts = [];
   let dockMark, dockLayer, dockVisible = false, dockActive = false;
   let launchLayer, launchProgress = 0;
   let foregroundDirty = true;
@@ -259,32 +259,6 @@
   function wake() {
     if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
   }
-  function drawBack(time) {
-    if (!backdrop) return;
-    const { context, rect } = backdrop;
-    ctx = context;
-    ctx.clearRect(0, 0, rect.width, rect.height);
-    if (portal?.split) {
-      ctx.save();
-      ctx.translate(-rect.left, -rect.top);
-      batches = Array(batchCount);
-      drawHalo(portal, portalSeeds, portalSeeds.length, time);
-      flushSparks();
-      ctx.restore();
-    }
-    ctx = foreground;
-  }
-
-  function overlayNearHalf() {
-    const { context, rect, scale } = backdrop;
-    const source = context.canvas;
-    // Both layers use the same rendered pixels. Overlap where the ellipse meets at its sides.
-    const start = Math.max(0, Math.round((portal.cy - rect.top - 5) * scale));
-    const rows = source.height - start;
-    if (rows > 0) ctx.drawImage(source, 0, start, source.width, rows,
-      rect.left, rect.top + start / scale, source.width / scale, rows / scale);
-  }
-
   function activeDock() {
     return dockVisible && dockMark?.isConnected &&
       document.body.matches('.app-ready:not(.tab-moving,.sheet-open,.install-view)') && !reduced.matches;
@@ -334,7 +308,6 @@
     if (!synchronous && lastDraw && now - lastDraw < 30) { wake(); return; }
     lastDraw = now;
     const time = now / 1000;
-    drawBack(time);
     const effects = portal || guide || bursts.length;
     if (foregroundDirty || effects) {
       ctx.clearRect(0, 0, width, height);
@@ -342,8 +315,7 @@
       ctx.save();
       ctx.translate(-rect.left, -rect.top);
       batches = Array(batchCount);
-      if (portal?.split && backdrop) overlayNearHalf();
-      else if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
+      if (portal) drawHalo(portal, portalSeeds, Math.round(portalSeeds.length * (portal.density ?? 1)), time);
       if (guide) drawGuide(now);
       bursts = bursts.filter(source => now - source.started < 730);
       for (const source of bursts) drawBurst(source, now);
@@ -378,17 +350,6 @@
       if (typeof now !== 'number') { wake(); return; }
       cancelAnimationFrame(frame);
       draw(now, true);
-    },
-    backdrop(layer) {
-      backdrop = null;
-      const context = layer?.getContext('2d');
-      if (!context) return;
-      const rect = layer.getBoundingClientRect();
-      const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(520000 / (rect.width * rect.height)));
-      layer.width = Math.max(1, Math.round(rect.width * scale));
-      layer.height = Math.max(1, Math.round(rect.height * scale));
-      context.setTransform(scale, 0, 0, scale, 0, 0);
-      backdrop = { context, rect, scale };
     },
     launchDock(element, progress = 0) {
       if (element && !launchLayer) launchLayer = makeDockLayer(element);
