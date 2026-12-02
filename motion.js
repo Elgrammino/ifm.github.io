@@ -190,7 +190,7 @@
     ptr.style.transform = 'translate(-50%, -60px)';
     setTimeout(() => { ptr.style.transition = ''; ptr.className = 'ptr'; ring.style.strokeDashoffset = ''; }, 340);
   };
-  const canStart = e => !busy && !reduce.matches && scroller?.contains(e.target) &&
+  const canStart = e => !e.defaultPrevented && !busy && !reduce.matches && scroller?.contains(e.target) &&
     scroller.scrollTop <= 0 && !body.classList.contains('loading') && !body.classList.contains('sheet-open') &&
     !body.classList.contains('install-view') && !(e.target.closest && e.target.closest('.tabs, textarea, input, #sh'));
 

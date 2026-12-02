@@ -11,9 +11,11 @@
     const body = document.body;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const ignored = 'input,textarea,select,[contenteditable],[data-no-tab-swipe]';
+    const edgeControls = ignored + ',button,a,summary,[role="button"]';
     const busy = () => body.matches('.loading,.install-view,.sheet-open,.is-refreshing');
     const settleCurve = 'cubic-bezier(.22,.8,.3,1)';
     const prepared = new Map();
+    const neighbor = (index, direction) => (index + direction + tabs.length) % tabs.length;
     const translate = (x, y = 0) => `translate3d(${x}px,${y}px,0)`;
     let hand, glide, playback, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
 
@@ -32,8 +34,9 @@
         if (hand || glide || playback || busy() || document.hidden) return;
         const index = tabs.indexOf(getTab());
         prepared.clear();
-        for (const target of [tabs[index - 1], tabs[index + 1]]) {
-          if (target) prepared.set(target, buildPage(target, preview(target)));
+        for (const direction of [-1, 1]) {
+          const target = tabs[neighbor(index, direction)];
+          prepared.set(target, buildPage(target, preview(target)));
         }
       };
       if (window.requestIdleCallback) window.requestIdleCallback(prepare);
@@ -57,13 +60,27 @@
       adjacent.replaceChildren(shown.content, notice);
     }
 
+    function wraps(index, direction) {
+      return index + direction !== neighbor(index, direction);
+    }
+
+    function markerShift(index, direction, progress, arriving = progress >= .5) {
+      let position = index + direction * progress;
+      if (wraps(index, direction)) {
+        // Move the crest fully outside the bar before re-entering at the other end.
+        position = arriving ? neighbor(index, direction) - direction * 2.6 * (1 - progress)
+          : index + direction * 2.6 * progress;
+      }
+      return `translateX(${position * 100}%)`;
+    }
+
     function indicator(index, direction, progress) {
-      const shift = `translateX(${(index + direction * progress) * 100}%)`;
+      const destination = neighbor(index, direction);
       const lift = i => {
-        const amount = i === index ? 1 - progress : i === index + direction ? progress : 0;
+        const amount = i === index ? 1 - progress : i === destination ? progress : 0;
         return `translateY(${-12 * amount}px)`;
       };
-      return { shift, lift };
+      return { shift: markerShift(index, direction, progress), lift };
     }
 
     function paint(state, offset) {
@@ -135,8 +152,8 @@
 
     function track(state, raw) {
       state.direction = raw <= 0 ? 1 : -1;
-      state.target = tabs[state.index + state.direction];
-      const distance = state.target ? Math.min(state.width, Math.abs(raw)) : Math.min(34, Math.abs(raw) * .18);
+      state.target = tabs[neighbor(state.index, state.direction)];
+      const distance = Math.min(state.width, Math.abs(raw));
       state.offset = Math.sign(raw) * distance;
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -158,18 +175,30 @@
       };
       const distance = Math.abs(end - offset);
       if (reduce.matches || distance < .5 || !current.animate) { finish(); return; }
-      const duration = Math.min(275, 145 + distance / width * 145);
       const speed = Math.max(0, velocity * Math.sign(end - offset));
-      const releaseSpeed = Math.min(.7, Math.max(.24, speed * duration * .00018 / distance));
+      const duration = Math.max(125, Math.min(265, 145 + distance / width * 145 - speed * .032));
+      const releaseSpeed = Math.min(.78, Math.max(.12, speed * duration * .00018 / distance));
       const options = { duration, fill: 'both', easing: `cubic-bezier(.18,${releaseSpeed},.32,1)` };
       const move = (element, from, to) => element.animate([{ transform: from }, { transform: to }], options);
       const animations = [move(current, translate(offset), translate(end))];
       if (target) animations.push(move(adjacent, translate(offset + direction * width), translate(end + direction * width)));
       if (marker) {
-        const from = indicator(index, direction, target ? Math.abs(offset) / width : 0);
-        const to = indicator(index, direction, change ? 1 : 0);
-        animations.push(move(marker, from.shift, to.shift));
-        for (const i of [index, index + direction]) {
+        const startProgress = Math.abs(offset) / width;
+        const endProgress = change ? 1 : 0;
+        const from = indicator(index, direction, startProgress);
+        const to = indicator(index, direction, endProgress);
+        const markerFrames = [{ transform: from.shift }];
+        const alreadyArriving = startProgress >= .5;
+        if (wraps(index, direction) && alreadyArriving !== change) {
+          const halfway = (.5 - startProgress) / (endProgress - startProgress);
+          markerFrames.push(
+            { transform: markerShift(index, direction, .5, alreadyArriving), offset: halfway },
+            { transform: markerShift(index, direction, .5, change), offset: halfway }
+          );
+        }
+        markerFrames.push({ transform: to.shift });
+        animations.push(marker.animate(markerFrames, options));
+        for (const i of [index, neighbor(index, direction)]) {
           if (tabItems[i]) animations.push(move(tabItems[i], from.lift(i), to.lift(i)));
         }
       }
@@ -180,6 +209,15 @@
       }, () => {});
     }
 
+    // WebKit can reserve an edge touch for history before the first horizontal move.
+    scroller.addEventListener('touchstart', event => {
+      if (!event.cancelable || event.touches.length !== 1 || busy() || event.target.closest?.(edgeControls)) return;
+      const { clientX } = event.touches[0];
+      if (clientX < 20 || clientX > document.documentElement.clientWidth - 20) {
+        event.preventDefault();
+      }
+    }, { passive: false });
+
     scroller.addEventListener('pointerdown', event => {
       suppressClickUntil = 0;
       if (!event.isPrimary) {
@@ -188,7 +226,6 @@
       }
       if (event.pointerType === 'mouse' || busy() || event.target.closest?.(ignored)) return;
       const bounds = scroller.getBoundingClientRect();
-      if (event.clientX < bounds.left + 18 || event.clientX > bounds.right - 18) return;
       if (playback) reset();
       const interrupted = glide;
       const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
@@ -199,7 +236,7 @@
         offset, active: Boolean(interrupted),
         samples: [{ x: event.clientX, time: event.timeStamp }], interrupted
       };
-      hand.start = interrupted && !interrupted.target ? offset / .18 : offset;
+      hand.start = offset;
       if (interrupted) {
         glide = undefined;
         cancelAnimations(interrupted.animations);
@@ -224,8 +261,10 @@
         if (!reduce.matches) body.classList.add('tab-dragging');
         scroller.setPointerCapture(event.pointerId);
       }
-      if (hand.samples.length === 5) hand.samples.shift();
-      hand.samples.push({ x: event.clientX, time: event.timeStamp });
+      const coalesced = event.getCoalescedEvents?.();
+      const samples = coalesced?.length ? coalesced : [event];
+      for (const sample of samples) hand.samples.push({ x: sample.clientX, time: sample.timeStamp });
+      while (hand.samples.length > 2 && event.timeStamp - hand.samples[0].time > 125) hand.samples.shift();
       track(hand, hand.start + dx);
     });
 
@@ -244,14 +283,23 @@
         settle(state, state.interrupted.velocity, state.interrupted.change);
         return;
       }
-      const last = state.samples.at(-1);
-      const first = state.samples.find(sample => last.time - sample.time <= 105);
-      const fresh = event.timeStamp - last.time < 100 && last.time > first.time;
-      const speed = released && fresh ? (last.x - first.x) * 1000 / (last.time - first.time) : 0;
+      let last = state.samples.at(-1);
+      const pause = event.timeStamp - last.time;
+      if (released && event.clientX !== last.x) {
+        track(state, state.start + event.clientX - state.x);
+        cancelAnimationFrame(frame);
+        frame = 0;
+        last = { x: event.clientX, time: event.timeStamp };
+      }
+      const first = state.samples.find(sample => last.time - sample.time <= 90);
+      const moving = released && pause < 100 && first && last.time > first.time;
+      const speed = moving ? (last.x - first.x) * 1000 / (last.time - first.time) : 0;
       const velocity = Math.max(-1800, Math.min(1800, speed));
       const distance = Math.abs(state.offset);
-      const flick = velocity * -state.direction >= 420 && distance >= 22;
-      const change = Boolean(released && state.target && (distance >= state.width * .19 || flick));
+      const toward = velocity * -state.direction;
+      // Project ~0.2s of travel with exponential deceleration (rate 0.995).
+      const landing = distance + toward * .199;
+      const change = Boolean(released && state.target && distance >= 16 && landing >= state.width * .18);
       paint(state, state.offset);
       settle(state, velocity, change);
     }
