@@ -19,7 +19,7 @@
     const origin = current.parentElement;
     const started = performance.now();
     const minimum = 840;
-    const sequence = 4520;
+    const sequence = 4610;
     const home = scene.querySelector('.launch-card');
 
     let frame = 0, mediaTimeout = 0, ending = false;
@@ -66,6 +66,7 @@
       if (mark && logo.querySelector('.live-portal')) {
         logo.style.removeProperty('opacity');
         logo.style.removeProperty('transform');
+        logo.style.removeProperty('width');
         logo.classList.remove('launch-logo');
         mark.replaceWith(logo);
         particles.dock(logo, true);
@@ -85,6 +86,7 @@
         splash.classList.remove('launch-active');
         logo.style.opacity = '';
         logo.style.transform = '';
+        logo.style.removeProperty('width');
         return;
       }
       reveal();
@@ -114,8 +116,10 @@
     }
 
     function positionLogo(x, y, size) {
-      logo.style.transform = 'translate3d(' + (x - bounds.left - 26) + 'px,' +
-        (y - bounds.top - 26) + 'px,0) scale(' + size / 52 + ')';
+      // Draw the SVG at its displayed size to avoid upscaling a 52px texture on iOS.
+      logo.style.width = size + 'px';
+      logo.style.transform = 'translate(' + (x - bounds.left - size / 2) + 'px,' +
+        (y - bounds.top - size / 2) + 'px)';
     }
 
     function revealHome(t, edge) {
@@ -125,8 +129,13 @@
         staged = true;
         scene.style.visibility = 'visible';
       }
-      home.style.transform = 'translate3d(' + live.x + 'px,' + live.y + 'px,0)';
-      scene.style.clipPath = t < 3060 ? 'inset(' + Math.max(0, edge) + 'px 0 0)' : 'none';
+      const depthScale = Math.min(.64, bounds.width * .61 / live.width);
+      const lift = smooth(phase(t, 3580, 4480));
+      const distantX = (bounds.width - live.width * depthScale) / 2;
+      const distantY = (bounds.height - live.height * depthScale) * .49;
+      home.style.transform = 'translate3d(' + mix(distantX, live.x, lift) + 'px,' +
+        mix(distantY, live.y, lift) + 'px,0) scale(' + mix(depthScale, 1, lift) + ')';
+      scene.style.clipPath = t < 3160 ? 'inset(' + Math.max(0, edge) + 'px 0 0)' : 'none';
       if (t >= 3060) {
         if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
         const settle = smooth(phase(t, 3060, 4480));
@@ -142,28 +151,28 @@
       if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
-      const scanRadius = Math.min(bounds.width * .44, bounds.height * .34, 224);
+      const scanRadius = Math.min(bounds.width * .38, bounds.height * .34, 214);
       const scanRim = scanRadius * .22;
-      const floor = live ? live.bottom - bounds.top + scanRim + 2 : bounds.height * .9;
-      const ceiling = Math.max(scanRim + 10, (live?.y ?? 0) - scanRim - 12);
-      const drop = smooth(phase(t, 805, 1510));
-      const scan = phase(t, 1510, 3060);
+      const floor = bounds.height * .81;
+      const ceiling = bounds.height * .18;
+      const drop = smooth(phase(t, 920, 1610));
+      const scan = phase(t, 1610, 3160);
       const ringY = mix(mix(bounds.height / 2, floor, drop), ceiling, scan);
       const rx = mix(radius, scanRadius, drop);
       const ry = mix(radius, scanRim, drop);
       const opening = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
-      const closing = smooth(phase(t, 3110, 3650));
+      const closing = smooth(phase(t, 3190, 3680));
       const progress = opening * (1 - closing);
       const depth = smooth(phase(t, 127, 680));
-      const move = smooth(phase(t, 730, 1510));
-      const small = smooth(phase(t, 3710, 4430));
+      const move = smooth(phase(t, 1130, 1720));
+      const small = smooth(phase(t, 3730, 4480));
 
       logo.style.opacity = depth;
-      positionLogo(mix(cx, dock?.x ?? cx, move), mix(cy, dock?.y ?? cy, move),
+      positionLogo(mix(cx, dock?.x ?? cx, move), mix(bounds.top + ringY, dock?.y ?? cy, move),
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1510) revealHome(t, mix(floor + scanRim * .6, live.y, scan));
+      if (t >= 1610) revealHome(t, ringY + scanRim * .56);
       if (ending) return;
       if (small > 0) particles.launchDock(logo, small);
       particles.portal(progress > 0 ? {

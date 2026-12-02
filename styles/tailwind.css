@@ -6,10 +6,21 @@
 
 @layer utilities {
   @media (prefers-reduced-motion: no-preference) {
-    .app-update.is-new:not([hidden]) {
+    .app-update.is-new:not([hidden]),
+    .content-enter,
+    .note-tools[open] .note-actions {
       @apply tw:animate-in tw:fade-in tw:slide-in-from-bottom-[6px];
       animation-duration: var(--motion-ui);
       animation-timing-function: var(--ease-out);
     }
+    .tab-moving :is(.content-enter,.note-tools .note-actions) { animation:none; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .utility-view :is(.chip,.subview .btn,.note-actions .btn) {
+    @apply tw:transition-[background-color,border-color,color,opacity,transform];
+    transition-duration: var(--motion-ui);
+    transition-timing-function: var(--ease-out);
   }
 }

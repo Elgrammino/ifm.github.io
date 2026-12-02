@@ -17,9 +17,9 @@
   background:radial-gradient(ellipse at 17% 57%,#8abd2017 0,transparent 50%),
     radial-gradient(ellipse at 90% 48%,#993bfb20 0,transparent 49%),#08060cef;
 }
-.launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; }
+.launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; filter:none; }
 .launch-logo::before,.launch-logo::after { display:none; }
-.splash:not(.launch-active) .launch-logo { top:50%; left:50%; transform:translate(-50%,-50%) scale(2.45); }
+.splash:not(.launch-active) .launch-logo { top:50%; left:50%; width:128px; transform:translate(-50%,-50%); }
 .launch-status {
   position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
   margin:0; color:var(--gold); font-size:.875rem; text-align:center;
@@ -41,6 +41,36 @@
 .launch-reveal #nv { opacity:1; transition:none; }
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
+
+.utility-view { display:flow-root; }
+.utility-view .tab-title { margin-block:var(--space-5) var(--space-4); }
+.program-filters {
+  position:sticky; top:env(safe-area-inset-top); z-index:2;
+  padding-block:var(--space-1); background:var(--bg);
+  border-bottom:1px solid var(--ln);
+}
+.tab-moving .program-filters { position:static; }
+.program-filters .tabs { padding-block:var(--space-1); }
+.program-view .day-selector,.program-view .topics { gap:var(--space-2); }
+.program-view .topics { padding-top:var(--space-3); }
+.program-view .chip,.notes-view .btn,.notes-view summary { min-height:44px; }
+.program-view .program-events { padding-top:var(--space-3); }
+@media (max-width:360px) {
+  .program-view .ev { padding-inline:var(--space-2); }
+}
+.notes-view .subview {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+}
+.notes-view .subview .btn { min-width:0; padding-inline:var(--space-2); }
+.notes-view .note-preview strong { font-size:1rem; }
+.notes-view .note-preview span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.notes-view .note-tools { padding-block:0; }
+.note-tools summary { align-content:center; cursor:pointer; font-weight:700; }
+.note-tools[open] summary { border-bottom:1px solid var(--ln); }
+.news-item { display:grid; gap:var(--space-2); padding:var(--space-4); }
+.news-item h2,.news-item p { margin:0; }
+.news-item p { white-space:pre-wrap; color:var(--m); }
+.news-item small { font-variant-numeric:tabular-nums; }
 .loading .skip { visibility:hidden; }
 
 /* ── «Идёт сейчас»: пульс и бегущий свет по кромке билета ─────────────── */
