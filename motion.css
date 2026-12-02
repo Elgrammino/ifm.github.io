@@ -51,7 +51,9 @@
 }
 .ann > .event-ticket { --motion-base: linear-gradient(155deg,#241435,#20122f 64%,#251637); }
 .cd.glow, .next-event.glow, .ann > .event-ticket.glow { --glow: 1; }
-.cd[role="button"]:active, button.cd:active, .cd:has(.event-open:active), .cd:has(.st:active) { transform: scale(.985); transition-duration: 0s, 90ms; }
+@media (hover: hover) and (pointer: fine) {
+  .cd[role="button"]:active, button.cd:active, .cd:has(.event-open:active), .cd:has(.st:active) { transform: scale(.985); transition-duration: 0s, 90ms; }
+}
 
 nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 

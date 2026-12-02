@@ -106,6 +106,7 @@
       cancelAnimations(playback);
       playback = glide = undefined;
       const pointer = hand?.id;
+      if (hand?.active) suppressClickUntil = performance.now() + 400;
       hand = undefined;
       if (pointer !== undefined && scroller.hasPointerCapture(pointer)) scroller.releasePointerCapture(pointer);
       current.style.removeProperty('transform');
@@ -219,11 +220,11 @@
     }, { passive: false });
 
     scroller.addEventListener('pointerdown', event => {
-      suppressClickUntil = 0;
       if (!event.isPrimary) {
         if (hand?.active) reset();
         return;
       }
+      suppressClickUntil = 0;
       if (event.pointerType === 'mouse' || busy() || event.target.closest?.(ignored)) return;
       const bounds = scroller.getBoundingClientRect();
       if (playback) reset();
@@ -266,7 +267,7 @@
       for (const sample of samples) hand.samples.push({ x: sample.clientX, time: sample.timeStamp });
       while (hand.samples.length > 2 && event.timeStamp - hand.samples[0].time > 125) hand.samples.shift();
       track(hand, hand.start + dx);
-    });
+    }, { capture: true, passive: true });
 
     function release(event) {
       if (event.pointerId !== hand?.id) return;
@@ -278,7 +279,7 @@
       frame = 0;
       if (!state.active) return;
       const released = event.type === 'pointerup';
-      if (released) suppressClickUntil = performance.now() + 400;
+      suppressClickUntil = performance.now() + 400;
       if (released && state.interrupted && state.samples.length === 1) {
         settle(state, state.interrupted.velocity, state.interrupted.change);
         return;

@@ -39,8 +39,8 @@
       const el = e.target.closest && e.target.closest(GLOW);
       if (el !== glowEl) { unglow(); if (el) { glowEl = el; el.classList.add('glow'); } }
       if (glowEl) place(glowEl, e);
-    } else if (e.pointerId === glowPointer && glowEl?.isConnected) {
-      place(glowEl, e);
+    } else if (e.pointerId === glowPointer && body.classList.contains('tab-moving')) {
+      unglow();
     }
   }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
