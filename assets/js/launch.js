@@ -155,17 +155,19 @@
       const scanRim = scanRadius * .22;
       const floor = bounds.height * .81;
       const ceiling = bounds.height * .18;
-      const drop = smooth(phase(t, 920, 1610));
-      const scan = phase(t, 1610, 3160);
-      const ringY = mix(mix(bounds.height / 2, floor, drop), ceiling, scan);
-      const rx = mix(radius, scanRadius, drop);
-      const ry = mix(radius, scanRim, drop);
+      // The upright portal and the emerging mark share one fixed center.
+      // Tilt first, then lower the flat portal; never move the upright ring away from the mark.
+      const tilt = smooth(phase(t, 920, 1370));
+      const descent = smooth(phase(t, 1370, 1750));
+      const scan = phase(t, 1750, 3160);
+      const ringY = mix(mix(bounds.height / 2, floor, descent), ceiling, scan);
+      const rx = mix(radius, scanRadius, tilt);
+      const ry = mix(radius, scanRim, tilt);
       const opening = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
       const closing = smooth(phase(t, 3190, 3680));
       const progress = opening * (1 - closing);
       const depth = smooth(phase(t, 127, 680));
-      // Keep the mark at the portal's exact center until the ring has finished tilting.
-      const move = smooth(phase(t, 1710, 2520));
+      const move = smooth(phase(t, 1750, 2560));
       const small = smooth(phase(t, 3730, 4480));
 
       logo.style.opacity = depth;
@@ -173,7 +175,7 @@
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1610) revealHome(t, ringY + scanRim * .56);
+      if (t >= 1750) revealHome(t, ringY + scanRim * .56);
       if (ending) return;
       if (small > 0) particles.launchDock(logo, small);
       particles.portal(progress > 0 ? {
