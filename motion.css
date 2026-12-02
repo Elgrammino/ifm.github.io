@@ -40,6 +40,13 @@
 .launch-card[data-view="notes"],.launch-card[data-view="prog"] { background:#21182d; }
 .launch-card[data-view="news"],.launch-card[data-view="sp"] { background:#171022; outline-color:#afd87b90; }
 .launch-card[data-view="home"] { outline-color:#d7f7a6a0; }
+.launch-card:not([data-view="home"]) { padding-top:var(--launch-headroom,0px); }
+.launch-card:not([data-view="home"]) .tab-title { text-wrap:wrap; }
+.launch-card[data-view="sp"] .speaker-grid { grid-template-columns:minmax(0,1fr); }
+.launch-card[data-view="sp"] .speaker-caption { text-align:left; }
+.launch-card[data-view="notes"] .note-actions,
+.launch-card[data-view="notes"] .subview { gap:var(--space-2); }
+.launch-card[data-view="prog"] .day-selector .chip { padding-inline:var(--space-1); }
 .launch-card .portrait-shine::before { animation-play-state:paused; }
 .launch-card #v { opacity:1; transition:none; }
 .launch-card .hero .ifm-mark { visibility:hidden; }

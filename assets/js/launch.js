@@ -7,9 +7,9 @@
   const arrangement = [
     { view:'notes', from:-178, to:-106, back:true, exit:-1 },
     { view:'prog', from:106, to:178, back:true, exit:1 },
-    { view:'news', from:-90, to:-37, exit:-1 },
-    { view:'sp', from:37, to:90, exit:1 },
-    { view:'home', from:-34, to:34, exit:0 }
+    { view:'news', from:-90, to:-32, exit:-1 },
+    { view:'sp', from:32, to:90, exit:1 },
+    { view:'home', from:-30, to:30, exit:0 }
   ];
 
   window.IFMLaunch = (splash, reveal, preview, fitNames) => {
@@ -35,7 +35,11 @@
       card.className = 'launch-card';
       card.dataset.view = layout.view;
       scene.append(card);
-      return { ...layout, card };
+      const arc = Array.from({ length:25 }, (_, index) => {
+        const angle = mix(layout.from, layout.to, index / 24) * Math.PI / 180;
+        return { horizontal:Math.sin(angle), depth:Math.cos(angle) };
+      }).sort((a, b) => a.horizontal - b.horizontal);
+      return { ...layout, card, arc };
     });
     const home = cards.at(-1).card;
 
@@ -139,12 +143,10 @@
 
     // Every card edge is sampled from the same two projected cylinder rims.
     function projectFace(face, axis, floor) {
-      const points = Array.from({ length:25 }, (_, index) => {
-        const theta = mix(face.from, face.to, index / 24) * Math.PI / 180;
-        const depth = Math.cos(theta);
-        return { x:axis.x + axis.radius * Math.sin(theta), top:axis.top + axis.rim * depth,
+      const points = face.arc.map(({ horizontal, depth }) => {
+        return { x:axis.x + axis.radius * horizontal, top:axis.top + axis.rim * depth,
           cut:floor + axis.scanRim * depth };
-      }).sort((a, b) => a.x - b.x);
+      });
       const left = points[0].x;
       const width = points.at(-1).x - left;
       const top = Math.min(...points.map(point => point.top));
@@ -181,11 +183,24 @@
         const isHome = face.view === 'home';
         const toX = isHome ? live.x : left + face.exit * bounds.width * .45;
         const toY = isHome ? live.y : top - bounds.height * .06;
-        const sx = width / live.width;
-        const sy = height / live.height;
+        const scale = axis.radius / live.width;
+        const panelWidth = isHome ? live.width : width / scale;
+        const panelHeight = mix(height / scale, live.height, isHome ? exit : 0);
+        const headroom = (height - axis.wall) / scale;
+        if (face.panelWidth !== panelWidth) {
+          face.card.style.width = panelWidth + 'px';
+          face.panelWidth = panelWidth;
+        }
+        if (face.panelHeight !== panelHeight) {
+          face.card.style.height = panelHeight + 'px';
+          face.panelHeight = panelHeight;
+        }
+        if (!isHome && face.headroom !== headroom) {
+          face.card.style.setProperty('--launch-headroom', headroom + 'px');
+          face.headroom = headroom;
+        }
         face.card.style.transform = 'translate3d(' + mix(left, toX, exit) + 'px,' +
-          mix(top, toY, exit) + 'px,0) scale(' + mix(sx, isHome ? 1 : sx, exit) + ',' +
-          mix(sy, isHome ? 1 : sy, exit) + ')';
+          mix(top, toY, exit) + 'px,0) scale(' + mix(scale, isHome ? 1 : scale, exit) + ')';
         clipFace(face.card, projected, axis.wall, isHome ? exit : 0, scanning);
         if (!isHome) face.card.style.opacity = (face.back ? .83 : 1) * (1 - smooth(phase(exit, .12, .9)));
       }
@@ -207,11 +222,12 @@
       if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
-      const cylinderRadius = Math.min(bounds.width * .394, bounds.height * .26, 198);
+      const cylinderRadius = Math.min(bounds.width * .408, bounds.height * .28, 210);
       const scanRadius = cylinderRadius * 1.08;
       const scanRim = scanRadius * .25;
-      const axis = { x:bounds.width / 2, top:bounds.height * .285, radius:cylinderRadius,
-        wall:Math.min(bounds.height * .47, cylinderRadius * 2.5), rim:scanRim / 1.08, scanRim };
+      const wall = live ? live.height * cylinderRadius / live.width : bounds.height * .38;
+      const axis = { x:bounds.width / 2, top:bounds.height * .518 - wall / 2, radius:cylinderRadius,
+        wall, rim:scanRim * .63, scanRim };
       const floor = axis.top + axis.wall + axis.rim + 18;
       const drop = smooth(phase(t, 820, 1550));
       const rise = phase(t, 1550, 3330);
