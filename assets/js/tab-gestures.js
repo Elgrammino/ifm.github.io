@@ -151,6 +151,16 @@
       }, () => {});
     }
 
+    // Жест начинается после небольшого порога. Чтобы контент не «прыгал» на эту величину,
+    // сглаживаем разницу: к моменту +30px движения палец и страница снова совпадают.
+    const swipeSlop = 10;
+    function rawOffset(state, dx) {
+      if (state.interrupted) return state.start + dx;
+      const distance = Math.abs(dx);
+      const lag = swipeSlop * Math.max(0, 1 - (distance - swipeSlop) / 30);
+      return state.start + Math.sign(dx) * Math.max(0, distance - lag);
+    }
+
     function track(state, raw) {
       state.direction = raw <= 0 ? 1 : -1;
       state.target = tabs[neighbor(state.index, state.direction)];
@@ -219,6 +229,11 @@
       }
     }, { passive: false });
 
+    // Когда горизонтальный жест уже распознан, не даём браузеру начать вертикальную прокрутку.
+    scroller.addEventListener('touchmove', event => {
+      if (hand?.active && event.cancelable) event.preventDefault();
+    }, { passive: false });
+
     scroller.addEventListener('pointerdown', event => {
       if (!event.isPrimary) {
         if (hand?.active) reset();
@@ -254,9 +269,12 @@
       const dy = event.clientY - hand.y;
       if (!hand.active) {
         const x = Math.abs(dx), y = Math.abs(dy);
-        if (Math.max(x, y) < 9) return;
-        if (y > x * 1.15 || busy()) { hand = undefined; return; }
-        if (x < y * 1.15) return;
+        if (busy()) { hand = undefined; return; }
+        if (Math.max(x, y) < swipeSlop) return;
+        // Явно вертикальный жест отдаём браузеру. Лёгкий дрейф пальца вверх или вниз
+        // в первые пиксели жест не отменяет: ждём, пока горизонталь станет заметнее.
+        if (y > 14 && y > x * 1.8) { hand = undefined; return; }
+        if (x < swipeSlop || x < y * 1.2) return;
         hand.active = true;
         body.classList.add('tab-moving');
         if (!reduce.matches) body.classList.add('tab-dragging');
@@ -266,7 +284,7 @@
       const samples = coalesced?.length ? coalesced : [event];
       for (const sample of samples) hand.samples.push({ x: sample.clientX, time: sample.timeStamp });
       while (hand.samples.length > 2 && event.timeStamp - hand.samples[0].time > 125) hand.samples.shift();
-      track(hand, hand.start + dx);
+      track(hand, rawOffset(hand, dx));
     }, { capture: true, passive: true });
 
     function release(event) {
@@ -278,7 +296,10 @@
       cancelAnimationFrame(frame);
       frame = 0;
       if (!state.active) return;
-      const released = event.type === 'pointerup';
+      const cancelled = event.type === 'pointercancel';
+      // Браузер мог перехватить касание (например, на диагонали). Страница уже в пути,
+      // поэтому завершаем жест по пройденному расстоянию и скорости, а не откатываем.
+      const released = event.type === 'pointerup' || cancelled;
       suppressClickUntil = performance.now() + 400;
       if (released && state.interrupted && state.samples.length === 1) {
         settle(state, state.interrupted.velocity, state.interrupted.change);
@@ -286,8 +307,8 @@
       }
       let last = state.samples.at(-1);
       const pause = event.timeStamp - last.time;
-      if (released && event.clientX !== last.x) {
-        track(state, state.start + event.clientX - state.x);
+      if (event.type === 'pointerup' && event.clientX !== last.x) {
+        track(state, rawOffset(state, event.clientX - state.x));
         cancelAnimationFrame(frame);
         frame = 0;
         last = { x: event.clientX, time: event.timeStamp };
@@ -300,7 +321,8 @@
       const toward = velocity * -state.direction;
       // Project ~0.2s of travel with exponential deceleration (rate 0.995).
       const landing = distance + toward * .199;
-      const change = Boolean(released && state.target && distance >= 16 && landing >= state.width * .18);
+      const need = cancelled ? .32 : .18;
+      const change = Boolean(released && state.target && distance >= 16 && landing >= state.width * need);
       paint(state, state.offset);
       settle(state, velocity, change);
     }

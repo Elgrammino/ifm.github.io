@@ -25,7 +25,7 @@ body.installed .app-scroll{overscroll-behavior:none}
 /* A clipped portrait can be the nearest scroll container for a touch. */
 #tab-current :where(*:not(input,textarea,select,[contenteditable],[contenteditable] *,[data-no-tab-swipe],[data-no-tab-swipe] *)){touch-action:pan-y pinch-zoom}
 #tab-current img{-webkit-user-drag:none}
-body.tab-moving .cd,body.tab-moving .next-event{transition:none}
+body.tab-moving .cd,body.tab-moving .next-event{transition:transform 150ms ease-out,opacity 150ms ease-out,--glow 150ms ease-out}
 body.tab-moving .cd.glow,body.tab-moving .next-event.glow,body.tab-moving .event-ticket.glow{--glow:0}
 body.tab-moving .cd:active,body.tab-moving .cd:has(.event-open:active,.st:active){opacity:1;transform:none}
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
@@ -34,17 +34,12 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;
 .btn:active,.chip:active,.st:active,.ann-controls button:active{transform:scale(.97);transition-duration:0s}
 .demo-notice,#v,#nv{transition:opacity 260ms var(--ease-out)}
 .loading .demo-notice,.loading #v,.loading #nv{opacity:0}
-.splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);transition:opacity 300ms var(--ease-out),visibility 0s linear 300ms}
-.splash.done{opacity:0;visibility:hidden;pointer-events:none}
-.splash-mark{width:220px;height:220px;display:grid;place-items:center;position:relative}
 .ifm-mark{position:relative;display:block;flex:none;width:52px;aspect-ratio:1}
 .ifm-mark::before{content:"";position:absolute;inset:-1%;background:url(assets/install/ifm-ring.svg) center/contain no-repeat;pointer-events:none}
 .ifm-mark::after{content:"";position:absolute;inset:8%;background:radial-gradient(circle at 50% 2%,#fff5cd 0 1%,transparent 5%),radial-gradient(circle at 50% 98%,#e6c6ff 0 1%,transparent 5%);pointer-events:none;animation:mark-sparks 12s linear infinite}
 @keyframes mark-sparks{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ifm-mark::after{animation:none}}
 .ifm-mark img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
-.splash-mark .ifm-mark{width:100%}
-.splash p{margin:0;color:var(--gold);font-size:14px;letter-spacing:.04em;text-align:center}
 button,input,textarea,select{font:inherit;color:inherit}
 
 .pad{padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}h1,h2{margin:0;font-family:var(--font-heading);font-weight:var(--weight-heading);letter-spacing:.01em;overflow-wrap:anywhere;text-wrap:balance}h1{font-size:26px;line-height:1.1}h2{font-size:20px;margin:22px calc(16px + env(safe-area-inset-right)) var(--space-3) calc(16px + env(safe-area-inset-left))}
@@ -356,8 +351,6 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .now-date{white-space:nowrap}
 .now-title-subject{display:block}
 
-.launch-motion #v:has(.now-intro){animation:ready-stage 420ms var(--ease-out) both}
-@keyframes ready-stage{from{opacity:.82}to{opacity:1}}
 .install-view{background:#050407;--install-top:env(safe-area-inset-top,0px)}
 .install-screen{
  --install-ink:#f8f2ee;
@@ -370,7 +363,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
-.install-screen[hidden],.install-view .tab-viewport,.install-view .splash,.install-view nav,.install-view .skip,.installed .splash,.sheet-open .app-update{display:none}
+.install-screen[hidden],.install-view .tab-viewport,.install-view .splash,.install-view nav,.install-view .skip,.sheet-open .app-update{display:none}
 #install .app-update{position:relative;inset:auto;max-width:420px;margin-top:var(--space-2);flex:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
 .install-header{display:flex;align-items:center;gap:clamp(8px,3vw,16px);margin-bottom:10px}
@@ -460,11 +453,18 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></span></div><p>Загружаем программу</p></div>
+<a class="skip" href="#v">К содержимому</a>
+<div id="splash" class="splash">
+ <div class="launch-background" aria-hidden="true"></div>
+ <div class="launch-window" aria-hidden="true"><div class="launch-perspective"><div class="launch-cylinder"></div></div></div>
+ <img class="launch-logo" src="assets/install/ifm-logo.svg" alt="" width="200" height="200">
+ <p class="launch-status" role="status">Загружаем программу</p>
+ <button class="launch-skip" type="button" hidden>Пропустить заставку</button>
+</div>
 <div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v51</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v54</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -488,6 +488,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <script src="assets/js/remote.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
+<script src="assets/js/launch.js"></script>
 <script>
 const params=new URL(location.href).searchParams;
 const previewLecture=params.get('preview')==='lecture';
@@ -514,7 +515,7 @@ function stageInstallPortal(screen,play){
  const samples=96;
  const pace=1.55;
  const turn=Math.PI*2;
- const startAngle=.77;
+ const startAngle=-2*Math.PI/3;
  const clamp=(n)=>Math.min(1,Math.max(0,n));
  const mix=(a,b,p)=>a+(b-a)*p;
  const smooth=(p)=>p*p*(3-2*p);
@@ -604,7 +605,7 @@ function stageInstallPortal(screen,play){
   paths.forEach(path=>path.setAttribute('d',stroke));
   strokes.style.opacity=String(smooth(clamp((blend-.76)/.24)));
   window.IFMParticles?.portal({
-   cx:g.left+g.cx,cy:g.top+g.cy,r:g.r,startAngle,progress,
+   cx:g.left+g.cx,cy:g.top+g.cy,r:g.r,startAngle,progress,arcs:2,
    opacity:Math.min(1,progress*5)*(1-smooth(clamp((blend-.78)/.22))),
    trace:blend>0?trace.map(([x,y])=>[x+g.left,y+g.top]):null,morph:blend
   });
@@ -637,17 +638,6 @@ function revealApp(){
  if(!splash||document.body.classList.contains("app-ready"))return;
  document.body.classList.remove("loading");
  document.body.classList.add("app-ready");
- if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
-  const view=$("#v");
-  const finishIntro=event=>{
-   if(event.target===view && event.animationName==="ready-stage"){
-    document.body.classList.remove("launch-motion");
-    view.removeEventListener("animationend",finishIntro);
-   }
-  };
-  document.body.classList.add("launch-motion");
-  view.addEventListener?.("animationend",finishIntro);
- }
  splash.classList.add("done");
  splash.setAttribute("aria-hidden","true");
  setTimeout(()=>splash.remove(),350);
@@ -663,11 +653,17 @@ function revealApp(){
   }catch{}
  }
 }
-function finishLoading(){setTimeout(revealApp,0)}
+function finishLoading(ready=false){
+ setTimeout(()=>{
+  if(ready && launch) launch.ready();
+  else if(launch) launch.skip();
+  else revealApp();
+ },0);
+}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v51 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v54 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -681,6 +677,8 @@ if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  if(apple)installScreen.classList.add('install-iphone');
  if(installScreen.querySelector)stageInstallPortal(installScreen,play);
 }
+const launch=!document.body.classList.contains('install-view') &&
+ window.IFMLaunch?.($("#splash"),revealApp);
 const forumNow=()=>previewLecture ? Date.parse('2027-01-20T17:10:00+03:00') : Date.now();
 const L=IFM.storage(backend,storageScope,()=>toast('Не удалось сохранить данные. До закрытия вкладки они останутся в памяти.'),{migrateLegacy:!previewLecture});
 const T0=Date.parse('2027-01-19T00:00:00+03:00'),hm=t=>+t.slice(0,2)*60+ +t.slice(3);
@@ -935,7 +933,6 @@ function showNoteView(view,button){
 function commitTab(t,prepared){
  if(t!==tab){
   const tabHadFocus=document.activeElement?.closest?.("#nv");
-  document.body.classList.remove("launch-motion");
   tab=t;
   closeSh(false);
   if(tabHadFocus) navButtons.find(button=>button.dataset.view===tab)?.focus({preventScroll:true});
@@ -1804,7 +1801,7 @@ function startApp(){
  }catch{}
  render();
  lastTick=tickKey();
- finishLoading();
+ finishLoading(true);
  sync({initial:true});
  setInterval(tick,30000);
  setInterval(()=>{if(!document.hidden && !document.body.classList.contains("install-view"))sync()},20000);

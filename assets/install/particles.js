@@ -54,7 +54,7 @@
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let portal, guide, bursts = [];
+  let portal, cornerPortal, guide, bursts = [];
   let frame = 0, lastDraw = 0, width = 1, height = 1;
   let batches = [];
 
@@ -92,7 +92,12 @@
     result.y = mix(a[1], b[1], index - start);
   }
 
-  function drawRim(x, y, radius, progress, opacity, time, start, trace, morph) {
+  function angleAt(u, start, progress, arcs) {
+    const arc = Math.min(arcs - 1, Math.floor(u * arcs));
+    return start + (arc + (u * arcs - arc) * progress) * tau / arcs;
+  }
+
+  function drawRim(x, y, radius, progress, opacity, time, start, trace, morph, aspect, arcs) {
     const steps = Math.max(12, Math.round(radius * 2.8 * progress * (1 - .7 * morph)));
     const light = ctx.createLinearGradient(x - radius, y + radius * .22, x + radius, y - radius * .22);
     light.addColorStop(0, '#a6fa49');
@@ -107,25 +112,28 @@
     hot.addColorStop(.56, '#fff5e2');
     hot.addColorStop(1, '#f4dcff');
     const a = {}, b = {};
-    function point(u, jitter, result) {
+    function point(u, arc, jitter, result) {
       if (trace) {
         pointOnTrace(trace, u, result);
         return;
       }
-      const angle = start + u * tau * progress;
+      const angle = start + (arc + u * progress) * tau / arcs;
       result.x = x + Math.cos(angle) * (radius + jitter);
-      result.y = y + Math.sin(angle) * (radius + jitter);
+      result.y = y + Math.sin(angle) * (radius * aspect + jitter);
     }
     ctx.strokeStyle = light;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    for (let i = 0; i < steps; i++) {
-      const pulse = .94 + .05 * Math.sin(i * 2.61 + time * 13);
-      const shimmer = Math.sin(i * .51 - time * 9) * Math.min(.42, radius * .01);
-      point(i / steps, shimmer, a);
-      point((i + pulse) / steps, shimmer, b);
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+    const span = Math.ceil(steps / arcs);
+    for (let arc = 0; arc < arcs; arc++) {
+      for (let i = 0; i < span; i++) {
+        const pulse = .94 + .05 * Math.sin(i * 2.61 + time * 13);
+        const shimmer = Math.sin((i + arc * span) * .51 - time * 9) * Math.min(.42, radius * .01);
+        point(i / span, arc, shimmer, a);
+        point((i + pulse) / span, arc, shimmer, b);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
     }
     const scale = Math.min(1.3, Math.max(.52, radius / 76));
     for (const [weight, alpha] of [[19, .065], [11, .15], [5, .31]]) {
@@ -139,13 +147,13 @@
     ctx.stroke();
   }
 
-  function drawWisps(x, y, radius, progress, opacity, time, start, seeds) {
+  function drawWisps(x, y, radius, progress, opacity, time, start, seeds, aspect, arcs) {
     const strands = Math.max(14, Math.min(45, Math.round(radius * .36)));
     ctx.lineWidth = Math.min(1.55, .43 + radius * .007);
     const threads = Array.from({length:colors.length * 3}, () => new Path2D());
     for (let i = 0; i < strands; i++) {
       const seed = seeds[i];
-      const angle = start + seed.angle * tau * progress;
+      const angle = angleAt(seed.angle, start, progress, arcs);
       const life = (time / (seed.life * 2.1) + seed.phase) % 1;
       const spread = radius * (.12 + seed.reach * .34);
       const hue = Math.cos(angle) < -.28 ? 0 : Math.cos(angle) > .28 ? 2 : 1;
@@ -157,7 +165,8 @@
         const twist = turbulence(i * .23, p * 2.5, time * .6);
         const bearing = angle + p * (.22 + seed.reach * .72) + twist * .65 * p;
         const distance = radius + spread * p * (.32 + Math.sin(Math.PI * p) * .64 + twist * .72);
-        const sx = x + Math.cos(bearing) * distance, sy = y + Math.sin(bearing) * distance;
+        const sx = x + Math.cos(bearing) * distance;
+        const sy = y + Math.sin(bearing) * (radius * aspect + (distance - radius) * Math.sqrt(aspect));
         if (j) thread.quadraticCurveTo(previousX, previousY, (previousX + sx) * .5, (previousY + sy) * .5);
         else thread.moveTo(sx, sy);
         previousX = sx;
@@ -172,16 +181,17 @@
     }
   }
 
-  function drawHalo({cx: x, cy: y, r: radius, progress = 1, opacity = 1, startAngle = -.9, trace, morph = 0}, seeds, count, time) {
+  function drawHalo({cx: x, cy: y, r: radius, progress = 1, opacity = 1, startAngle = -.9, trace, morph = 0, aspect = 1, arcs = 1}, seeds, count, time) {
     if (opacity < .003 || progress <= 0) return;
-    drawRim(x, y, radius, progress, opacity, time, startAngle, trace, morph);
-    if (morph < .72) drawWisps(x, y, radius, progress, opacity * (1 - morph / .72), time, startAngle, seeds);
+    drawRim(x, y, radius, progress, opacity, time, startAngle, trace, morph, aspect, trace ? 1 : arcs);
+    if (morph < .72) drawWisps(x, y, radius, progress, opacity * (1 - morph / .72), time, startAngle, seeds, aspect, arcs);
+    const spreadY = Math.sqrt(aspect);
     const density = Math.ceil(count * (.12 + progress * .88));
     const head = {}, trail = {};
     for (let i = 0; i < density; i++) {
       const particle = seeds[i];
       const age = (particle.phase + time / particle.life) % 1;
-      const angle = startAngle + (particle.angle * tau + age * .34) * progress;
+      const angle = angleAt(particle.angle, startAngle, progress, arcs) + age * .34 * progress;
       const nx = Math.cos(angle), ny = Math.sin(angle);
       const current = turbulence(nx * 2.4 + particle.phase, ny * 2.4, time * .63);
       const drift = radius * ((particle.reach - .4) * .083 + current * .057 + age * age * particle.reach * .31);
@@ -199,8 +209,9 @@
         drawSpark(head.x + nx * spread, head.y + ny * spread, trail.x + nx * spread * .68,
           trail.y + ny * spread * .68, particle.size * scale, color, glow);
       } else {
-        drawSpark(x + nx * distance, y + ny * distance, x + Math.cos(tailAngle) * tail,
-          y + Math.sin(tailAngle) * tail, particle.size * scale, color, glow);
+        drawSpark(x + nx * distance, y + ny * (radius * aspect + drift * spreadY),
+          x + Math.cos(tailAngle) * tail, y + Math.sin(tailAngle) * (radius * aspect + (tail - radius) * spreadY),
+          particle.size * scale, color, glow);
       }
     }
   }
@@ -256,12 +267,13 @@
     batches = Array(batchCount);
     const time = now / 1000;
     if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
+    if (cornerPortal) drawHalo(cornerPortal, portalSeeds, 96, time);
     if (guide) drawGuide(now);
     bursts = bursts.filter(source => now - source.started < 730);
     for (const source of bursts) drawBurst(source, now);
     flushSparks();
     ctx.restore();
-    if (portal || guide || bursts.length) wake();
+    if (portal || cornerPortal || guide || bursts.length) wake();
   }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
@@ -281,7 +293,7 @@
   }
 
   window.IFMParticles = {
-    portal(geometry) { portal = geometry; wake(); },
+    portal(geometry, corner = null) { portal = geometry; cornerPortal = corner; wake(); },
     guide(path, duration) {
       guide = path && { path, duration, started: performance.now() };
       wake();

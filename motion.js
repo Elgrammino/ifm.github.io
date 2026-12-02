@@ -74,16 +74,6 @@
     };
   }
 
-  /* ── 7. Скелетоны на заставке ───────────────────────────────────────── */
-  const splash = document.getElementById('splash');
-  if (splash && !splash.querySelector('.sk-stack')) {
-    const sk = document.createElement('div');
-    sk.className = 'sk-stack';
-    sk.setAttribute('aria-hidden', 'true');
-    sk.innerHTML = '<i></i><i></i><i></i>';
-    splash.appendChild(sk);
-  }
-
   /* ── 8. Заметка: галочка «сохранено», только если запись удалась ────── */
   let savedTimer = 0, savedEl = null;
   function showSaved(area) {

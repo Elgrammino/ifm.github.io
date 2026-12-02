@@ -9,10 +9,53 @@
   --ease-spring: cubic-bezier(.34, 1.45, .5, 1);
 }
 
-/* ── Заставка: знак «выдыхает» и растворяется ─────────────────────────── */
-.splash .splash-mark { transition: transform 520ms var(--ease-out-expo), filter 420ms ease, opacity 360ms ease; }
-.splash.done .splash-mark { transform: scale(1.22); filter: blur(8px); opacity: 0; }
-.splash.done p { opacity: 0; transform: translateY(8px); transition: opacity 200ms ease, transform 300ms ease; }
+/* ── Заставка и переход к программе ─────────────────────────── */
+.splash { position:fixed; inset:0; z-index:30; overflow:hidden; isolation:isolate; }
+.splash.done { display:none; }
+.launch-background,.launch-window,.launch-perspective { position:absolute; inset:0; pointer-events:none; }
+.launch-background {
+  background:radial-gradient(ellipse at 17% 57%,#8abd2017 0,transparent 50%),
+    radial-gradient(ellipse at 90% 48%,#993bfb20 0,transparent 49%),#08060cef;
+}
+.launch-logo { position:absolute; top:0; left:0; width:200px; height:200px; pointer-events:none; }
+.splash:not(.launch-active) .launch-logo { top:50%; left:50%; transform:translate(-50%,-50%) scale(.64); }
+.launch-status {
+  position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
+  margin:0; color:var(--gold); font-size:.875rem; text-align:center;
+}
+.launch-skip {
+  position:absolute; inset:auto max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;
+  min-height:44px; padding:0 12px; border:1px solid #d2b4ee3d; border-radius:12px;
+  background:#151021; color:#e1d4ec; font-size:.75rem;
+}
+.launch-perspective { perspective:940px; }
+.launch-cylinder {
+  position:absolute; transform-style:preserve-3d; visibility:hidden;
+  width:0; height:0;
+}
+.launch-card {
+  position:absolute; left:0; top:0; width:var(--launch-face-width); height:var(--launch-face-height);
+  display:grid; align-content:center; justify-items:center; gap:11px; padding:8px;
+  border-radius:19px; color:#eee5f8; border:1px solid #baa1dd7d;
+  background:linear-gradient(151deg,#262336 5%,#151022 55%,#301948);
+  box-shadow:inset 0 0 20px #9f68e92c,0 0 15px #9f68e921;
+  font-size:clamp(.72rem,3.4vw,1rem); font-weight:750;
+  backface-visibility:hidden;
+}
+.launch-card:nth-child(even) {
+  border-color:#aade668c; background:linear-gradient(150deg,#243229,#101a19 68%,#221b30);
+  box-shadow:inset 0 0 18px #9cdb4223,0 0 12px #9cdb421b;
+}
+.launch-card:first-child {
+  border-color:#d6ffa787; color:#e5ffbe;
+  background:linear-gradient(152deg,#253425,#161322 57%,#332049);
+  box-shadow:inset 0 0 24px #b5f47028,0 0 18px #d6ffa725;
+}
+.launch-card .nav-icon { width:32px; height:32px; }
+.launch-reveal #v,.launch-reveal #nv,.launch-reveal .demo-notice { opacity:1; transition:none; }
+.launch-reveal #tab-current { transform-origin:top center; }
+.launch-reveal .hero .ifm-mark { visibility:hidden; }
+.loading .skip { visibility:hidden; }
 
 /* ── «Идёт сейчас»: пульс и бегущий свет по кромке билета ─────────────── */
 .ann-live::before { animation: live-pulse 1.9s ease-out infinite; }
@@ -62,17 +105,6 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 
 /* ── Искры избранного ─────────────────────────────────────────────────── */
 
-/* ── Скелетоны на заставке: тень будущего экрана ──────────────────────── */
-.sk-stack { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 6%); display: grid; gap: 10px; max-width: 520px; margin-inline: auto; pointer-events: none; }
-.sk-stack i { display: block; height: 64px; border-radius: 20px; border: 1px solid var(--ln);
-  background: linear-gradient(100deg, rgb(255 255 255 / .035) 30%, rgb(247 220 177 / .11) 50%, rgb(255 255 255 / .035) 70%) 0 0 / 260% 100%;
-  animation: sk-sweep 1.6s linear infinite; }
-.sk-stack i:nth-child(1) { height: 92px; }
-.sk-stack i:nth-child(2) { opacity: .65; animation-delay: -.3s; }
-.sk-stack i:nth-child(3) { opacity: .35; animation-delay: -.6s; }
-@keyframes sk-sweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
-@media (max-height: 660px) { .sk-stack { display: none; } }
-
 /* ── Потяни, чтобы обновить ───────────────────────────────────────────── */
 .ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 12; display: flex; align-items: center; gap: 10px;
   height: 40px; padding: 0 14px 0 8px; border-radius: 99px; background: #241435; border: 1px solid #705182; color: var(--gold);
@@ -106,8 +138,7 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
   .ann-live::before, .ann > .event-ticket::before,
   nav button[data-unread]::after, .hero, .cd { animation: none !important; }
   .cd, .next-event, .ann > .event-ticket { transition-duration: 0s !important; }
-  .splash.done .splash-mark { transform: none; filter: none; }
-  .sk-stack i, .ptr-bar::before, .ptr.spin svg { animation: none !important; }
+  .ptr-bar::before, .ptr.spin svg { animation: none !important; }
   .note-saved path { animation: none !important; stroke-dashoffset: 0; }
   .sheet-open .sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
