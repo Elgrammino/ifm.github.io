@@ -6,12 +6,6 @@
   const colors = ['#d5ff82', '#ffe6aa', '#d293ff'];
   const tau = 2 * Math.PI;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const body = document.body;
-  const splash = document.querySelector('#splash');
-  const installMark = document.querySelector('#install-mark');
-  const tabPreview = document.querySelector('#tab-preview-page');
-  const visitor = document.querySelector('#v');
-  const scroller = document.querySelector('#app-scroll');
 
   // Perlin gradients keep the particles drifting through a continuous field.
   const sequence = Array.from({ length: 256 }, (_, index) => index);
@@ -56,12 +50,11 @@
       size: .56 + Math.random() * 1.03
     }));
   }
-  const markSeeds = makeSeeds(430);
   const portalSeeds = makeSeeds(680);
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let mark, portal, guide, markProgress = 1, bursts = [];
+  let portal, guide, bursts = [];
   let frame = 0, lastDraw = 0, width = 1, height = 1;
   let batches = [];
 
@@ -262,33 +255,13 @@
     ctx.translate(-canvasRect.left, -canvasRect.top);
     batches = Array(batchCount);
     const time = now / 1000;
-    const rect = mark?.getBoundingClientRect();
-    const bounds = mark?.closest('#app-scroll,#tab-preview')?.getBoundingClientRect() || canvasRect;
-    const visibleMark = rect && rect.width && rect.bottom > bounds.top && rect.top < bounds.bottom
-      && rect.right > bounds.left && rect.left < bounds.right;
     if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
-    if (visibleMark) {
-      const radius = Math.min(rect.width, rect.height) * .418;
-      const progress = mark === installMark ? markProgress : 1;
-      drawHalo({
-        cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, r: radius, progress,
-        opacity: Number(mark.style.opacity || 1) * Math.min(1, progress * 3)
-      }, markSeeds, Math.min(markSeeds.length, Math.round(radius * 5.2)), time);
-    }
     if (guide) drawGuide(now);
     bursts = bursts.filter(source => now - source.started < 730);
     for (const source of bursts) drawBurst(source, now);
     flushSparks();
     ctx.restore();
-    if (visibleMark || portal || guide || bursts.length) wake();
-  }
-
-  function selectMark() {
-    mark = body.classList.contains('install-view') ? installMark
-      : body.classList.contains('sheet-open') ? null
-      : body.classList.contains('loading') && !body.classList.contains('installed') ? splash.querySelector('img')
-      : visitor.querySelector('.hero img') || tabPreview?.querySelector('.hero img');
-    wake();
+    if (portal || guide || bursts.length) wake();
   }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
@@ -308,7 +281,7 @@
   }
 
   window.IFMParticles = {
-    portal(geometry, corner = 1) { portal = geometry; markProgress = corner; wake(); },
+    portal(geometry) { portal = geometry; wake(); },
     guide(path, duration) {
       guide = path && { path, duration, started: performance.now() };
       wake();
@@ -319,16 +292,10 @@
       wake();
     }
   };
-  const observer = new MutationObserver(selectMark);
-  observer.observe(body, { attributes: true, attributeFilter: ['class'] });
-  observer.observe(visitor, { childList: true });
-  if(tabPreview)observer.observe(tabPreview, { childList: true });
-  scroller.addEventListener('scroll', wake, { passive: true });
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pagehide', pause);
-  window.addEventListener('pageshow', selectMark);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else selectMark(); });
-  reduced.addEventListener?.('change', () => { if (reduced.matches) pause(); else selectMark(); });
+  window.addEventListener('pageshow', resize);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wake(); });
+  reduced.addEventListener?.('change', () => { if (reduced.matches) pause(); else wake(); });
   resize();
-  selectMark();
 })();

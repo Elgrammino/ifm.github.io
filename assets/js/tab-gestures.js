@@ -11,97 +11,121 @@
     const body = document.body;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const ignored = 'input,textarea,select,[contenteditable],[data-no-tab-swipe]';
-    const busy = () => ['loading', 'install-view', 'sheet-open', 'is-refreshing'].some(name => body.classList.contains(name));
-    let hand, spring, playback, trackFrame = 0, shown, suppressClickUntil = 0;
+    const busy = () => body.matches('.loading,.install-view,.sheet-open,.is-refreshing');
+    const settleCurve = 'cubic-bezier(.22,.8,.3,1)';
+    const prepared = new Map();
+    const translate = (x, y = 0) => `translate3d(${x}px,${y}px,0)`;
+    let hand, glide, playback, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
 
-    function place() {
-      const viewport = scroller.getBoundingClientRect();
-      const top = stage.getBoundingClientRect().top - viewport.top;
-      Object.assign(overlay.style, {
-        top: viewport.top + 'px',
-        left: viewport.left + 'px',
-        width: scroller.clientWidth + 'px',
-        height: viewport.height + 'px'
-      });
-      return top;
-    }
-
-    function stripIds(root) {
-      for (const node of root.querySelectorAll('[id]')) node.removeAttribute('id');
-    }
-
-    function show(target) {
-      if (target === shown) return;
-      shown = target;
-      overlay.hidden = !target;
-      adjacent.innerHTML = '';
-      if (!target) return;
-      adjacent.style.paddingTop = Math.max(0, place() + scroller.scrollTop) + 'px';
+    function buildPage(target, markup) {
       const content = document.createElement('div');
-      content.innerHTML = preview(target);
-      stripIds(content);
+      content.innerHTML = markup;
+      fit(content);
+      return { target, markup, content };
+    }
+
+    function warm() {
+      if (warmPending) return;
+      warmPending = true;
+      const prepare = () => {
+        warmPending = false;
+        if (hand || glide || playback || busy() || document.hidden) return;
+        const index = tabs.indexOf(getTab());
+        prepared.clear();
+        for (const target of [tabs[index - 1], tabs[index + 1]]) {
+          if (target) prepared.set(target, buildPage(target, preview(target)));
+        }
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(prepare);
+      else setTimeout(prepare, 90);
+    }
+
+    function show(target, top, width) {
+      if (target === shown?.target) return;
+      if (shown) prepared.set(shown.target, shown);
+      shown = undefined;
+      overlay.hidden = !target;
+      if (!target) { adjacent.replaceChildren(); return; }
+      const markup = preview(target);
+      const ready = prepared.get(target);
+      shown = ready?.markup === markup ? ready : buildPage(target, markup);
+      prepared.delete(target);
       const notice = footer.cloneNode(true);
       notice.removeAttribute('id');
-      adjacent.append(content, notice);
-      fit(adjacent);
+      adjacent.style.paddingTop = top + 'px';
+      overlay.style.width = width + 'px';
+      adjacent.replaceChildren(shown.content, notice);
     }
 
-    function paint(offset, width, direction, target) {
-      current.style.transform = `translate3d(${offset}px,0,0)`;
-      show(target);
-      if (target) adjacent.style.transform = `translate3d(${offset + direction * width}px,0,0)`;
+    function indicator(index, direction, progress) {
+      const shift = `translateX(${(index + direction * progress) * 100}%)`;
+      const lift = i => {
+        const amount = i === index ? 1 - progress : i === index + direction ? progress : 0;
+        return `translateY(${-12 * amount}px)`;
+      };
+      return { shift, lift };
+    }
+
+    function paint(state, offset) {
+      const { width, direction, target, top, index } = state;
+      show(target, top, width);
+      current.style.transform = translate(offset);
+      if (target) adjacent.style.transform = translate(offset + direction * width);
       if (reduce.matches || !marker) return;
-      const source = tabs.indexOf(getTab());
       const progress = target ? Math.min(1, Math.abs(offset) / width) : 0;
-      body.classList.add('tab-dragging');
-      marker.style.transform = `translateX(${(source + direction * progress) * 100}%)`;
-      tabItems.forEach((item, i) => {
-        const lift = i === source ? 1 - progress : i === source + direction ? progress : 0;
-        item.style.transform = lift ? `translateY(${lift * -12}px)` : 'none';
-      });
+      const { shift, lift } = indicator(index, direction, progress);
+      marker.style.transform = shift;
+      tabItems.forEach((item, i) => { item.style.transform = lift(i); });
+    }
+
+    function cancelAnimations(animations) {
+      animations?.forEach(animation => animation.cancel());
     }
 
     function reset() {
-      cancelAnimationFrame(trackFrame);
-      trackFrame = 0;
-      if (spring) cancelAnimationFrame(spring.frame);
-      if (playback) playback.forEach(animation => animation.cancel());
-      playback = undefined;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      cancelAnimations(glide?.animations);
+      cancelAnimations(playback);
+      playback = glide = undefined;
       const pointer = hand?.id;
-      hand = spring = undefined;
+      hand = undefined;
       if (pointer !== undefined && scroller.hasPointerCapture(pointer)) scroller.releasePointerCapture(pointer);
       current.style.removeProperty('transform');
       adjacent.style.removeProperty('transform');
       show(undefined);
       overlay.hidden = true;
       adjacent.replaceChildren();
-      if (body.classList.contains('tab-dragging')) {
-        marker.style.transform = `translateX(${tabs.indexOf(getTab()) * 100}%)`;
+      if (marker && body.classList.contains('tab-dragging')) {
+        marker.style.transform = indicator(tabs.indexOf(getTab()), 0, 0).shift;
         tabItems.forEach(item => item.style.removeProperty('transform'));
       }
       body.classList.remove('tab-moving', 'tab-dragging');
+      warm();
     }
 
     function navigate(target) {
       reset();
       const direction = Math.sign(tabs.indexOf(target) - tabs.indexOf(getTab()));
       if (!direction || busy() || reduce.matches || !current.animate) { commit(target); return; }
-      const top = place();
+      const top = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
       const width = scroller.clientWidth;
       const outgoing = current.cloneNode(true);
       outgoing.removeAttribute('id');
-      stripIds(outgoing);
+      for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
       adjacent.style.paddingTop = '0px';
+      overlay.style.width = width + 'px';
       adjacent.replaceChildren(outgoing);
       overlay.hidden = false;
       body.classList.add('tab-moving');
-      commit(target);
-      const duration = 230;
-      const options = { duration, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'both' };
-      const translate = (x, y = 0) => ({ transform: `translate3d(${x}px,${y}px,0)` });
+      const ready = prepared.get(target);
+      prepared.delete(target);
+      commit(target, ready);
+      const distance = direction * Math.min(64, width * .16);
+      const options = { duration: 230, easing: settleCurve, fill: 'both' };
       const animations = [
-        current.animate([{ ...translate(direction * Math.min(64, width * .16)), opacity: .15 }, { ...translate(0), opacity: 1 }], options),
-        outgoing.animate([{ ...translate(0, top), opacity: 1 }, { ...translate(-direction * Math.min(64, width * .16), top), opacity: 0 }], options)
+        current.animate([{ transform: translate(distance), opacity: .15 }, { transform: translate(0), opacity: 1 }], options),
+        outgoing.animate([{ transform: translate(0, top), opacity: 1 }, { transform: translate(-distance, top), opacity: 0 }], options)
       ];
       playback = animations;
       Promise.all(animations.map(animation => animation.finished)).then(() => {
@@ -110,72 +134,78 @@
     }
 
     function track(state, raw) {
-      const direction = raw <= 0 ? 1 : -1;
-      const target = tabs[state.index + direction];
-      const constrained = target ? Math.min(state.width, Math.abs(raw)) : Math.min(34, Math.abs(raw) * .18);
-      state.offset = Math.sign(raw) * constrained;
-      state.target = target;
-      state.direction = direction;
-      if (!trackFrame) trackFrame = requestAnimationFrame(() => {
-        trackFrame = 0;
-        if (hand !== state) return;
-        paint(state.offset, state.width, state.direction, state.target);
+      state.direction = raw <= 0 ? 1 : -1;
+      state.target = tabs[state.index + state.direction];
+      const distance = state.target ? Math.min(state.width, Math.abs(raw)) : Math.min(34, Math.abs(raw) * .18);
+      state.offset = Math.sign(raw) * distance;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (hand === state) paint(state, state.offset);
       });
     }
 
     function settle(state, velocity, change) {
-      const { width, direction, target } = state;
+      const { width, direction, target, offset, index } = state;
       const end = change ? -direction * width : 0;
       const finish = () => {
+        const incoming = change ? shown : undefined;
+        if (change) {
+          shown = undefined;
+          commit(target, incoming);
+        }
         reset();
-        if (change) commit(target);
       };
-      if (reduce.matches || Math.abs(state.offset - end) < .5) {
-        finish();
-        return;
+      const distance = Math.abs(end - offset);
+      if (reduce.matches || distance < .5 || !current.animate) { finish(); return; }
+      const duration = Math.min(275, 145 + distance / width * 145);
+      const speed = Math.max(0, velocity * Math.sign(end - offset));
+      const releaseSpeed = Math.min(.7, Math.max(.24, speed * duration * .00018 / distance));
+      const options = { duration, fill: 'both', easing: `cubic-bezier(.18,${releaseSpeed},.32,1)` };
+      const move = (element, from, to) => element.animate([{ transform: from }, { transform: to }], options);
+      const animations = [move(current, translate(offset), translate(end))];
+      if (target) animations.push(move(adjacent, translate(offset + direction * width), translate(end + direction * width)));
+      if (marker) {
+        const from = indicator(index, direction, target ? Math.abs(offset) / width : 0);
+        const to = indicator(index, direction, change ? 1 : 0);
+        animations.push(move(marker, from.shift, to.shift));
+        for (const i of [index, index + direction]) {
+          if (tabItems[i]) animations.push(move(tabItems[i], from.lift(i), to.lift(i)));
+        }
       }
-      const release = { ...state, change, velocity, frame: 0 };
-      spring = release;
-      const omega = 19;
-      const initial = state.offset - end;
-      const slope = velocity + omega * initial;
-      let started;
-      function tick(now) {
-        started ??= now;
-        const elapsed = (now - started) / 1000;
-        const decay = Math.exp(-omega * elapsed);
-        const remaining = (initial + slope * elapsed) * decay;
-        release.velocity = (slope - omega * (initial + slope * elapsed)) * decay;
-        const limit = change ? width : Math.abs(state.offset) + 24;
-        release.offset = Math.max(-limit, Math.min(limit, end + remaining));
-        paint(release.offset, width, direction, target);
-        if ((change && Math.sign(remaining) !== direction) ||
-            (Math.abs(remaining) < .6 && Math.abs(release.velocity) < 14) || elapsed >= .29) finish();
-        else release.frame = requestAnimationFrame(tick);
-      }
-      release.frame = requestAnimationFrame(tick);
+      const motion = { animations, velocity, change, target, direction };
+      glide = motion;
+      Promise.all(animations.map(animation => animation.finished)).then(() => {
+        if (glide === motion) finish();
+      }, () => {});
     }
 
     scroller.addEventListener('pointerdown', event => {
       suppressClickUntil = 0;
-      if (!event.isPrimary) { if (hand) reset(); return; }
+      if (!event.isPrimary) {
+        if (hand?.active) reset();
+        return;
+      }
       if (event.pointerType === 'mouse' || busy() || event.target.closest?.(ignored)) return;
       const bounds = scroller.getBoundingClientRect();
       if (event.clientX < bounds.left + 18 || event.clientX > bounds.right - 18) return;
       if (playback) reset();
-      const interrupted = spring;
+      const interrupted = glide;
+      const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
       hand = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
         index: tabs.indexOf(getTab()), width: scroller.clientWidth,
-        offset: interrupted?.offset || 0, active: Boolean(interrupted),
+        top: Math.max(0, stage.getBoundingClientRect().top - bounds.top + scroller.scrollTop),
+        offset, active: Boolean(interrupted),
         samples: [{ x: event.clientX, time: event.timeStamp }], interrupted
       };
-      hand.start = interrupted && !interrupted.target ? interrupted.offset / .18 : hand.offset;
+      hand.start = interrupted && !interrupted.target ? offset / .18 : offset;
       if (interrupted) {
-        cancelAnimationFrame(interrupted.frame);
-        spring = undefined;
+        glide = undefined;
+        cancelAnimations(interrupted.animations);
         hand.target = interrupted.target;
         hand.direction = interrupted.direction;
+        paint(hand, offset);
         scroller.setPointerCapture(event.pointerId);
       }
     });
@@ -185,25 +215,28 @@
       const dx = event.clientX - hand.x;
       const dy = event.clientY - hand.y;
       if (!hand.active) {
-        if (Math.hypot(dx, dy) < 8) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.22 || busy()) { hand = undefined; return; }
+        const x = Math.abs(dx), y = Math.abs(dy);
+        if (Math.max(x, y) < 9) return;
+        if (y > x * 1.15 || busy()) { hand = undefined; return; }
+        if (x < y * 1.15) return;
         hand.active = true;
         body.classList.add('tab-moving');
+        if (!reduce.matches) body.classList.add('tab-dragging');
         scroller.setPointerCapture(event.pointerId);
       }
-      hand.samples = hand.samples.filter(sample => event.timeStamp - sample.time <= 100).slice(-5);
+      if (hand.samples.length === 5) hand.samples.shift();
       hand.samples.push({ x: event.clientX, time: event.timeStamp });
       track(hand, hand.start + dx);
     });
 
     function release(event) {
       if (event.pointerId !== hand?.id) return;
-      // A touch starts captured by its hit target before the scroller takes capture.
+      // The hit target can lose implicit capture when the scroller takes over.
       if (event.type === 'lostpointercapture' && event.target !== scroller) return;
       const state = hand;
       hand = undefined;
-      cancelAnimationFrame(trackFrame);
-      trackFrame = 0;
+      cancelAnimationFrame(frame);
+      frame = 0;
       if (!state.active) return;
       const released = event.type === 'pointerup';
       if (released) suppressClickUntil = performance.now() + 400;
@@ -211,13 +244,15 @@
         settle(state, state.interrupted.velocity, state.interrupted.change);
         return;
       }
-      const first = state.samples[0], last = state.samples.at(-1);
-      const fresh = event.timeStamp - last.time < 90 && last.time > first.time;
+      const last = state.samples.at(-1);
+      const first = state.samples.find(sample => last.time - sample.time <= 105);
+      const fresh = event.timeStamp - last.time < 100 && last.time > first.time;
       const speed = released && fresh ? (last.x - first.x) * 1000 / (last.time - first.time) : 0;
       const velocity = Math.max(-1800, Math.min(1800, speed));
-      const flick = velocity * -state.direction >= 490 && Math.abs(state.offset) >= 24;
-      const change = Boolean(released && state.target && (Math.abs(state.offset) >= state.width * .20 || flick));
-      paint(state.offset, state.width, state.direction, state.target);
+      const distance = Math.abs(state.offset);
+      const flick = velocity * -state.direction >= 420 && distance >= 22;
+      const change = Boolean(released && state.target && (distance >= state.width * .19 || flick));
+      paint(state, state.offset);
       settle(state, velocity, change);
     }
 
@@ -228,15 +263,13 @@
       event.stopImmediatePropagation();
     }, true);
     let width = scroller.clientWidth;
-    const resize = () => {
-      if (scroller.clientWidth !== width) reset();
-      else if (!overlay.hidden) place();
+    window.addEventListener('resize', () => {
+      if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
-    };
-    window.addEventListener('resize', resize, { passive: true });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(scroller);
+      reset();
+    }, { passive: true });
     window.addEventListener('pagehide', reset);
     reduce.addEventListener?.('change', reset);
-    return { reset, navigate };
+    return { reset, navigate, warm };
   };
 })();

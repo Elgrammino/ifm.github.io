@@ -179,16 +179,10 @@
   const setPull = d => {
     const eased = Math.min(110, d * .55);
     const p = Math.min(1, eased / (THRESHOLD * .55));
-    view.style.transform = `translateY(${eased}px)`;
     ptr.style.opacity = String(Math.min(1, p * 1.2));
     ptr.style.transform = `translate(-50%, ${Math.min(eased, 70) - 50}px) scale(${.85 + .15 * p})`;
     ring.style.strokeDashoffset = String(62.8 * (1 - p));
     ptrText.textContent = d >= THRESHOLD ? 'Отпустите' : 'Потяните';
-  };
-  const settle = (ms = 480) => {
-    view.style.transition = `transform ${ms}ms cubic-bezier(.34,1.3,.5,1)`;
-    view.style.transform = '';
-    setTimeout(() => { view.style.transition = ''; }, ms);
   };
   const hidePtr = () => {
     ptr.style.transition = 'opacity 240ms ease, transform 320ms ease';
@@ -202,7 +196,7 @@
 
   document.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || !canStart(e)) {
-      if (active && pull) { settle(); hidePtr(); pull = 0; }
+      if (active && pull) { hidePtr(); pull = 0; }
       active = false; return;
     }
     startY = e.touches[0].clientY; startX = e.touches[0].clientX; pull = 0; active = true; decided = false;
@@ -213,8 +207,8 @@
     if (!decided) {
       if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
       decided = true;
-      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || scroller.scrollTop > 0) { active = false; return; }
-      view.style.transition = ''; ptr.style.transition = '';
+      if (dy <= 0 || Math.abs(dx) * 1.15 > dy || scroller.scrollTop > 0 || body.classList.contains('tab-dragging')) { active = false; return; }
+      ptr.style.transition = '';
     }
     pull = Math.max(0, dy - 8);
     setPull(pull);
@@ -223,12 +217,11 @@
     if (!active) return;
     active = false;
     if (!pull) return;
-    if (event.type === 'touchcancel' || pull < THRESHOLD || reduce.matches) { settle(); hidePtr(); pull = 0; return; }
+    if (event.type === 'touchcancel' || pull < THRESHOLD || reduce.matches) { hidePtr(); pull = 0; return; }
     pull = 0; busy = true;
     buzz(12);
     ptr.className = 'ptr spin'; ptrText.textContent = 'Проверяем';
     ptr.style.opacity = '1'; ptr.style.transform = 'translate(-50%, 4px)';
-    view.style.transition = 'transform 320ms cubic-bezier(.34,1.3,.5,1)'; view.style.transform = 'translateY(46px)';
     body.classList.add('is-refreshing');
     const t0 = performance.now();
     try { if (typeof window.retryProgram === 'function') await window.retryProgram(); } catch (e) {}
@@ -239,7 +232,6 @@
     ptr.className = 'ptr ' + (ok ? 'ok' : 'bad');
     ptrText.textContent = ok ? 'Программа актуальна' : 'Нет связи';
     buzz(ok ? 10 : [10, 40, 10]);
-    settle(520);
     await new Promise(r => setTimeout(r, 1100));
     hidePtr(); busy = false;
   };

@@ -79,7 +79,8 @@ test('short tabs keep navigation outside scroll area; sheet restores its scroll 
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.ok(html.indexOf('<nav id="nv"')>html.indexOf('<div id="tab-preview"'));
  assert.match(html,/body\{position:relative;[^}]*height:100dvh/);
- assert.match(html,/body:not\(\.install-view\)\{display:flex;flex-direction:column;height:var\(--app-viewport-height,100dvh\)\}/);
+ assert.match(html,/body:not\(\.install-view\)\{display:flex;flex-direction:column;height:100dvh\}/);
+ assert.match(html,/body\.installed:not\(\.install-view\)\{height:100lvh\}/);
  assert.match(html,/\.app-scroll\{flex:1 1 auto;min-height:0;[^}]*overflow-y:auto/);
  assert.match(html,/nav\{position:relative;flex:none;/);
  vm.runInContext("openEv('a1')",ctx);

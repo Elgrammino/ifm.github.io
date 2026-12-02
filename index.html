@@ -13,10 +13,17 @@
 :root{--bg:var(--color-background);--ln:var(--color-border);--m:var(--color-text-muted);--lime:var(--color-live);--vio:#a35cff;--gold:var(--color-action);--surface:var(--color-surface);--surface-strong:color-mix(in srgb,var(--surface) 70%,var(--bg));--ink-on-gold:var(--color-on-action);--ease-out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{position:relative;isolation:isolate;margin:0;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--color-text);font:var(--weight-body) var(--size-body)/var(--leading-body) var(--font-body)}
-body:not(.install-view){display:flex;flex-direction:column;height:var(--app-viewport-height,100dvh)}
+body:not(.install-view){display:flex;flex-direction:column;height:100dvh}
+html:has(body.installed){height:100%;overflow:hidden}
+/* Installed mode has no collapsing browser chrome. Keep its dock in the large viewport. */
+body.installed:not(.install-view){height:100lvh}
+.tab-viewport{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .app-scroll{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scroll-padding-bottom:var(--space-2);padding-bottom:var(--space-2)}
+body.installed .app-scroll{overscroll-behavior:none}
 #tab-preview-page{min-height:100%}
-.tab-moving #tab-current .hero,.tab-moving #tab-current .cd{animation:none}
+body.tab-moving .cd,body.tab-moving .next-event{transition:none}
+body.tab-moving .cd.glow,body.tab-moving .next-event.glow,body.tab-moving .event-ticket.glow{--glow:0}
+body.tab-moving .cd:active,body.tab-moving .cd:has(.event-open:active,.st:active){opacity:1;transform:none}
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
 .skip{position:absolute;left:16px;top:-100px;z-index:40;padding:10px 14px;background:var(--gold);color:var(--ink-on-gold)}.skip:focus-visible{top:calc(8px + env(safe-area-inset-top))}
 .btn,.chip,.st,.ann-controls button{transition:transform 120ms var(--ease-out)}
@@ -26,7 +33,13 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;
 .splash{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);transition:opacity 300ms var(--ease-out),visibility 0s linear 300ms}
 .splash.done{opacity:0;visibility:hidden;pointer-events:none}
 .splash-mark{width:220px;height:220px;display:grid;place-items:center;position:relative}
-.splash-mark img{width:100%;height:100%;object-fit:contain}
+.ifm-mark{position:relative;display:block;flex:none;width:52px;aspect-ratio:1}
+.ifm-mark::before{content:"";position:absolute;inset:-1%;background:url(assets/install/ifm-ring.svg) center/contain no-repeat;pointer-events:none}
+.ifm-mark::after{content:"";position:absolute;inset:8%;background:radial-gradient(circle at 50% 2%,#fff5cd 0 1%,transparent 5%),radial-gradient(circle at 50% 98%,#e6c6ff 0 1%,transparent 5%);pointer-events:none;animation:mark-sparks 12s linear infinite}
+@keyframes mark-sparks{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ifm-mark::after{animation:none}}
+.ifm-mark img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+.splash-mark .ifm-mark{width:100%}
 .splash p{margin:0;color:var(--gold);font-size:14px;letter-spacing:.04em;text-align:center}
 button,input,textarea,select{font:inherit;color:inherit}
 
@@ -36,7 +49,6 @@ small,.m{color:var(--m);font-size:14px}
 .cd{background:var(--surface);border:1px solid var(--ln);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-3) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
 .cd[role="button"]{cursor:pointer;text-align:left;color:inherit;font:inherit;width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 .hero{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) calc(var(--space-4) + env(safe-area-inset-right)) var(--space-3) calc(var(--space-4) + env(safe-area-inset-left));border-bottom:1px solid var(--ln);font-weight:750}
-.hero img{width:40px;height:40px;object-fit:contain;display:block;flex:none}
 .hero time{margin-inline-start:auto;color:var(--m);font-size:var(--size-caption)}
 .now-intro{margin-block:var(--space-4)}
 .now-intro p{margin:0;color:var(--m);font-size:var(--size-caption)}
@@ -298,7 +310,6 @@ small.eta{display:inline;margin:0}
 .reminder{display:block}
 .note-actions{display:grid;gap:var(--space-2);margin-block:var(--space-3)}
 .hero{margin-inline:calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));padding:16px 0 14px;gap:12px;font-size:17px}
-.hero img{width:52px;height:52px}
 .hero time{font-size:clamp(.875rem,4vw,1.0625rem);color:#c8afe2;text-align:end}
 .now-intro{margin-block:16px 12px}
 .now-intro h1{font-size:clamp(1.75rem,7.3vw,2.1rem)}
@@ -342,7 +353,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .now-title-subject{display:block}
 
 .launch-motion #v:has(.now-intro){animation:ready-stage 420ms var(--ease-out) both}
-@keyframes ready-stage{from{transform:translateY(12px);opacity:.82}to{transform:none;opacity:1}}
+@keyframes ready-stage{from{opacity:.82}to{opacity:1}}
 .install-view{background:#050407;--install-top:env(safe-area-inset-top,0px)}
 .install-screen{
  --install-ink:#f8f2ee;
@@ -355,7 +366,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
-.install-screen[hidden],.install-view .app-scroll,.install-view .splash,.install-view nav,.install-view .skip,.installed .splash,.sheet-open .app-update{display:none}
+.install-screen[hidden],.install-view .tab-viewport,.install-view .splash,.install-view nav,.install-view .skip,.installed .splash,.sheet-open .app-update{display:none}
 #install .app-update{position:relative;inset:auto;max-width:420px;margin-top:var(--space-2);flex:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
 .install-header{display:flex;align-items:center;gap:clamp(8px,3vw,16px);margin-bottom:10px}
@@ -374,7 +385,13 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .ios-glyph{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;vertical-align:-.32em;margin-inline:.1em;border-radius:5px;background:#2a2036;color:#f3e3bf;border:1px solid #6a4f86;line-height:0;flex:none}
 .ios-glyph svg{width:1em;height:1em;overflow:visible}
 .install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:44px;padding-top:7px;color:#e2cda7;font-size:.79rem;line-height:1.35;text-underline-offset:4px}
-#install-mark{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;pointer-events:none}
+#install-badge{position:absolute;inset:0;width:100%;transform-origin:0 0;pointer-events:none}
+#install-badge::before,#install-badge::after{opacity:0}
+.install-acting.install-ring-ready #install-badge::before{animation:dock-ring-in 650ms var(--ease-out) both}
+.install-acting.install-ring-ready #install-badge::after{opacity:.4}
+.install-aimed:not(.install-acting) #install-badge::before,.install-aimed:not(.install-acting) #install-badge::after{opacity:1}
+@keyframes dock-ring-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.install-acting.install-ring-ready #install-badge::before{animation:none;opacity:1}}
 #install-portal{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 #install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .portal-glow{stroke-width:8;filter:blur(4px);opacity:.52}
@@ -408,7 +425,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <canvas id="ifm-particles" class="tw:fixed tw:inset-0 tw:z-31 tw:size-full tw:pointer-events-none" aria-hidden="true"></canvas>
 <section id="install" class="install-screen" aria-labelledby="install-title" hidden>
  <header class="install-header">
-  <div id="install-dock" aria-hidden="true"><img id="install-mark" src="assets/install/ifm-logo.svg" width="1360" height="1360" alt=""></div>
+  <div id="install-dock" aria-hidden="true"><span class="ifm-mark" id="install-badge"><img id="install-mark" src="assets/install/ifm-logo.svg" width="1360" height="1360" alt=""></span></div>
   <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
  </header>
  <div class="install-copy">
@@ -439,13 +456,13 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
-<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></div><p>Загружаем программу</p></div>
-<div id="app-scroll" class="app-scroll">
+<a class="skip" href="#v">К содержимому</a><div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка программы"><div class="splash-mark"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" alt="МФИ 2027" width="220" height="220"></span></div><p>Загружаем программу</p></div>
+<div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v47</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v48</span></div></div></div>
 </div>
-<div id="tab-preview" class="tw:fixed tw:z-4 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div>
+<div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <nav id="nv" aria-label="Основная навигация">
  <span class="nav-glass" aria-hidden="true"></span>
@@ -481,7 +498,7 @@ if(typeof ResizeObserver === "function") {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function stageInstallPortal(screen,play){
  const svg=screen.querySelector('#install-portal');
- const logo=screen.querySelector('#install-mark');
+ const logo=screen.querySelector('#install-badge');
  const dock=screen.querySelector('#install-dock');
  const copy=screen.querySelector('.install-copy');
  if(!svg||!logo||!dock||!copy)return;
@@ -572,7 +589,6 @@ function stageInstallPortal(screen,play){
   const blend=smooth(clamp((clock-1190)/1050));
   const travel=smooth(clamp((clock-1160)/930));
   const markOn=smooth(clamp((clock-535)/430));
-  const corner=smooth(clamp((clock-2150)/700));
   const anchor=g.anchor;
   const size=mix(g.r*2*(.89+markOn*.11),anchor.width,travel);
   const x=mix(g.left+g.cx-anchor.left,anchor.width*.5,travel)-size*.5;
@@ -587,7 +603,8 @@ function stageInstallPortal(screen,play){
    cx:g.left+g.cx,cy:g.top+g.cy,r:g.r,startAngle,progress,
    opacity:Math.min(1,progress*5)*(1-smooth(clamp((blend-.78)/.22))),
    trace:blend>0?trace.map(([x,y])=>[x+g.left,y+g.top]):null,morph:blend
-  },corner);
+  });
+  if(clock>=2150&&!screen.classList.contains('install-ring-ready'))screen.classList.add('install-ring-ready');
   arrowTip(g,smooth(clamp((clock-1850)/320)));
   if(blend>.86)screen.classList.add('install-aimed');
   if(clock>=1850)screen.classList.add('install-revealed');
@@ -606,7 +623,7 @@ function stageInstallPortal(screen,play){
  geometry=layout();
  logo.style.opacity='0';
  strokes.style.opacity='0';
- window.IFMParticles?.portal(null,0);
+ window.IFMParticles?.portal(null);
  screen.classList.add('install-acting');
  frame=window.requestAnimationFrame(tick);
 }
@@ -646,7 +663,7 @@ function finishLoading(){setTimeout(revealApp,0)}
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v47 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v48 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -808,7 +825,7 @@ const V={
  const cue = featured ? etaText(featured) : '';
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
  const resume = resumeOffer ? `<aside class="resume" aria-label="Продолжить"><button type="button" class="resume-go" onclick="resumeGo()"><small>Вернуться, где остановился</small><strong>${esc(resumeLabel(resumeOffer))}</strong></button><button type="button" class="resume-x" aria-label="Скрыть" onclick="resumeDismiss()">×</button></aside>` : '';
- return `${resume}<div class="hero"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
+ return `${resume}<div class="hero"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
   <div class="event-ticket">
@@ -890,26 +907,28 @@ function updateNav(){
  });
 }
 let lastViewMarkup;
-function render(){
+function render(prepared){
  const active=document.activeElement;
  const filterKey=active?.dataset?.filterKey;
  if(tab==='news'){seen=S.news[0]?.ts||0;L('seen',seen)}
  const html=V[tab]();
  if(html!==lastViewMarkup){
   const view=$("#v");
-  view.innerHTML=html;
+  if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
+  else view.innerHTML=html;
   fitPortraitNames(view);
   lastViewMarkup=html;
   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
  updateNav();
+ tabGestures?.warm();
 }
 function showNoteView(view,button){
  noteView=view;
  render();
  if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus();
 }
-function commitTab(t){
+function commitTab(t,prepared){
  if(t!==tab){
   const tabHadFocus=document.activeElement?.closest?.("#nv");
   document.body.classList.remove("launch-motion");
@@ -918,7 +937,7 @@ function commitTab(t){
   if(tabHadFocus) navButtons.find(button=>button.dataset.view===tab)?.focus({preventScroll:true});
   saveResume();
  }
- render();
+ render(prepared);
  $("#app-scroll").scrollTop=0;
 }
 function go(t){
@@ -1104,12 +1123,6 @@ if(viewport){
   const focused=document.activeElement;
   const editing=focused?.closest?.("#sh") && focused.matches("input,textarea,select,[contenteditable]");
   const keyboard=editing && (viewport.scale??1)===1 && window.innerHeight-viewport.height>120;
-  if(!keyboard&&(viewport.scale??1)===1&&viewport.height){
-   const bottom=Math.round(viewport.offsetTop+viewport.height);
-   const root=document.documentElement.style;
-   const height=bottom+"px";
-   if(root.getPropertyValue("--app-viewport-height")!==height)root.setProperty("--app-viewport-height",height);
-  }
   if(keyboard){
    swipeSheet.style.setProperty("--sheet-viewport-height",Math.round(viewport.height)+"px");
    swipeSheet.style.setProperty("--sheet-viewport-top",Math.round(viewport.offsetTop)+"px");
@@ -1131,7 +1144,8 @@ let dragFrame;
 let swipeMotion;
 let preventSwipeClick=false;
 function cancelSwipeMotion(){
- if(swipeMotion)window.cancelAnimationFrame(swipeMotion.frame);
+ if(swipeMotion?.frame!==undefined)window.cancelAnimationFrame(swipeMotion.frame);
+ swipeMotion?.animations?.forEach(animation=>animation.cancel());
  swipeMotion=undefined;
 }
 function applyDrag(){
@@ -1155,6 +1169,25 @@ function settleSwipe(position,velocity,width,dismiss){
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
+ if(swipeSheet.animate&&sheetBackdrop?.animate){
+  const distance=Math.abs(target-position);
+  const duration=Math.min(265,140+distance/width*130);
+  const speed=Math.max(0,velocity*Math.sign(target-position));
+  const slope=Math.min(.7,Math.max(.24,speed*duration*.00018/Math.max(1,distance)));
+  const options={duration,fill:'both',easing:`cubic-bezier(.18,${slope},.32,1)`};
+  const opacity=x=>.54*Math.max(0,1-x/width);
+  state.animations=[
+   swipeSheet.animate([{transform:`translateX(${position}px)`},{transform:`translateX(${target}px)`}],options),
+   sheetBackdrop.animate([{opacity:opacity(position)},{opacity:opacity(target)}],options)
+  ];
+  Promise.all(state.animations.map(animation=>animation.finished)).then(()=>{
+   if(swipeMotion!==state)return;
+   paintDrag(target,width);
+   cancelSwipeMotion();
+   finish();
+  },()=>{});
+  return;
+ }
  // Evaluate the critically damped spring from the release position and speed.
  const omega=20;
  const offset=position-target;
@@ -1189,12 +1222,13 @@ swipeSheet.addEventListener?.("pointerdown",event=>{
  if(event.clientX<left+18 || (!interrupted && event.clientX>left+swipeSheet.clientWidth*.82)
    || event.target.closest("input,textarea,select,[contenteditable],a,[data-admin-tab],.admin,.back"))return;
  const x=event.clientX,t=event.timeStamp;
- const start=interrupted?.position??0;
+ const start=interrupted?.animations ? new DOMMatrix(getComputedStyle(swipeSheet).transform).m41 : interrupted?.position??0;
  const width=swipeSheet.clientWidth;
  swipe={id:event.pointerId,x,y:event.clientY,dx:start,start,width,active:Boolean(interrupted),
   samples:[{x,t}],interrupted};
  if(interrupted){
   cancelSwipeMotion();
+  paintDrag(start,width);
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
 });
@@ -1207,7 +1241,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
   swipe.active=true;
   if(sheetBackdrop)sheetBackdrop.style.transition="none";
   if(sheetMotion?.playState==='running'&&typeof DOMMatrix==='function'){
-   swipe.start=Math.max(0,new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx);
+   swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
   }
   sheetMotion?.cancel();
   swipeSheet.setPointerCapture?.(event.pointerId);
@@ -1215,9 +1249,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
  swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);
  swipe.samples.push({x,t});
  const distance=swipe.start+dx;
- const overshoot=distance-swipe.width;
- const resistance=overshoot>0?(overshoot*.55*swipe.width)/(swipe.width+overshoot*.55):0;
- swipe.dx=Math.max(0,overshoot>0?swipe.width+resistance:distance);
+ swipe.dx=Math.max(0,Math.min(swipe.width,distance));
  if(dragFrame===undefined){
   if(window.requestAnimationFrame)dragFrame=window.requestAnimationFrame(applyDrag);
   else applyDrag();
