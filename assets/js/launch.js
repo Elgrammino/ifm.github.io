@@ -1,10 +1,25 @@
 (() => {
   const startAngle = -2 * Math.PI / 3;
   const phase = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
-  const smooth = t => t * t * (3 - 2 * t);
   const mix = (from, to, t) => from + (to - from) * t;
-  const emergeEnd = 550, travelStart = 700, floorArrival = 1500;
-  const scanEnd = 2790, portalGone = 3220, homeArrival = 3920;
+  const easeOutCubic = t => 1 - (1 - t) ** 3;
+  const glide = t => (1 - Math.cos(Math.PI * t)) / 2;
+  // Standard cubic-bezier(.4, 0, .2, 1): a soft start and a longer finish.
+  function settleEase(t) {
+    if (t <= 0 || t >= 1) return t;
+    let low = 0, high = 1;
+    for (let i = 0; i < 13; i++) {
+      const u = (low + high) / 2;
+      const x = 1.2 * (1 - u) ** 2 * u + .6 * (1 - u) * u ** 2 + u ** 3;
+      if (x < t) low = u;
+      else high = u;
+    }
+    const u = (low + high) / 2;
+    return u * u * (3 - 2 * u);
+  }
+  const sealDuration = 230, loadingDecay = 385;
+  const emergeEnd = 520, travelStart = 620, floorArrival = 1530;
+  const scanEnd = 2700, portalGone = 3150, homeArrival = 3900;
   window.IFMLaunch = (splash, reveal) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const particles = window.IFMParticles;
@@ -25,6 +40,9 @@
     let frame = 0, mediaTimeout = 0, ending = false;
     let bounds, radius, dock, live, sealStart, sealFrom, staged = false;
     let focusSkip = false, appReady = false;
+    const anchorObserver = new ResizeObserver(() => {
+      if (live && !ending) followAnchor();
+    });
 
     function fit() {
       bounds = splash.getBoundingClientRect();
@@ -78,6 +96,7 @@
       viewport.inert = nav.inert = false;
       particles.portal(null);
       particles.launchStage(null);
+      anchorObserver.disconnect();
       window.removeEventListener('resize', resize);
       window.visualViewport?.removeEventListener('resize', resize);
       window.removeEventListener('pagehide', finish);
@@ -130,39 +149,40 @@
         staged = true;
         scene.style.visibility = 'visible';
       }
-      const settle = smooth(phase(t, portalGone, homeArrival));
+      const settle = settleEase(phase(t, portalGone, homeArrival));
       home.style.transform = 'translate3d(' + mix(distant.x, live.x, settle) + 'px,' +
         mix(distant.y, live.y, settle) + 'px,0) scale(' + mix(distant.scale, 1, settle) + ')';
       scene.style.clipPath = t < scanEnd ? 'inset(' + Math.max(0, edge) + 'px 0 0)' : 'none';
       if (t >= portalGone) {
         if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
-        background.style.opacity = 1 - settle;
-        nav.style.opacity = smooth(phase(settle, .38, 1));
-        skip.style.opacity = 1 - settle;
+        const reveal = glide(phase(t, portalGone, homeArrival));
+        background.style.opacity = 1 - reveal;
+        nav.style.opacity = glide(phase(t, portalGone + 210, homeArrival));
+        skip.style.opacity = 1 - easeOutCubic(phase(t, portalGone, portalGone + 320));
       }
     }
 
     function loadingArc(now) {
       // Loading is indeterminate; leave a visible gap until the app can be shown.
       const elapsed = Math.max(0, now - started);
-      return .94 * (1 - Math.exp(-elapsed / 385));
+      return .94 * (1 - Math.exp(-elapsed / loadingDecay));
     }
 
     function tick(now) {
-      const seal = sealStart === undefined ? 0 : phase(now, sealStart, sealStart + 180);
-      const elapsed = seal === 1 ? now - sealStart - 180 : 0;
+      const seal = sealStart === undefined ? 0 : phase(now, sealStart, sealStart + sealDuration);
+      const elapsed = seal === 1 ? now - sealStart - sealDuration : 0;
       const t = Math.min(elapsed, homeArrival);
-      if (live) followAnchor();
       const cx = bounds.width / 2;
       const cy = bounds.height / 2;
-      const depth = smooth(phase(t, 0, emergeEnd));
+      const emerge = phase(t, 0, emergeEnd);
+      const centerSize = radius * 1.72;
       // The mark leaves its original center only once, straight to the live header.
-      const travel = smooth(phase(t, travelStart, floorArrival));
-      logo.style.opacity = depth;
+      const travel = glide(phase(t, travelStart, floorArrival));
+      logo.style.opacity = Math.sin(emerge * Math.PI / 2);
       positionLogo(mix(cx, dock ? dock.x - bounds.left : cx, travel),
         mix(cy, dock ? dock.y - bounds.top : cy, travel),
-        mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, travel));
-      status.style.opacity = 1 - smooth(seal);
+        mix(mix(centerSize * .9, centerSize, easeOutCubic(emerge)), dock?.size ?? 52, travel));
+      status.style.opacity = 1 - easeOutCubic(seal);
 
       const scanRadius = Math.min(bounds.width * .38, bounds.height * .34, 214);
       const scanRim = scanRadius * .22;
@@ -176,23 +196,28 @@
       const floor = distant ? Math.max(bottom, distant.y + live.height * scale - rimEdge + 4) : bottom;
       const ceiling = distant ? Math.min(bounds.height * .18, distant.y - rimEdge - 4)
         : bounds.height * .18;
-      const tilt = smooth(phase(t, travelStart, 1100));
-      const descent = smooth(phase(t, 970, floorArrival));
-      const scan = smooth(phase(t, floorArrival, scanEnd));
+      const tilt = glide(phase(t, travelStart, 1240));
+      const descent = glide(phase(t, 820, floorArrival));
+      const scan = glide(phase(t, floorArrival, scanEnd));
       const ringY = mix(mix(cy, floor, descent), ceiling, scan);
       const rx = mix(radius, scanRadius, tilt);
       const ry = mix(radius, scanRim, tilt);
-      const opening = seal > 0 ? mix(sealFrom, 1, seal) : loadingArc(now);
-      const closing = smooth(phase(t, scanEnd, portalGone));
+      // Match the loading arc's speed at the seam, then bring it to rest at closure.
+      const sealVelocity = (.94 - sealFrom) * sealDuration / loadingDecay;
+      const opening = seal > 0
+        ? mix(sealFrom, 1, seal * seal * (3 - 2 * seal)) + sealVelocity * seal * (1 - seal) ** 2
+        : loadingArc(now);
+      const closing = glide(phase(t, scanEnd, portalGone));
       const progress = opening * (1 - closing);
-      const small = smooth(phase(t, portalGone, homeArrival));
+      const fade = 1 - glide(phase(t, scanEnd + 90, portalGone));
+      const small = glide(phase(t, portalGone, homeArrival));
 
       if (distant && t >= floorArrival) revealHome(t, ringY + rimEdge, distant);
       if (ending) return;
       if (small > 0) particles.launchDock(logo, small);
       particles.portal(progress > 0 ? {
         cx, cy:ringY, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
-        opacity:Math.min(1, progress * 5), density:.68
+        opacity:Math.min(1, opening * 5) * fade, density:.68
       } : null, now);
       if (elapsed >= homeArrival) { finish(); return; }
       frame = requestAnimationFrame(tick);
@@ -212,6 +237,8 @@
       clearTimeout(mediaTimeout);
       if (ending) return;
       if (document.hidden || reduce.matches || !measureLive()) { finish(); return; }
+      anchorObserver.observe(scroller);
+      anchorObserver.observe(document.getElementById('program-status'));
       sealStart = Math.max(started + 650, performance.now());
       sealFrom = loadingArc(sealStart);
       skip.hidden = false;
