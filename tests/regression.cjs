@@ -54,7 +54,7 @@ test('home announcement follows live schedule, cancellation and favourites',asyn
 test('empty program, missing speaker fields and long content stay usable',async()=>{
  const empty=app({ok:true,json:async()=>({events:[],speakers:[],links:[],dealers:[]})});await flush();
  assert.match(empty.elements['#v'].innerHTML,/Программа скоро появится/);
- vm.runInContext("go('prog')",empty.ctx);assert.match(empty.elements['#v'].innerHTML,/Программа пока не опубликована/);
+ vm.runInContext("go('prog')",empty.ctx);assert.match(empty.elements['#v'].innerHTML,/Расписание пока не опубликовано/);
  vm.runInContext("go('sp')",empty.ctx);assert.match(empty.elements['#v'].innerHTML,/Информация о спикерах скоро появится/);
  const worst={events:[{...data.events[0],title:'Демонстрация невероятных иллюзий с очень длинным названием и дополнительными пояснениями для посетителей форума'}],speakers:[{id:'long',name:'👩🏽‍💻 Александра Вишневская-Ковальчук',photo:'missing.jpg',products:[{n:'Набор реквизита'}]},{id:'blank'}],links:[],dealers:[]};
  const a=app({ok:true,json:async()=>worst});await flush();
@@ -96,8 +96,8 @@ test('short tabs keep navigation outside scroll area; sheet restores its scroll 
 test('program, speaker, saved note and favourite render',async()=>{
  const {ctx,elements}=app({ok:true,json:async()=>data},{'ifm2027:/ifm.github.io/:notes':'{"a3":"Сохранено"}'});await flush();
  assert.match(elements['#v'].innerHTML,/Международный форум/);vm.runInContext("go('prog');star('a3');openEv('a3')",ctx);
- assert.match(elements['#v'].innerHTML,/<button class="event-open"/);
- assert.match(elements['#v'].innerHTML,/<\/button><button class="st /);
+ assert.match(elements['#v'].innerHTML,/<button type="button" class="schedule-event"/);
+ assert.match(elements['#v'].innerHTML,/<\/button><button type="button" class="st /);
  assert.match(elements['#v'].innerHTML,/aria-pressed="true"/);
  assert.match(elements['#sh'].innerHTML,/Сохранено/);assert.match(elements['#sh'].innerHTML,/В расписании/);
  vm.runInContext("openSp('umid')",ctx);assert.match(elements['#sh'].innerHTML,/Умид Миргасанов/);
@@ -262,15 +262,27 @@ test('home shows reminder for saved lecture and offers to resume after a fresh l
  const a=await live({});
  vm.runInContext(at('2027-01-19T10:50:00')+";star('a3');go('home')",a.ctx);
  assert.match(a.elements['#v'].innerHTML,/Скоро в вашем расписании[\s\S]*Через 10 мин/);
- vm.runInContext("resumeOffer={tab:'prog',day:1,topic:'',ev:'',at:Date.now()};go('home');resumeOffer={tab:'prog',day:1,topic:'',ev:'',at:Date.now()};render()",a.ctx);
- assert.match(a.elements['#v'].innerHTML,/Вернуться, где остановился[\s\S]*Программа · 20 января/);
+ vm.runInContext("resumeOffer={tab:'prog',day:1,topic:'Карты',ev:'',at:Date.now()};go('home');resumeOffer={tab:'prog',day:1,topic:'Карты',ev:'',at:Date.now()};render()",a.ctx);
+ assert.match(a.elements['#v'].innerHTML,/Вернуться, где остановился[\s\S]*Расписание · 20 января/);
  vm.runInContext('resumeGo()',a.ctx);
- assert.match(a.elements['#v'].innerHTML,/Программа/);assert.equal(vm.runInContext('day',a.ctx),1);
+ const schedule=a.elements['#v'].innerHTML;
+ assert.match(schedule,/Расписание/);assert.equal(vm.runInContext('day',a.ctx),1);
+ assert.deepEqual([...schedule.matchAll(/data-open-event="([^"]+)"/g)].map(m=>m[1]),data.events.filter(e=>e.day===1).map(e=>e.id));
+ assert.doesNotMatch(schedule,/Все темы|data-filter-key="topic-/);
 });
 test('organizer panel renders live controls and prop form',async()=>{
  const a=await live({});
  const html=vm.runInContext('admLive()+admProd()',a.ctx);
  assert.match(html,/Ход программы/);assert.match(html,/Задерживается/);assert.match(html,/Ссылка на реквизит/);
+});
+test('open schedule advances the live event without changing the selected day',async()=>{
+ const a=await live({});
+ vm.runInContext(at('2027-01-19T10:50:00')+";document.body.classList.remove('install-view');go('prog');tick()",a.ctx);
+ assert.doesNotMatch(a.elements['#v'].innerHTML,/Идёт сейчас/);
+ vm.runInContext(at('2027-01-19T11:10:00')+";tick()",a.ctx);
+ const found=[...a.elements['#v'].innerHTML.matchAll(/aria-current="true">\s*<button[^>]+data-open-event="([^"]+)"/g)];
+ assert.deepEqual(found.map(m=>m[1]),['a3']);
+ assert.equal(vm.runInContext('day',a.ctx),0);
 });
 
 test('closing a card keeps the final rendered frame until the sheet is hidden',async()=>{

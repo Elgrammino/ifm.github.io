@@ -119,12 +119,12 @@
 
   /* ── 9. Сдвиг расписания и новые новости: меняется — подсвечиваем ───── */
   let timeSnap = {}, newsFirst = '', timeContext;
-  const currentContext = () => navIndex() + '|' + Array.from(view.querySelectorAll('.chip[aria-pressed="true"]'), el => el.dataset.filterKey).join(',');
+  const currentContext = () => navIndex() + '|' + Array.from(view.querySelectorAll('[data-filter-key][aria-pressed="true"]'), el => el.dataset.filterKey).join(',');
   const timeKey = (el, i) => {
     const ev = el.closest('[data-open-event]') || el.querySelector && el.querySelector('[data-open-event]');
     return ev ? 'e' + ev.getAttribute('data-open-event') : el.className + i;
   };
-  const timeNodes = () => Array.from(view.querySelectorAll('.tm, .event-cue time, .next-event time'));
+  const timeNodes = () => Array.from(view.querySelectorAll('.schedule-time, .tm, .event-cue time, .next-event time'));
   function snapTimes() {
     timeContext = currentContext();
     timeSnap = {};
@@ -137,6 +137,10 @@
     timeNodes().forEach((el, i) => {
       const k = timeKey(el, i), was = timeSnap[k];
       if (was === undefined || was === el.textContent.trim()) return;
+      if (el.classList.contains('schedule-time')) {
+        el.animate([{ opacity: .48 }, { opacity: 1 }], { duration: 200, easing: EASE });
+        return;
+      }
       el.animate([{ transform: 'translateY(70%)', opacity: 0, color: '#f7dcb1' }, { transform: 'none', opacity: 1 }], { duration: 620, easing: EASE });
       const card = el.closest('.cd, .event-ticket');
       if (card) card.animate([{ boxShadow: '0 0 0 0 rgb(247 220 177 / .55)' }, { boxShadow: '0 0 0 6px rgb(247 220 177 / 0)' }], { duration: 900, easing: 'ease-out' });
