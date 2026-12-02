@@ -214,7 +214,8 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 .sheet-open .sheet-backdrop{opacity:.54}
 .sheet-open.sheet-leaving .sheet-backdrop{opacity:0}
 @media(prefers-reduced-motion:reduce){.sheet-backdrop{transition-duration:110ms}}
-#sh{position:fixed;inset:0;height:100dvh;z-index:9;background:var(--bg);background:color-mix(in srgb,var(--bg) 76%,transparent);overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 12px) 0 calc(24px + env(safe-area-inset-bottom));display:none}
+:is(#sh,.sheet-mist-source){position:fixed;inset:0;height:100dvh;background:var(--bg);background:color-mix(in srgb,var(--bg) 76%,transparent);overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 12px) 0 calc(24px + env(safe-area-inset-bottom));display:none}
+#sh{z-index:9}
 #sh:has(.admin){background:var(--bg)}
 .sheet-open .install-welcome{display:none}
 .back{margin:0 calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
@@ -232,7 +233,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 @media(min-width:700px){body{max-width:560px;margin:0 auto}}
 .note-preview,button.cd{width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));text-align:left}
 .note-preview span{display:block;margin-top:var(--space-2);white-space:pre-wrap}
-#sh{max-width:560px;margin-inline:auto}
+:is(#sh,.sheet-mist-source){max-width:560px;margin-inline:auto}
 .demo-notice{background:var(--surface);color:var(--m)}
 @media(max-width:350px){nav button{font-size:var(--size-nav-compact);padding-inline:0;line-height:1.12}.ev,.event-open{gap:var(--space-2)}}
 .app-update {
@@ -259,7 +260,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 body{--nav-bottom:max(4px,var(--nav-safe-bottom));--nav-clearance:calc(var(--nav-height,calc(52px + var(--nav-bottom))) + 27px + var(--space-2))}
 /* The installed shell already reserves space around the iOS Home indicator. */
 body.installed{--nav-bottom:clamp(4px,calc(var(--nav-safe-bottom) - 20px),14px)}
-#sh{top:var(--sheet-viewport-top,0px);height:var(--sheet-viewport-height,100dvh)}
+:is(#sh,.sheet-mist-source){top:var(--sheet-viewport-top,0px);height:var(--sheet-viewport-height,100dvh)}
 html{overscroll-behavior:none}
 .next-event time,.tm,.event-cue time,.program-status{font-variant-numeric:tabular-nums}
 .event-note textarea,.event-note small,#sh .pad>p,.cd>p{max-inline-size:65ch}
@@ -316,7 +317,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .speaker-stage{margin-bottom:24px}
 .speaker-stage h1{font-size:var(--size-title)}
 .speaker-stage p{margin:6px 0 0}
-#sh > .back{min-height:44px;background:none;border:0;color:var(--gold);padding-inline:0}
+:is(#sh,.sheet-mist-source) > .back{min-height:44px;background:none;border:0;color:var(--gold);padding-inline:0}
 .next-section h2{font-size:1.4375rem;margin-top:17px;margin-bottom:8px}
 .next-event{gap:14px}
 .next-event time,.next-event strong{font-size:1.0625rem}
@@ -438,7 +439,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v67</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v68</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -637,7 +638,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v67 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v68 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1012,16 +1013,31 @@ function sheetVeilOrigin(){
   y:rect?.height ? rect.top+rect.height/2 : (visible?.offsetTop||0)+(visible?.height||window.innerHeight)/2
  };
 }
-function sheetVeil(phase,point=sheetVeilOrigin()){
- if(reduceMotion())return;
- window.IFMParticles?.veil?.({...point,phase,duration:phase==='in'?630:480});
+function sheetMist(phase,point=sheetVeilOrigin(),outgoing){
+ return !reduceMotion() && window.IFMMist?.startTransition({...point,phase,outgoing});
+}
+function snapshotSheet(sheet){
+ const snapshot=sheet.cloneNode(true), scroll=sheet.scrollTop;
+ snapshot.removeAttribute('id');
+ snapshot.removeAttribute('role');
+ snapshot.removeAttribute('aria-modal');
+ snapshot.setAttribute('aria-hidden','true');
+ snapshot.setAttribute('inert','');
+ snapshot.classList.add('sheet-mist-source');
+ for(const child of snapshot.querySelectorAll('[id]'))child.removeAttribute('id');
+ document.body.append(snapshot);
+ snapshot.scrollTop=scroll;
+ return snapshot;
 }
 function sh(h,instant=false,detail){
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
- const veilOrigin=first && !instant && !triggerFromKeyboard && !reduceMotion() ? sheetVeilOrigin() : undefined;
- if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  const nested=!first&&detail!==undefined&&detailRoute&&sheetTrigger?.closest('#sh');
+ const useMist=(first||nested)&&!instant&&sheet.animate&&!triggerFromKeyboard&&!reduceMotion()&&window.IFMMist;
+ const mistOrigin=useMist?sheetVeilOrigin():undefined;
+ const outgoing=useMist&&nested?snapshotSheet(sheet):undefined;
+ if(instant)window.IFMMist?.stopTransition();
+ if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  if(nested)detailTrail.push({nodes:[...sheet.childNodes],scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
  detailRoute=detail!==undefined;
  if(detailRoute){openEventId=detail;saveResume()}
@@ -1039,23 +1055,10 @@ function sh(h,instant=false,detail){
  sheet.style.display='block';
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
- if(first && !instant && sheet.animate){
-  if(reduceMotion() || triggerFromKeyboard){
-   animateSheet(sheet,[{opacity:0},{opacity:1}],110);
-  }else{
-   sheetVeil('in',veilOrigin);
-   animateSheet(sheet,[
-    {opacity:0,filter:'blur(6px)',transform:'scale(.985)'},
-    {opacity:1,filter:'blur(0px)',transform:'scale(1)'}
-   ],300,undefined,{delay:90});
-  }
- }else if(nested && !instant && !triggerFromKeyboard){
-  const frames=reduceMotion()? [{opacity:0},{opacity:1}] : [
-   {opacity:0,transform:'translateX(30px)'},
-   {opacity:1,transform:'translateX(10px)',offset:.46},
-   {opacity:1,transform:'none'}
-  ];
-  animateSheet(sheet,frames,reduceMotion()?110:235);
+ if((first||nested) && !instant && sheet.animate){
+  const mist=useMist&&sheetMist('in',mistOrigin,outgoing);
+  animateSheet(sheet,[{opacity:0},{opacity:1}],mist?680:110,undefined,
+   mist?{delay:550,easing:'cubic-bezier(.22,.62,.35,1)'}:undefined);
  }
  if(location.hash!=='#detail'||nested)history.pushState({sheet:true,detailDepth:detailTrail.length+1},'','#detail');
 }
@@ -1129,14 +1132,9 @@ function closeSh(animate=true,updateHistory=true){
  sheet.toggleAttribute('inert',true);
  if(reduceMotion() || triggerFromKeyboard){
   animateSheet(sheet,[from,{opacity:0}],110,finish);
- }else if(nested){
-  animateSheet(sheet,[{...from,transform:current.transform},{opacity:0,transform:'translateX(min(72px,16vw))'}],195,finish);
  }else{
-  sheetVeil('out');
-  animateSheet(sheet,[
-   {...from,filter:current.filter||'blur(0px)',transform:current.transform},
-   {opacity:0,filter:'blur(6px)',transform:'scale(.985)'}
-  ],220,finish,{easing:'cubic-bezier(.45,0,.8,.55)'});
+  const mist=sheetMist('out');
+  animateSheet(sheet,[from,{opacity:0}],mist?370:195,finish,mist?{delay:170}:undefined);
  }
 }
 window.addEventListener('popstate',event=>{
@@ -1197,7 +1195,7 @@ function settleSwipe(position,velocity,width,dismiss,veilPoint){
   resetBackdrop();
  };
  if(!window.requestAnimationFrame || reduceMotion()){finish();return}
- if(dismiss && !detailTrail.length && veilPoint)sheetVeil('out',veilPoint);
+ if(dismiss && veilPoint)sheetMist('out',veilPoint);
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
@@ -1259,7 +1257,7 @@ swipeSheet.addEventListener?.("pointerdown",event=>{
  swipe={id:event.pointerId,x,y:event.clientY,dx:start,start,width,active:Boolean(interrupted),
   samples:[{x,t}],interrupted};
  if(interrupted){
-  window.IFMParticles?.veil?.();
+  window.IFMMist?.stopTransition();
   cancelSwipeMotion();
   paintDrag(start,width);
   swipeSheet.setPointerCapture?.(event.pointerId);
@@ -1277,7 +1275,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
    swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
   }
   sheetMotion?.cancel();
-  window.IFMParticles?.veil?.();
+  window.IFMMist?.stopTransition();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
  swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);

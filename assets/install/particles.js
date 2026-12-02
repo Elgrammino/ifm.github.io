@@ -57,7 +57,7 @@
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let portal, guide, veilSource, bursts = [];
+  let portal, guide, bursts = [];
   let dockMark, dockLayer, dockVisible = false, dockActive = false;
   let launchLayer, launchProgress = 0;
   let foregroundDirty = true;
@@ -267,37 +267,6 @@
     }
   }
 
-  function clearVeil() {
-    veilSource = undefined;
-    canvas.classList.remove('sheet-veil');
-  }
-
-  function drawVeil(source, now) {
-    const elapsed = Math.max(0, now - source.started);
-    const spread = 1 - (1 - Math.min(1, elapsed / 220)) ** 3;
-    const fade = Math.max(0, (elapsed - source.duration + 240) / 240);
-    const opacity = Math.min(1, elapsed / 88) * (1 - fade * fade * (3 - 2 * fade));
-    const { x, y } = source;
-    const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
-    const radius = Math.max(1, reach * (.07 + spread * 1.53));
-    function cloud(cx, cy, size, color) {
-      const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, size);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(.56, color);
-      gradient.addColorStop(1, 'transparent');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(cx - size, cy - size, size * 2, size * 2);
-    }
-    ctx.globalAlpha = opacity;
-    cloud(x, y, radius, 'rgba(17,11,25,.89)');
-    const direction = source.phase === 'out' ? -1 : 1;
-    ctx.globalAlpha = opacity * .72;
-    cloud(x + radius * .26, y - radius * (.15 + spread * .08), radius * .63, 'rgba(92,70,111,.55)');
-    cloud(x - radius * .26, y + radius * .23 * direction, radius * .52, 'rgba(62,71,58,.38)');
-    cloud(x + radius * .18 * direction, y + radius * (.18 - spread * .08), radius * .47, 'rgba(53,38,72,.72)');
-    ctx.globalAlpha = 1;
-  }
-
   function wake() {
     if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
   }
@@ -350,8 +319,7 @@
     if (!synchronous && lastDraw && now - lastDraw < 30) { wake(); return; }
     lastDraw = now;
     const time = now / 1000;
-    if (veilSource && now - veilSource.started >= veilSource.duration) clearVeil();
-    const effects = portal || guide || veilSource || bursts.length;
+    const effects = portal || guide || bursts.length;
     if (foregroundDirty || effects) {
       ctx.clearRect(0, 0, width, height);
       ctx.save();
@@ -365,7 +333,6 @@
       bursts = bursts.filter(source => now - source.started < 730);
       for (const source of bursts) drawBurst(source, now);
       flushSparks();
-      if (veilSource) drawVeil(veilSource, now);
       ctx.restore();
       foregroundDirty = Boolean(effects);
     }
@@ -387,7 +354,6 @@
     frame = lastDraw = 0;
     guide = null;
     bursts = [];
-    clearVeil();
     ctx.clearRect(0, 0, width, height);
   }
 
@@ -430,20 +396,6 @@
     },
     guide(path, duration) {
       guide = path && { path, duration, started: performance.now() };
-      wake();
-    },
-    veil(point) {
-      if (!point) {
-        if (veilSource) {
-          foreground.clearRect(0, 0, width, height);
-          clearVeil();
-          wake();
-        }
-        return;
-      }
-      if (reduced.matches || document.hidden) return;
-      veilSource = { ...point, started:performance.now() };
-      canvas.classList.add('sheet-veil');
       wake();
     },
     burst(x, y) {
