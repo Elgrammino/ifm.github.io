@@ -3,12 +3,13 @@
   const phase = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
   const smooth = t => t * t * (3 - 2 * t);
   const mix = (from, to, t) => from + (to - from) * t;
+  // Rear faces are painted first. The front and the two side faces cover their lower edges.
   const arrangement = [
-    { view:'notes', turn:-144 },
-    { view:'prog', turn:144 },
-    { view:'news', turn:-72 },
-    { view:'sp', turn:72 },
-    { view:'home', turn:0 }
+    { view:'notes', from:-178, to:-106, back:true, exit:-1 },
+    { view:'prog', from:106, to:178, back:true, exit:1 },
+    { view:'news', from:-90, to:-37, exit:-1 },
+    { view:'sp', from:37, to:90, exit:1 },
+    { view:'home', from:-34, to:34, exit:0 }
   ];
 
   window.IFMLaunch = (splash, reveal, preview, fitNames) => {
@@ -118,10 +119,11 @@
       scene.style.setProperty('--launch-view-width', live.width + 'px');
       const mark = current.querySelector('.hero .ifm-mark')?.getBoundingClientRect();
       const content = current.getBoundingClientRect();
-      if (mark?.width && content.width) {
-        const scale = content.width / live.width;
-        dock.dx = (mark.left + mark.width / 2 - content.left) / scale;
-        dock.dy = (mark.top + mark.height / 2 - content.top) / scale;
+      if (mark?.width && content.width && content.height) {
+        const scaleX = content.width / live.width;
+        const scaleY = content.height / current.offsetHeight;
+        dock.dx = (mark.left + mark.width / 2 - content.left) / scaleX;
+        dock.dy = (mark.top + mark.height / 2 - content.top) / scaleY;
       }
       followAnchor();
     }
@@ -135,18 +137,36 @@
         (y - bounds.top - 26) + 'px,0) scale(' + size / 52 + ')';
     }
 
-    // The rising scan reveals the fixed faces in its wake, below the ellipse.
-    function cutAtPortal(x, y, rx, ry) {
-      const edge = [];
-      for (let i = 0; i <= 12; i++) {
-        const dx = i / 6 - 1;
-        edge.push((x + dx * rx) + 'px ' + (y + ry * Math.sqrt(1 - dx * dx)) + 'px');
-      }
-      scene.style.clipPath = 'polygon(0 ' + y + 'px,' + edge.join(',') + ',100% ' +
-        y + 'px,100% 100%,0 100%)';
+    // Every card edge is sampled from the same two projected cylinder rims.
+    function projectFace(face, axis, floor) {
+      const points = Array.from({ length:25 }, (_, index) => {
+        const theta = mix(face.from, face.to, index / 24) * Math.PI / 180;
+        const depth = Math.cos(theta);
+        return { x:axis.x + axis.radius * Math.sin(theta), top:axis.top + axis.rim * depth,
+          cut:floor + axis.scanRim * depth };
+      }).sort((a, b) => a.x - b.x);
+      const left = points[0].x;
+      const width = points.at(-1).x - left;
+      const top = Math.min(...points.map(point => point.top));
+      const height = Math.max(...points.map(point => point.top)) - top + axis.wall;
+      return { points, left, width, top, height };
     }
 
-    function stageCards(t, centerX, y, rx, ry) {
+    function clipFace(card, face, wall, flatten, scanning) {
+      const topEdge = [], bottomEdge = [];
+      for (const point of face.points) {
+        const x = (point.x - face.left) / face.width;
+        const upper = (point.top - face.top) / face.height;
+        const lower = (point.top - face.top + wall) / face.height;
+        const seam = (point.cut - face.top) / face.height;
+        const shown = scanning ? Math.min(lower, Math.max(upper, seam)) : mix(upper, 0, flatten);
+        topEdge.push((x * 100).toFixed(2) + '% ' + (shown * 100).toFixed(2) + '%');
+        bottomEdge.unshift((x * 100).toFixed(2) + '% ' + (mix(lower, 1, flatten) * 100).toFixed(2) + '%');
+      }
+      card.style.clipPath = 'polygon(' + topEdge.concat(bottomEdge).join(',') + ')';
+    }
+
+    function stageCards(t, axis, y) {
       if (!staged) {
         if (!measureLive()) { finish(); return; }
         home.append(current);
@@ -154,25 +174,22 @@
         scene.style.visibility = 'visible';
       }
       const exit = smooth(phase(t, 3650, sequence));
-      for (const { view, turn, card } of cards) {
-        const theta = turn * Math.PI / 180;
-        const side = Math.sin(theta);
-        const depth = Math.cos(theta);
-        const scale = .364 + depth * .085;
-        const left = centerX + side * bounds.width * .332 - live.width * scale / 2;
-        const initialTop = bounds.height * (.475 + depth * .112) - live.height * scale / 2;
-        const homeFace = view === 'home';
-        const toX = homeFace ? live.x : left + side * bounds.width * .55;
-        const toY = homeFace ? live.y : initialTop - bounds.height * .10;
-        const angle = -Math.asin(side) * 180 / Math.PI * .53;
-        const transform = 'translate3d(' + mix(left, toX, exit) + 'px,' +
-          mix(initialTop, toY, exit) + 'px,0) rotateY(' + angle * (1 - exit) + 'deg) scale(' +
-          mix(scale, homeFace ? 1 : scale * .86, exit) + ')';
-        card.style.transform = transform;
-        if (!homeFace) card.style.opacity = 1 - smooth(phase(exit, .20, .92));
+      const scanning = t < 3330;
+      for (const face of cards) {
+        const projected = projectFace(face, axis, y);
+        const { left, top, width, height } = projected;
+        const isHome = face.view === 'home';
+        const toX = isHome ? live.x : left + face.exit * bounds.width * .45;
+        const toY = isHome ? live.y : top - bounds.height * .06;
+        const sx = width / live.width;
+        const sy = height / live.height;
+        face.card.style.transform = 'translate3d(' + mix(left, toX, exit) + 'px,' +
+          mix(top, toY, exit) + 'px,0) scale(' + mix(sx, isHome ? 1 : sx, exit) + ',' +
+          mix(sy, isHome ? 1 : sy, exit) + ')';
+        clipFace(face.card, projected, axis.wall, isHome ? exit : 0, scanning);
+        if (!isHome) face.card.style.opacity = (face.back ? .83 : 1) * (1 - smooth(phase(exit, .12, .9)));
       }
-      if (t < 3430) cutAtPortal(centerX, y, rx, ry);
-      else scene.style.clipPath = 'none';
+      if (!scanning) scene.style.clipPath = 'none';
       if (t >= 3650) {
         if (!scene.classList.contains('launch-landing')) {
           scene.classList.add('launch-landing');
@@ -190,12 +207,17 @@
       if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
-      const floor = bounds.height * .845;
+      const cylinderRadius = Math.min(bounds.width * .394, bounds.height * .26, 198);
+      const scanRadius = cylinderRadius * 1.08;
+      const scanRim = scanRadius * .25;
+      const axis = { x:bounds.width / 2, top:bounds.height * .285, radius:cylinderRadius,
+        wall:Math.min(bounds.height * .47, cylinderRadius * 2.5), rim:scanRim / 1.08, scanRim };
+      const floor = axis.top + axis.wall + axis.rim + 18;
       const drop = smooth(phase(t, 820, 1550));
-      const rise = smooth(phase(t, 1560, 3330));
-      const y = mix(mix(bounds.height / 2, floor, drop), bounds.height * .16, rise);
-      const rx = mix(radius, Math.min(bounds.width * .47, radius * 1.32), drop);
-      const ry = mix(radius, Math.min(bounds.height * .061, rx * .28), drop);
+      const rise = phase(t, 1550, 3330);
+      const y = mix(mix(bounds.height / 2, floor, drop), axis.top - axis.rim - scanRim - 16, rise);
+      const rx = mix(radius, scanRadius, drop);
+      const ry = mix(radius, scanRim, drop);
       const progress = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
       const opacity = Math.min(1, progress * 5) * (1 - smooth(phase(t, 3260, 3590)));
       const depth = smooth(phase(t, 127, 680));
@@ -207,13 +229,13 @@
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1550) stageCards(t, bounds.width / 2, y, rx, ry);
+      if (t >= 1550) stageCards(t, axis, y);
       if (ending) return;
       if (corner > 0) particles.launchDock(logo, corner);
       particles.portal(opacity > 0 ? {
         cx, cy:bounds.top + y, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
         opacity, split:staged
-      } : null);
+      } : null, now);
       frame = requestAnimationFrame(tick);
     }
 

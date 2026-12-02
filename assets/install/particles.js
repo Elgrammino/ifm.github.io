@@ -55,7 +55,7 @@
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let portal, cornerPortal, backdrop, guide, bursts = [];
+  let portal, backdrop, guide, bursts = [];
   let dockMark, dockLayer, dockVisible = false, dockActive = false;
   let launchLayer, launchProgress = 0;
   let foregroundDirty = true;
@@ -259,21 +259,6 @@
   function wake() {
     if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
   }
-  function paintHalo(geometry, count, time, half) {
-    if (!half) { drawHalo(geometry, portalSeeds, count, time); return; }
-    ctx.save();
-    ctx.beginPath();
-    const top = half === 'back' ? -height : geometry.cy;
-    const bottom = half === 'back' ? geometry.cy : height * 2;
-    ctx.rect(-width, top, width * 3, bottom - top);
-    ctx.clip();
-    batches = Array(batchCount);
-    drawHalo(geometry, portalSeeds, count, time);
-    flushSparks();
-    ctx.restore();
-    batches = Array(batchCount);
-  }
-
   function drawBack(time) {
     if (!backdrop) return;
     const { context, rect } = backdrop;
@@ -282,10 +267,22 @@
     if (portal?.split) {
       ctx.save();
       ctx.translate(-rect.left, -rect.top);
-      paintHalo(portal, portalSeeds.length, time, 'back');
+      batches = Array(batchCount);
+      drawHalo(portal, portalSeeds, portalSeeds.length, time);
+      flushSparks();
       ctx.restore();
     }
     ctx = foreground;
+  }
+
+  function overlayNearHalf() {
+    const { context, rect, scale } = backdrop;
+    const source = context.canvas;
+    // Both layers use the same rendered pixels. Overlap where the ellipse meets at its sides.
+    const start = Math.max(0, Math.round((portal.cy - rect.top - 5) * scale));
+    const rows = source.height - start;
+    if (rows > 0) ctx.drawImage(source, 0, start, source.width, rows,
+      rect.left, rect.top + start / scale, source.width / scale, rows / scale);
   }
 
   function activeDock() {
@@ -331,22 +328,22 @@
     ctx = foreground;
   }
 
-  function draw(now) {
+  function draw(now, synchronous = false) {
     frame = 0;
     if (document.hidden || reduced.matches) return;
-    if (lastDraw && now - lastDraw < 30) { wake(); return; }
+    if (!synchronous && lastDraw && now - lastDraw < 30) { wake(); return; }
     lastDraw = now;
     const time = now / 1000;
     drawBack(time);
-    const effects = portal || cornerPortal || guide || bursts.length;
+    const effects = portal || guide || bursts.length;
     if (foregroundDirty || effects) {
       ctx.clearRect(0, 0, width, height);
       const rect = canvas.getBoundingClientRect();
       ctx.save();
       ctx.translate(-rect.left, -rect.top);
       batches = Array(batchCount);
-      if (portal) paintHalo(portal, portalSeeds.length, time, portal.split ? 'front' : null);
-      if (cornerPortal) drawHalo(cornerPortal, portalSeeds, 180, time);
+      if (portal?.split && backdrop) overlayNearHalf();
+      else if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
       if (guide) drawGuide(now);
       bursts = bursts.filter(source => now - source.started < 730);
       for (const source of bursts) drawBurst(source, now);
@@ -355,8 +352,8 @@
       foregroundDirty = Boolean(effects);
     }
     drawDock(launchLayer, launchProgress, time);
-    if (dockActive && !cornerPortal) drawDock(dockLayer, 1, time);
-    if (foregroundDirty || dockActive || launchLayer) wake();
+    if (dockActive) drawDock(dockLayer, 1, time);
+    if (!synchronous && (foregroundDirty || dockActive || launchLayer)) wake();
   }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
@@ -376,7 +373,12 @@
   }
 
   window.IFMParticles = {
-    portal(geometry, corner = null) { portal = geometry; cornerPortal = corner; wake(); },
+    portal(geometry, now) {
+      portal = geometry;
+      if (typeof now !== 'number') { wake(); return; }
+      cancelAnimationFrame(frame);
+      draw(now, true);
+    },
     backdrop(layer) {
       backdrop = null;
       const context = layer?.getContext('2d');
@@ -386,7 +388,7 @@
       layer.width = Math.max(1, Math.round(rect.width * scale));
       layer.height = Math.max(1, Math.round(rect.height * scale));
       context.setTransform(scale, 0, 0, scale, 0, 0);
-      backdrop = { context, rect };
+      backdrop = { context, rect, scale };
     },
     launchDock(element, progress = 0) {
       if (element && !launchLayer) launchLayer = makeDockLayer(element);
