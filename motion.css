@@ -33,13 +33,11 @@
 .launch-card {
   position:absolute; top:0; left:0; width:var(--launch-view-width); height:var(--launch-view-height);
   overflow:hidden; overflow:clip; transform-origin:top left; display:flow-root;
-  color:var(--color-text); background:var(--bg);
-  outline:2px solid rgb(190 157 222 / calc(.54 * var(--launch-edge,1))); outline-offset:-2px;
+  color:var(--color-text);
 }
 .launch-card .portrait-shine::before { animation-play-state:paused; }
 .launch-card #v { opacity:1; transition:none; }
 .launch-card .hero .ifm-mark { visibility:hidden; }
-.launch-reveal .launch-card { background:color-mix(in srgb,var(--bg) calc(var(--launch-edge,1) * 100%),transparent); }
 .launch-reveal #nv { opacity:1; transition:none; }
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }

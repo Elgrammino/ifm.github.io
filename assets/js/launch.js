@@ -19,7 +19,7 @@
     const origin = current.parentElement;
     const started = performance.now();
     const minimum = 840;
-    const sequence = 4080;
+    const sequence = 4520;
     const home = scene.querySelector('.launch-card');
 
     let frame = 0, mediaTimeout = 0, ending = false;
@@ -118,30 +118,21 @@
         (y - bounds.top - 26) + 'px,0) scale(' + size / 52 + ')';
     }
 
-    function showHome(t, floor, openingY) {
+    function revealHome(t, edge) {
       if (!staged) {
         if (!measureLive()) { finish(); return; }
         home.append(current);
         staged = true;
         scene.style.visibility = 'visible';
       }
-      const scale = Math.min(.58, (openingY - bounds.height * .18) / live.height);
-      const width = live.width * scale;
-      const height = live.height * scale;
-      const rise = smooth(phase(t, 1510, 2570));
-      const land = smooth(phase(t, 2510, 3930));
-      const centered = (bounds.width - width) / 2;
-      const raised = Math.min(bounds.height * .235, floor - height - 24);
-      const top = mix(openingY + 14, raised, rise);
-      home.style.transform = 'translate3d(' + mix(centered, live.x, land) + 'px,' +
-        mix(top, live.y, land) + 'px,0) scale(' + mix(scale, 1, land) + ')';
-      scene.style.clipPath = t < 2500 ? 'inset(0 0 ' + Math.max(0, bounds.height - openingY) + 'px 0)' : 'none';
-      home.style.setProperty('--launch-edge', 1 - land);
-      if (t >= 2520) {
+      home.style.transform = 'translate3d(' + live.x + 'px,' + live.y + 'px,0)';
+      scene.style.clipPath = t < 3060 ? 'inset(' + Math.max(0, edge) + 'px 0 0)' : 'none';
+      if (t >= 3060) {
         if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
-        background.style.opacity = 1 - land;
-        nav.style.opacity = smooth(phase(land, .38, 1));
-        skip.style.opacity = 1 - land;
+        const settle = smooth(phase(t, 3060, 4480));
+        background.style.opacity = 1 - settle;
+        nav.style.opacity = smooth(phase(settle, .38, 1));
+        skip.style.opacity = 1 - settle;
       }
     }
 
@@ -151,32 +142,33 @@
       if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
-      const floor = bounds.height * .76;
-      const openingRadius = Math.min(bounds.width * .36, bounds.height * .30, 198);
-      const openingRim = openingRadius * .23;
-      const drop = smooth(phase(t, 805, 1500));
-      const travel = smooth(phase(t, 2570, 3900));
-      const ringX = mix(cx, dock?.x ?? cx, travel);
-      const ringY = mix(mix(cy, bounds.top + floor, drop), dock?.y ?? cy, travel);
-      const dockRadius = (dock?.size || 52) * .41;
-      const rx = mix(mix(radius, openingRadius, drop), dockRadius, travel);
-      const ry = mix(mix(radius, openingRim, drop), dockRadius, travel);
-      const progress = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
+      const scanRadius = Math.min(bounds.width * .44, bounds.height * .34, 224);
+      const scanRim = scanRadius * .22;
+      const floor = live ? live.bottom - bounds.top + scanRim + 2 : bounds.height * .9;
+      const ceiling = Math.max(scanRim + 10, (live?.y ?? 0) - scanRim - 12);
+      const drop = smooth(phase(t, 805, 1510));
+      const scan = phase(t, 1510, 3060);
+      const ringY = mix(mix(bounds.height / 2, floor, drop), ceiling, scan);
+      const rx = mix(radius, scanRadius, drop);
+      const ry = mix(radius, scanRim, drop);
+      const opening = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
+      const closing = smooth(phase(t, 3110, 3650));
+      const progress = opening * (1 - closing);
       const depth = smooth(phase(t, 127, 680));
-      const move = smooth(phase(t, 730, 1540));
+      const move = smooth(phase(t, 730, 1510));
+      const small = smooth(phase(t, 3710, 4430));
 
       logo.style.opacity = depth;
       positionLogo(mix(cx, dock?.x ?? cx, move), mix(cy, dock?.y ?? cy, move),
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1500) showHome(t, floor, floor + openingRim * .68);
+      if (t >= 1510) revealHome(t, mix(floor + scanRim * .6, live.y, scan));
       if (ending) return;
-      // Move the same ring to the logo before handing its last frame to the badge canvas.
-      if (travel === 1) particles.launchDock(logo, 1);
-      particles.portal(travel < 1 ? {
-        cx:ringX, cy:ringY, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
-        opacity:Math.min(1, progress * 5), density:mix(1, 180 / 680, travel)
+      if (small > 0) particles.launchDock(logo, small);
+      particles.portal(progress > 0 ? {
+        cx, cy:bounds.top + ringY, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
+        opacity:Math.min(1, progress * 5)
       } : null, now);
       frame = requestAnimationFrame(tick);
     }
