@@ -17,8 +17,9 @@
   background:radial-gradient(ellipse at 17% 57%,#8abd2017 0,transparent 50%),
     radial-gradient(ellipse at 90% 48%,#993bfb20 0,transparent 49%),#08060cef;
 }
-.launch-logo { position:absolute; top:0; left:0; width:200px; height:200px; pointer-events:none; }
-.splash:not(.launch-active) .launch-logo { top:50%; left:50%; transform:translate(-50%,-50%) scale(.64); }
+.launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; }
+.launch-logo::before,.launch-logo::after { display:none; }
+.splash:not(.launch-active) .launch-logo { top:50%; left:50%; transform:translate(-50%,-50%) scale(2.45); }
 .launch-status {
   position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
   margin:0; color:var(--gold); font-size:.875rem; text-align:center;
@@ -34,16 +35,16 @@
   position:absolute; top:0; left:0; width:var(--launch-view-width); height:var(--launch-view-height);
   overflow:hidden; overflow:clip; transform-origin:top left; display:flow-root;
   color:var(--color-text); background:var(--bg);
-  border-radius:30px; outline:2px solid #ac82d090;
-  box-shadow:0 10px 28px #050409c9,0 0 25px #a66bee36;
+  border-radius:30px; outline:2px solid #ac82d090; outline-offset:-2px;
 }
 .launch-card:nth-child(even) { outline-color:#afd87b90; }
 .launch-card[data-view="home"] { outline-color:#d7f7a6a0; }
+.launch-card { clip-path:polygon(0 3%,13% 1.5%,30% .35%,50% 0,70% .35%,87% 1.5%,100% 3%,100% 97%,87% 98.5%,70% 99.65%,50% 100%,30% 99.65%,13% 98.5%,0 97%); }
 .launch-card .portrait-shine::before { animation-play-state:paused; }
 .launch-card #v { opacity:1; transition:none; }
 .launch-card .hero .ifm-mark { visibility:hidden; }
 .launch-window.launch-landing .launch-card[data-view="home"] {
-  border-radius:0; outline:none; box-shadow:none; background:transparent;
+  border-radius:0; outline:none; background:transparent; clip-path:none;
 }
 .launch-reveal #nv { opacity:1; transition:none; }
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }

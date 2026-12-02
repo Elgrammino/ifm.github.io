@@ -4,11 +4,11 @@
   const smooth = t => t * t * (3 - 2 * t);
   const mix = (from, to, t) => from + (to - from) * t;
   const arrangement = [
-    { view:'notes', x:.335, top:.18, scale:.236, angle:-12, away:-.34 },
-    { view:'prog', x:.665, top:.18, scale:.236, angle:12, away:.34 },
-    { view:'news', x:.21, top:.285, scale:.348, angle:18, away:-.45 },
-    { view:'sp', x:.79, top:.285, scale:.348, angle:-18, away:.45 },
-    { view:'home', x:.5, top:.358, scale:.428, angle:0, away:0 }
+    { view:'notes', turn:-144 },
+    { view:'prog', turn:144 },
+    { view:'news', turn:-72 },
+    { view:'sp', turn:72 },
+    { view:'home', turn:0 }
   ];
 
   window.IFMLaunch = (splash, reveal, preview, fitNames) => {
@@ -28,7 +28,7 @@
     const origin = current.parentElement;
     const started = performance.now();
     const minimum = 840;
-    const sequence = 4800;
+    const sequence = 4860;
     const cards = arrangement.map(layout => {
       const card = document.createElement('div');
       card.className = 'launch-card';
@@ -51,14 +51,26 @@
     function measureLive() {
       const mark = current.querySelector('.hero .ifm-mark')?.getBoundingClientRect();
       if (!mark?.width) return false;
-      dock = { x:mark.left + mark.width / 2, y:mark.top + mark.height / 2, size:mark.width };
       const rect = current.getBoundingClientRect();
+      dock = { dx:mark.left + mark.width / 2 - rect.left, dy:mark.top + mark.height / 2 - rect.top, size:mark.width };
       const visible = scroller.getBoundingClientRect();
-      live = { x:rect.left - bounds.left, y:rect.top - bounds.top,
-        width:rect.width, height:visible.bottom - rect.top };
+      live = { width:rect.width, bottom:visible.bottom };
       scene.style.setProperty('--launch-view-width', live.width + 'px');
-      scene.style.setProperty('--launch-view-height', live.height + 'px');
+      followAnchor();
       return live.width > 0 && live.height > 0;
+    }
+
+    function followAnchor() {
+      const rect = origin.getBoundingClientRect();
+      dock.x = rect.left + dock.dx;
+      dock.y = rect.top + dock.dy;
+      live.x = rect.left - bounds.left;
+      live.y = rect.top - bounds.top;
+      const height = live.bottom - rect.top;
+      if (height !== live.height) {
+        live.height = height;
+        scene.style.setProperty('--launch-view-height', height + 'px');
+      }
     }
 
     function finish() {
@@ -67,12 +79,23 @@
       cancelAnimationFrame(frame);
       clearTimeout(mediaTimeout);
       if (staged) origin.append(current);
+      const mark = appReady && current.querySelector('.hero .ifm-mark');
+      if (mark && logo.querySelector('.live-portal')) {
+        logo.style.removeProperty('opacity');
+        logo.style.removeProperty('transform');
+        logo.classList.remove('launch-logo');
+        mark.replaceWith(logo);
+        particles.dock(logo, true);
+      } else {
+        particles.launchDock(null);
+      }
       document.body.classList.remove('launch-reveal');
       nav.style.removeProperty('opacity');
       viewport.inert = nav.inert = false;
       particles.portal(null);
       particles.backdrop(null);
       window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
       window.removeEventListener('pagehide', finish);
       document.removeEventListener('visibilitychange', visibility);
       reduce.removeEventListener('change', finish);
@@ -87,8 +110,20 @@
     }
 
     function resize() {
-      if (readyAt !== undefined) finish();
-      else fit();
+      fit();
+      if (readyAt === undefined) return;
+      if (!staged) { measureLive(); return; }
+      live.width = origin.clientWidth;
+      live.bottom = scroller.getBoundingClientRect().bottom;
+      scene.style.setProperty('--launch-view-width', live.width + 'px');
+      const mark = current.querySelector('.hero .ifm-mark')?.getBoundingClientRect();
+      const content = current.getBoundingClientRect();
+      if (mark?.width && content.width) {
+        const scale = content.width / live.width;
+        dock.dx = (mark.left + mark.width / 2 - content.left) / scale;
+        dock.dy = (mark.top + mark.height / 2 - content.top) / scale;
+      }
+      followAnchor();
     }
 
     function visibility() {
@@ -96,22 +131,22 @@
     }
 
     function positionLogo(x, y, size) {
-      logo.style.transform = 'translate3d(' + (x - bounds.left - 100) + 'px,' +
-        (y - bounds.top - 100) + 'px,0) scale(' + size / 200 + ')';
+      logo.style.transform = 'translate3d(' + (x - bounds.left - 26) + 'px,' +
+        (y - bounds.top - 26) + 'px,0) scale(' + size / 52 + ')';
     }
 
-    // The surface closest to the viewer is also the lower edge of the aperture.
+    // The rising scan reveals the fixed faces in its wake, below the ellipse.
     function cutAtPortal(x, y, rx, ry) {
       const edge = [];
       for (let i = 0; i <= 12; i++) {
-        const dx = 1 - i / 6;
+        const dx = i / 6 - 1;
         edge.push((x + dx * rx) + 'px ' + (y + ry * Math.sqrt(1 - dx * dx)) + 'px');
       }
-      scene.style.clipPath = 'polygon(0 0,100% 0,100% ' + y + 'px,' +
-        edge.join(',') + ',0 ' + y + 'px)';
+      scene.style.clipPath = 'polygon(0 ' + y + 'px,' + edge.join(',') + ',100% ' +
+        y + 'px,100% 100%,0 100%)';
     }
 
-    function stageCards(t, centerX, floor, y, rx, ry) {
+    function stageCards(t, centerX, y, rx, ry) {
       if (!staged) {
         if (!measureLive()) { finish(); return; }
         home.append(current);
@@ -119,14 +154,17 @@
         scene.style.visibility = 'visible';
       }
       const exit = smooth(phase(t, 3650, sequence));
-      for (const [index, { view, x, top, scale, angle, away, card }] of cards.entries()) {
-        const emerge = smooth(phase(t, 1500 + index * 115, 3010 + index * 90));
-        const left = (x * bounds.width - live.width * scale / 2);
-        const lower = floor + 18;
-        const initialTop = mix(lower, top * bounds.height, emerge);
+      for (const { view, turn, card } of cards) {
+        const theta = turn * Math.PI / 180;
+        const side = Math.sin(theta);
+        const depth = Math.cos(theta);
+        const scale = .364 + depth * .085;
+        const left = centerX + side * bounds.width * .332 - live.width * scale / 2;
+        const initialTop = bounds.height * (.475 + depth * .112) - live.height * scale / 2;
         const homeFace = view === 'home';
-        const toX = homeFace ? live.x : left + away * bounds.width;
+        const toX = homeFace ? live.x : left + side * bounds.width * .55;
         const toY = homeFace ? live.y : initialTop - bounds.height * .10;
+        const angle = -Math.asin(side) * 180 / Math.PI * .53;
         const transform = 'translate3d(' + mix(left, toX, exit) + 'px,' +
           mix(initialTop, toY, exit) + 'px,0) rotateY(' + angle * (1 - exit) + 'deg) scale(' +
           mix(scale, homeFace ? 1 : scale * .86, exit) + ')';
@@ -149,32 +187,32 @@
     function tick(now) {
       const t = readyAt === undefined ? 0 : Math.max(0, now - readyAt);
       if (t >= sequence) { finish(); return; }
+      if (live) followAnchor();
       const cx = bounds.left + bounds.width / 2;
       const cy = bounds.top + bounds.height / 2;
       const floor = bounds.height * .845;
-      const drop = smooth(phase(t, 650, 1550));
-      const rise = smooth(phase(t, 1560, 3120));
-      const y = mix(mix(bounds.height / 2, floor, drop), bounds.height * .738, rise);
+      const drop = smooth(phase(t, 820, 1550));
+      const rise = smooth(phase(t, 1560, 3330));
+      const y = mix(mix(bounds.height / 2, floor, drop), bounds.height * .16, rise);
       const rx = mix(radius, Math.min(bounds.width * .47, radius * 1.32), drop);
       const ry = mix(radius, Math.min(bounds.height * .061, rx * .28), drop);
       const progress = mix(.93 * smooth(phase(now - started, 0, minimum)), 1, phase(t, 0, 120));
-      const opacity = Math.min(1, progress * 5) * (1 - smooth(phase(t, 3070, 3560)));
+      const opacity = Math.min(1, progress * 5) * (1 - smooth(phase(t, 3260, 3590)));
       const depth = smooth(phase(t, 127, 680));
       const move = smooth(phase(t, 730, 1550));
-      const corner = smooth(phase(t, 1460, 2330));
+      const corner = smooth(phase(t, 1550, 2390));
 
       logo.style.opacity = depth;
       positionLogo(mix(cx, dock?.x ?? cx, move), mix(cy, dock?.y ?? cy, move),
         mix(mix(radius * .52, radius * 1.72, depth), dock?.size ?? 52, move));
       status.style.opacity = 1 - phase(t, 0, 150);
 
-      if (t >= 1550) stageCards(t, bounds.width / 2, floor, y, rx, ry);
+      if (t >= 1550) stageCards(t, bounds.width / 2, y, rx, ry);
       if (ending) return;
+      if (corner > 0) particles.launchDock(logo, corner);
       particles.portal(opacity > 0 ? {
         cx, cy:bounds.top + y, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
         opacity, split:staged
-      } : null, dock && corner > 0 ? {
-        cx:dock.x, cy:dock.y, r:dock.size * .41, progress:corner, startAngle, arcs:2
       } : null);
       frame = requestAnimationFrame(tick);
     }
@@ -190,7 +228,7 @@
           node.removeAttribute('autofocus');
         }
       }
-      const images = [logo, ...current.querySelectorAll('img'), ...scene.querySelectorAll('img')];
+      const images = [logo.querySelector('img'), ...current.querySelectorAll('img'), ...scene.querySelectorAll('img')];
       const media = images.map(image => {
         image.loading = 'eager';
         return image.decode?.();
@@ -213,6 +251,7 @@
     splash.classList.add('launch-active');
     logo.style.opacity = '0';
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize, { passive:true });
     window.addEventListener('pagehide', finish);
     document.addEventListener('visibilitychange', visibility);
     reduce.addEventListener('change', finish);

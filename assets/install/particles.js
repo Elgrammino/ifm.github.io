@@ -57,6 +57,7 @@
   const batchCount = colors.length * alphaBands;
   let portal, cornerPortal, backdrop, guide, bursts = [];
   let dockMark, dockLayer, dockVisible = false, dockActive = false;
+  let launchLayer, launchProgress = 0;
   let foregroundDirty = true;
   let frame = 0, lastDraw = 0, width = 1, height = 1;
   let batches = [];
@@ -307,12 +308,25 @@
   }) : null;
   new MutationObserver(syncDock).observe(document.body, { attributes:true, attributeFilter:['class'] });
 
-  function drawDock(time) {
-    if (!dockActive || !dockLayer || cornerPortal) return;
-    ctx = dockLayer.context;
+  function makeDockLayer(element) {
+    const layer = document.createElement('canvas');
+    layer.className = 'live-portal';
+    layer.setAttribute('aria-hidden', 'true');
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    layer.width = layer.height = Math.round(78 * scale);
+    const context = layer.getContext('2d');
+    if (!context) return null;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    element.prepend(layer);
+    return { canvas:layer, context };
+  }
+
+  function drawDock(layer, progress, time) {
+    if (!layer || progress <= 0) return;
+    ctx = layer.context;
     ctx.clearRect(0, 0, 78, 78);
     batches = Array(batchCount);
-    drawHalo({ cx:39, cy:39, r:52 * .41, startAngle:-2 * Math.PI / 3, arcs:2 }, portalSeeds, 180, time);
+    drawHalo({ cx:39, cy:39, r:52 * .41, startAngle:-2 * Math.PI / 3, arcs:2, progress }, portalSeeds, 180, time);
     flushSparks();
     ctx = foreground;
   }
@@ -340,8 +354,9 @@
       ctx.restore();
       foregroundDirty = Boolean(effects);
     }
-    drawDock(time);
-    if (foregroundDirty || dockActive) wake();
+    drawDock(launchLayer, launchProgress, time);
+    if (dockActive && !cornerPortal) drawDock(dockLayer, 1, time);
+    if (foregroundDirty || dockActive || launchLayer) wake();
   }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
@@ -373,7 +388,13 @@
       context.setTransform(scale, 0, 0, scale, 0, 0);
       backdrop = { context, rect };
     },
-    dock(element) {
+    launchDock(element, progress = 0) {
+      if (element && !launchLayer) launchLayer = makeDockLayer(element);
+      if (!element) launchLayer = null;
+      launchProgress = progress;
+      wake();
+    },
+    dock(element, adopt = false) {
       if (dockMark === element) return;
       dockMark?.classList.remove('has-live-portal');
       observeDock?.disconnect();
@@ -382,19 +403,10 @@
       dockVisible = Boolean(element);
       dockLayer = null;
       if (element) {
-        const layer = document.createElement('canvas');
-        layer.className = 'live-portal';
-        layer.setAttribute('aria-hidden', 'true');
-        const scale = Math.min(devicePixelRatio || 1, 2);
-        layer.width = layer.height = Math.round(78 * scale);
-        const context = layer.getContext('2d');
-        if (context) {
-          context.setTransform(scale, 0, 0, scale, 0, 0);
-          dockLayer = { canvas:layer, context };
-          element.prepend(layer);
-        }
+        dockLayer = adopt && launchLayer ? launchLayer : makeDockLayer(element);
         observeDock?.observe(element);
       }
+      if (adopt) launchLayer = null;
       syncDock();
     },
     guide(path, duration) {
