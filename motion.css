@@ -20,12 +20,14 @@
 .launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; filter:none; }
 .launch-logo::before,.launch-logo::after { display:none; }
 .splash:not(.launch-active) .launch-logo { top:50%; left:50%; width:128px; transform:translate(-50%,-50%); }
+.splash .launch-particles { position:absolute; }
 .launch-status {
   position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
   margin:0; color:var(--gold); font-size:.875rem; text-align:center;
 }
 .launch-skip {
-  position:absolute; inset:auto max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;
+  position:absolute; z-index:32;
+  inset:auto max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;
   min-height:44px; padding:0 12px; border:1px solid #d2b4ee3d; border-radius:12px;
   background:#151021; color:#e1d4ec; font-size:.75rem;
 }

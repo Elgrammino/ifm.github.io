@@ -3,6 +3,8 @@
   const foreground = canvas?.getContext('2d');
   if (!foreground) return;
   let ctx = foreground;
+  const { parentNode: canvasParent, nextSibling: canvasNext } = canvas;
+  let launchStage = null;
 
   const colors = ['#d5ff82', '#ffe6aa', '#d293ff'];
   const tau = 2 * Math.PI;
@@ -128,15 +130,24 @@
     ctx.strokeStyle = light;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    const span = Math.ceil(steps / arcs);
-    for (let arc = 0; arc < arcs; arc++) {
-      for (let i = 0; i < span; i++) {
-        const pulse = .94 + .05 * Math.sin(i * 2.61 + time * 13);
-        const shimmer = Math.sin((i + arc * span) * .51 - time * 9) * Math.min(.42, radius * .01);
-        point(i / span, arc, shimmer, a);
-        point((i + pulse) / span, arc, shimmer, b);
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+    if (launchStage && !trace) {
+      // An exact ellipse keeps the launch rim centered and avoids hundreds of separate strokes.
+      for (let arc = 0; arc < arcs; arc++) {
+        const from = start + arc * tau / arcs;
+        ctx.moveTo(x + Math.cos(from) * radius, y + Math.sin(from) * radius * aspect);
+        ctx.ellipse(x, y, radius, radius * aspect, 0, from, from + progress * tau / arcs);
+      }
+    } else {
+      const span = Math.ceil(steps / arcs);
+      for (let arc = 0; arc < arcs; arc++) {
+        for (let i = 0; i < span; i++) {
+          const pulse = .94 + .05 * Math.sin(i * 2.61 + time * 13);
+          const shimmer = Math.sin((i + arc * span) * .51 - time * 9) * Math.min(.42, radius * .01);
+          point(i / span, arc, shimmer, a);
+          point((i + pulse) / span, arc, shimmer, b);
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
       }
     }
     const scale = Math.min(1.3, Math.max(.52, radius / 76));
@@ -311,9 +322,11 @@
     const effects = portal || guide || bursts.length;
     if (foregroundDirty || effects) {
       ctx.clearRect(0, 0, width, height);
-      const rect = canvas.getBoundingClientRect();
       ctx.save();
-      ctx.translate(-rect.left, -rect.top);
+      if (!launchStage) {
+        const rect = canvas.getBoundingClientRect();
+        ctx.translate(-rect.left, -rect.top);
+      }
       batches = Array(batchCount);
       if (portal) drawHalo(portal, portalSeeds, Math.round(portalSeeds.length * (portal.density ?? 1)), time);
       if (guide) drawGuide(now);
@@ -333,7 +346,7 @@
     const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(520000 / (width * height)));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     syncDock();
   }
   function pause() {
@@ -345,6 +358,15 @@
   }
 
   window.IFMParticles = {
+    launchStage(element) {
+      if (launchStage !== element) {
+        launchStage = element;
+        if (element) element.append(canvas);
+        else canvasParent.insertBefore(canvas, canvasNext);
+        canvas.classList.toggle('launch-particles', Boolean(element));
+      }
+      resize();
+    },
     portal(geometry, now) {
       portal = geometry;
       if (typeof now !== 'number') { wake(); return; }
