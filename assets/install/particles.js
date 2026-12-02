@@ -1,7 +1,8 @@
 (() => {
   const canvas = document.querySelector('#ifm-particles');
-  const ctx = canvas?.getContext('2d');
-  if (!ctx) return;
+  const foreground = canvas?.getContext('2d');
+  if (!foreground) return;
+  let ctx = foreground;
 
   const colors = ['#d5ff82', '#ffe6aa', '#d293ff'];
   const tau = 2 * Math.PI;
@@ -54,7 +55,9 @@
   const guideSeeds = makeSeeds(38);
   const alphaBands = 6;
   const batchCount = colors.length * alphaBands;
-  let portal, cornerPortal, guide, bursts = [];
+  let portal, cornerPortal, backdrop, guide, bursts = [];
+  let dockMark, dockLayer, dockVisible = false, dockActive = false;
+  let foregroundDirty = true;
   let frame = 0, lastDraw = 0, width = 1, height = 1;
   let batches = [];
 
@@ -255,25 +258,90 @@
   function wake() {
     if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
   }
+  function paintHalo(geometry, count, time, half) {
+    if (!half) { drawHalo(geometry, portalSeeds, count, time); return; }
+    ctx.save();
+    ctx.beginPath();
+    const top = half === 'back' ? -height : geometry.cy;
+    const bottom = half === 'back' ? geometry.cy : height * 2;
+    ctx.rect(-width, top, width * 3, bottom - top);
+    ctx.clip();
+    batches = Array(batchCount);
+    drawHalo(geometry, portalSeeds, count, time);
+    flushSparks();
+    ctx.restore();
+    batches = Array(batchCount);
+  }
+
+  function drawBack(time) {
+    if (!backdrop) return;
+    const { context, rect } = backdrop;
+    ctx = context;
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    if (portal?.split) {
+      ctx.save();
+      ctx.translate(-rect.left, -rect.top);
+      paintHalo(portal, portalSeeds.length, time, 'back');
+      ctx.restore();
+    }
+    ctx = foreground;
+  }
+
+  function activeDock() {
+    return dockVisible && dockMark?.isConnected &&
+      document.body.matches('.app-ready:not(.tab-moving,.sheet-open,.install-view)') && !reduced.matches;
+  }
+  function syncDock() {
+    if (dockActive !== Boolean(activeDock())) {
+      dockActive = Boolean(activeDock());
+    }
+    dockMark?.classList.toggle('has-live-portal', Boolean(dockLayer) && !reduced.matches);
+    if (dockLayer) dockLayer.canvas.hidden = reduced.matches;
+    wake();
+  }
+  const observeDock = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    const observation = entries.find(entry => entry.target === dockMark);
+    if (!observation) return;
+    dockVisible = observation.isIntersecting;
+    syncDock();
+  }) : null;
+  new MutationObserver(syncDock).observe(document.body, { attributes:true, attributeFilter:['class'] });
+
+  function drawDock(time) {
+    if (!dockActive || !dockLayer || cornerPortal) return;
+    ctx = dockLayer.context;
+    ctx.clearRect(0, 0, 78, 78);
+    batches = Array(batchCount);
+    drawHalo({ cx:39, cy:39, r:52 * .41, startAngle:-2 * Math.PI / 3, arcs:2 }, portalSeeds, 180, time);
+    flushSparks();
+    ctx = foreground;
+  }
+
   function draw(now) {
     frame = 0;
     if (document.hidden || reduced.matches) return;
     if (lastDraw && now - lastDraw < 30) { wake(); return; }
     lastDraw = now;
-    ctx.clearRect(0, 0, width, height);
-    const canvasRect = canvas.getBoundingClientRect();
-    ctx.save();
-    ctx.translate(-canvasRect.left, -canvasRect.top);
-    batches = Array(batchCount);
     const time = now / 1000;
-    if (portal) drawHalo(portal, portalSeeds, portalSeeds.length, time);
-    if (cornerPortal) drawHalo(cornerPortal, portalSeeds, 96, time);
-    if (guide) drawGuide(now);
-    bursts = bursts.filter(source => now - source.started < 730);
-    for (const source of bursts) drawBurst(source, now);
-    flushSparks();
-    ctx.restore();
-    if (portal || cornerPortal || guide || bursts.length) wake();
+    drawBack(time);
+    const effects = portal || cornerPortal || guide || bursts.length;
+    if (foregroundDirty || effects) {
+      ctx.clearRect(0, 0, width, height);
+      const rect = canvas.getBoundingClientRect();
+      ctx.save();
+      ctx.translate(-rect.left, -rect.top);
+      batches = Array(batchCount);
+      if (portal) paintHalo(portal, portalSeeds.length, time, portal.split ? 'front' : null);
+      if (cornerPortal) drawHalo(cornerPortal, portalSeeds, 180, time);
+      if (guide) drawGuide(now);
+      bursts = bursts.filter(source => now - source.started < 730);
+      for (const source of bursts) drawBurst(source, now);
+      flushSparks();
+      ctx.restore();
+      foregroundDirty = Boolean(effects);
+    }
+    drawDock(time);
+    if (foregroundDirty || dockActive) wake();
   }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
@@ -282,7 +350,7 @@
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    wake();
+    syncDock();
   }
   function pause() {
     cancelAnimationFrame(frame);
@@ -294,6 +362,41 @@
 
   window.IFMParticles = {
     portal(geometry, corner = null) { portal = geometry; cornerPortal = corner; wake(); },
+    backdrop(layer) {
+      backdrop = null;
+      const context = layer?.getContext('2d');
+      if (!context) return;
+      const rect = layer.getBoundingClientRect();
+      const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(520000 / (rect.width * rect.height)));
+      layer.width = Math.max(1, Math.round(rect.width * scale));
+      layer.height = Math.max(1, Math.round(rect.height * scale));
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      backdrop = { context, rect };
+    },
+    dock(element) {
+      if (dockMark === element) return;
+      dockMark?.classList.remove('has-live-portal');
+      observeDock?.disconnect();
+      dockMark = element;
+      dockActive = false;
+      dockVisible = Boolean(element);
+      dockLayer = null;
+      if (element) {
+        const layer = document.createElement('canvas');
+        layer.className = 'live-portal';
+        layer.setAttribute('aria-hidden', 'true');
+        const scale = Math.min(devicePixelRatio || 1, 2);
+        layer.width = layer.height = Math.round(78 * scale);
+        const context = layer.getContext('2d');
+        if (context) {
+          context.setTransform(scale, 0, 0, scale, 0, 0);
+          dockLayer = { canvas:layer, context };
+          element.prepend(layer);
+        }
+        observeDock?.observe(element);
+      }
+      syncDock();
+    },
     guide(path, duration) {
       guide = path && { path, duration, started: performance.now() };
       wake();
@@ -308,6 +411,6 @@
   window.addEventListener('pagehide', pause);
   window.addEventListener('pageshow', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wake(); });
-  reduced.addEventListener?.('change', () => { if (reduced.matches) pause(); else wake(); });
+  reduced.addEventListener?.('change', () => { syncDock(); if (reduced.matches) pause(); });
   resize();
 })();

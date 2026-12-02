@@ -293,7 +293,8 @@ html{overscroll-behavior:none}
 .topics .chip{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
 .program-status{margin:var(--space-3) var(--space-4);padding:var(--space-3);background:var(--surface);border:1px solid var(--ln);border-radius:var(--radius-control);font-size:var(--size-caption)}
 .program-status p{margin:0 0 var(--space-2)}
-.loading .program-status,.program-status[hidden]{display:none}
+.program-status[hidden]{display:none}
+.loading .program-status{visibility:hidden}
 #sh{touch-action:pan-y pinch-zoom}
 #sh[inert]{pointer-events:none}
 @media(prefers-reduced-motion:reduce){
@@ -456,7 +457,8 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <a class="skip" href="#v">К содержимому</a>
 <div id="splash" class="splash">
  <div class="launch-background" aria-hidden="true"></div>
- <div class="launch-window" aria-hidden="true"><div class="launch-perspective"><div class="launch-cylinder"></div></div></div>
+ <canvas class="launch-portal-back" aria-hidden="true"></canvas>
+ <div class="launch-window" aria-hidden="true" inert></div>
  <img class="launch-logo" src="assets/install/ifm-logo.svg" alt="" width="200" height="200">
  <p class="launch-status" role="status">Загружаем программу</p>
  <button class="launch-skip" type="button" hidden>Пропустить заставку</button>
@@ -464,7 +466,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v54</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v55</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -663,7 +665,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v54 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v55 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -678,7 +680,7 @@ if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  if(installScreen.querySelector)stageInstallPortal(installScreen,play);
 }
 const launch=!document.body.classList.contains('install-view') &&
- window.IFMLaunch?.($("#splash"),revealApp);
+ window.IFMLaunch?.($("#splash"),revealApp,next=>V[next](),fitPortraitNames);
 const forumNow=()=>previewLecture ? Date.parse('2027-01-20T17:10:00+03:00') : Date.now();
 const L=IFM.storage(backend,storageScope,()=>toast('Не удалось сохранить данные. До закрытия вкладки они останутся в памяти.'),{migrateLegacy:!previewLecture});
 const T0=Date.parse('2027-01-19T00:00:00+03:00'),hm=t=>+t.slice(0,2)*60+ +t.slice(3);
@@ -919,6 +921,7 @@ function render(prepared){
   if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
   else view.innerHTML=html;
   fitPortraitNames(view);
+  window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
   lastViewMarkup=html;
   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
