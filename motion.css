@@ -21,6 +21,8 @@
 .launch-logo::before,.launch-logo::after { display:none; }
 .splash:not(.launch-active) .launch-logo { top:50%; left:50%; width:128px; transform:translate(-50%,-50%); }
 .splash .launch-particles { position:absolute; }
+/* The smoke sits above the backdrop and below the animated detail sheet. */
+body > #ifm-particles.sheet-veil { z-index:8; }
 .launch-status {
   position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
   margin:0; color:var(--gold); font-size:.875rem; text-align:center;

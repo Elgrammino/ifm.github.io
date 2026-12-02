@@ -153,9 +153,9 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
 .nav-track{
  position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
 }
-.nav-marker{position:absolute;inset:0 auto auto 0;width:20%;height:0;pointer-events:none}
+.nav-marker{position:absolute;inset:0 auto auto 0;width:20%;height:0;pointer-events:none;will-change:transform}
 .app-ready .nav-marker,.app-ready .nav-item{transition:transform var(--motion-slide) var(--nav-ease)}
-.app-ready.tab-dragging .nav-marker,.app-ready.tab-dragging .nav-item{transition:none}
+.app-ready.tab-dragging .nav-marker{transition:none}
 .nav-curve{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(88px,160%,156px);height:27px}
 .nav-curve-glass{
  --nav-curve-shape:polygon(0% 100%,3.3% 100%,4.42% 100%,5.64% 99.83%,6.97% 99.4%,8.4% 98.65%,9.9% 97.53%,11.47% 95.95%,13.11% 93.87%,14.79% 91.21%,15.81% 89.26%,16.8% 87.17%,17.78% 84.87%,18.78% 82.31%,19.85% 79.41%,21% 76.13%,22.28% 72.39%,23.71% 68.13%,25.48% 62.76%,26.91% 58.21%,28.09% 54.29%,29.13% 50.77%,30.13% 47.46%,31.18% 44.15%,32.39% 40.63%,33.86% 36.7%,34.77% 34.37%,35.65% 32.17%,36.53% 30.08%,37.42% 28.1%,38.33% 26.24%,39.28% 24.5%,40.28% 22.85%,41.35% 21.32%,42.64% 19.78%,43.88% 18.59%,45.07% 17.71%,46.21% 17.12%,47.27% 16.75%,48.27% 16.59%,49.19% 16.59%,50.02% 16.7%,50.85% 16.6%,51.76% 16.62%,52.76% 16.81%,53.83% 17.2%,54.96% 17.81%,56.16% 18.68%,57.41% 19.84%,58.7% 21.32%,59.78% 22.85%,60.79% 24.5%,61.74% 26.24%,62.65% 28.1%,63.53% 30.08%,64.4% 32.17%,65.28% 34.37%,66.19% 36.7%,67.66% 40.56%,68.86% 44.02%,69.92% 47.3%,70.92% 50.6%,71.96% 54.13%,73.14% 58.09%,74.57% 62.69%,76.34% 68.13%,77.79% 72.39%,79.07% 76.13%,80.22% 79.41%,81.28% 82.31%,82.29% 84.87%,83.26% 87.17%,84.24% 89.26%,85.26% 91.21%,86.94% 93.88%,88.58% 95.98%,90.15% 97.58%,91.65% 98.74%,93.07% 99.5%,94.41% 99.92%,95.63% 100%,96.75% 100%,100% 100%);
@@ -163,6 +163,8 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
 }
 .nav-curve svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
 .nav-curve path{fill:none;stroke:var(--nav-edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.installed .nav-curve-glass{display:none}
+.installed .nav-curve path{fill:var(--nav-surface)}
 nav button{
  position:relative;display:flex;align-items:flex-end;justify-content:center;
  min-width:0;min-height:max(52px,var(--target-touch));padding:0 2px 5px;
@@ -208,7 +210,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 .admin-tools[open]>summary{margin-bottom:var(--space-3)}
 .admin-danger{color:var(--gold)}
 @media(min-width:420px){.admin-switch{grid-template-columns:repeat(4,minmax(0,1fr))}.admin-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}}
-.sheet-backdrop{position:fixed;inset:0;z-index:8;background:#07040d;opacity:0;pointer-events:none;transition:opacity var(--motion-ui) var(--ease-out)}
+.sheet-backdrop{position:fixed;inset:0;z-index:7;background:#07040d;opacity:0;pointer-events:none;transition:opacity var(--motion-ui) var(--ease-out)}
 .sheet-open .sheet-backdrop{opacity:.54}
 .sheet-open.sheet-leaving .sheet-backdrop{opacity:0}
 @media(prefers-reduced-motion:reduce){.sheet-backdrop{transition-duration:110ms}}
@@ -436,7 +438,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v66</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v67</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -635,7 +637,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v66 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v67 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -893,7 +895,8 @@ function updateNav(){
   button.classList.toggle("on",selected);
   if(selected){
    button.setAttribute("aria-current","page");
-   if(navMarker&&!document.body.classList.contains('tab-dragging'))navMarker.style.transform="translateX("+(index*100)+"%)";
+   if(tabGestures?.syncMarker)tabGestures.syncMarker(index);
+   else if(navMarker)navMarker.style.transform="translate3d("+(index*100)+"%,0,0)";
   }else button.removeAttribute("aria-current");
   if(view==="news")button.toggleAttribute("data-unread",S.news[0]?.ts>seen && tab!=="news");
  });
@@ -988,10 +991,10 @@ function resetBackdrop(){
   sheetBackdrop.style.opacity="";
  }
 }
-function animateSheet(sheet,frames,duration,after){
+function animateSheet(sheet,frames,duration,after,{delay=0,easing=motionEase}={}){
  sheetMotion?.cancel();
  if(!sheet.animate){after?.();return}
- const animation=sheet.animate(frames,{duration,easing:motionEase,fill:'both'});
+ const animation=sheet.animate(frames,{duration,delay,easing,fill:'both'});
  document.body.classList.add('sheet-moving');
  sheetMotion=animation;
  animation.finished.then(()=>{
@@ -1001,9 +1004,22 @@ function animateSheet(sheet,frames,duration,after){
   document.body.classList.remove('sheet-moving');
  },()=>{if(sheetMotion===animation)document.body.classList.remove('sheet-moving')});
 }
+function sheetVeilOrigin(){
+ const rect=sheetTrigger?.getBoundingClientRect?.();
+ const visible=window.visualViewport;
+ return {
+  x:rect?.width ? rect.left+rect.width/2 : (visible?.offsetLeft||0)+(visible?.width||window.innerWidth)/2,
+  y:rect?.height ? rect.top+rect.height/2 : (visible?.offsetTop||0)+(visible?.height||window.innerHeight)/2
+ };
+}
+function sheetVeil(phase,point=sheetVeilOrigin()){
+ if(reduceMotion())return;
+ window.IFMParticles?.veil?.({...point,phase,duration:phase==='in'?630:480});
+}
 function sh(h,instant=false,detail){
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
+ const veilOrigin=first && !instant && !triggerFromKeyboard && !reduceMotion() ? sheetVeilOrigin() : undefined;
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  const nested=!first&&detail!==undefined&&detailRoute&&sheetTrigger?.closest('#sh');
  if(nested)detailTrail.push({nodes:[...sheet.childNodes],scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
@@ -1023,9 +1039,19 @@ function sh(h,instant=false,detail){
  sheet.style.display='block';
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
- if((first||nested) && !instant && !triggerFromKeyboard){
+ if(first && !instant && sheet.animate){
+  if(reduceMotion() || triggerFromKeyboard){
+   animateSheet(sheet,[{opacity:0},{opacity:1}],110);
+  }else{
+   sheetVeil('in',veilOrigin);
+   animateSheet(sheet,[
+    {opacity:0,filter:'blur(6px)',transform:'scale(.985)'},
+    {opacity:1,filter:'blur(0px)',transform:'scale(1)'}
+   ],300,undefined,{delay:90});
+  }
+ }else if(nested && !instant && !triggerFromKeyboard){
   const frames=reduceMotion()? [{opacity:0},{opacity:1}] : [
-   {opacity:0,transform:nested?'translateX(30px)':'translateX(min(72px,16vw))'},
+   {opacity:0,transform:'translateX(30px)'},
    {opacity:1,transform:'translateX(10px)',offset:.46},
    {opacity:1,transform:'none'}
   ];
@@ -1098,11 +1124,20 @@ function closeSh(animate=true,updateHistory=true){
  document.body.classList.add("sheet-leaving");
  resetBackdrop();
  const current=getComputedStyle(sheet);
- const from={opacity:Number(current.opacity),transform:current.transform};
+ const from={opacity:Number(current.opacity)};
  cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
- const to=reduceMotion() ? {opacity:0} : {opacity:0,transform:'translateX(min(72px,16vw))'};
- animateSheet(sheet,[from,to],reduceMotion()?110:195,finish);
+ if(reduceMotion() || triggerFromKeyboard){
+  animateSheet(sheet,[from,{opacity:0}],110,finish);
+ }else if(nested){
+  animateSheet(sheet,[{...from,transform:current.transform},{opacity:0,transform:'translateX(min(72px,16vw))'}],195,finish);
+ }else{
+  sheetVeil('out');
+  animateSheet(sheet,[
+   {...from,filter:current.filter||'blur(0px)',transform:current.transform},
+   {opacity:0,filter:'blur(6px)',transform:'scale(.985)'}
+  ],220,finish,{easing:'cubic-bezier(.45,0,.8,.55)'});
+ }
 }
 window.addEventListener('popstate',event=>{
  if($('#sh').style.display!=='block')return;
@@ -1152,7 +1187,7 @@ function paintDrag(distance,width){
  swipeSheet.style.transform="translateX("+distance+"px)";
  if(sheetBackdrop)sheetBackdrop.style.opacity=String(.54*Math.max(0,1-distance/Math.max(1,width)));
 }
-function settleSwipe(position,velocity,width,dismiss){
+function settleSwipe(position,velocity,width,dismiss,veilPoint){
  cancelSwipeMotion();
  const target=dismiss?width:0;
  const finish=()=>{
@@ -1162,6 +1197,7 @@ function settleSwipe(position,velocity,width,dismiss){
   resetBackdrop();
  };
  if(!window.requestAnimationFrame || reduceMotion()){finish();return}
+ if(dismiss && !detailTrail.length && veilPoint)sheetVeil('out',veilPoint);
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
@@ -1223,6 +1259,7 @@ swipeSheet.addEventListener?.("pointerdown",event=>{
  swipe={id:event.pointerId,x,y:event.clientY,dx:start,start,width,active:Boolean(interrupted),
   samples:[{x,t}],interrupted};
  if(interrupted){
+  window.IFMParticles?.veil?.();
   cancelSwipeMotion();
   paintDrag(start,width);
   swipeSheet.setPointerCapture?.(event.pointerId);
@@ -1240,6 +1277,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
    swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
   }
   sheetMotion?.cancel();
+  window.IFMParticles?.veil?.();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
  swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);
@@ -1270,7 +1308,8 @@ function endSwipe(event){
  const speed=released?Math.max(-1700,Math.min(1700,measured)):0;
  const dismiss=released && (dx>=width*.30 || (dx>=35 && speed>=520));
  paintDrag(dx,width);
- settleSwipe(dx,speed,width,dismiss);
+ const point=!interrupted && {x:event.clientX,y:event.clientY};
+ settleSwipe(dx,speed,width,dismiss,point);
 }
 for(const type of ["pointerup","pointercancel","lostpointercapture"])swipeSheet.addEventListener?.(type,endSwipe);
 document.addEventListener('keydown',event=>{const sheet=$('#sh');if(sheet.style.display!=='block')return;if(event.key==='Escape'){event.preventDefault();closeSh(false);return}if(event.key!=='Tab')return;const els=[...sheet.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(el=>!el.disabled);if(!els.length)return;const first=els[0],last=els[els.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}})

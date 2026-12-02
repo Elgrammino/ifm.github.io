@@ -5,7 +5,7 @@
     const current = document.querySelector('#tab-current');
     const footer = document.querySelector('#demo-notice');
     const marker = document.querySelector('.nav-marker');
-    const tabItems = [...document.querySelectorAll('#nv .nav-item')];
+    const navTabs = [...document.querySelectorAll('#nv [data-view]')];
     const overlay = document.querySelector('#tab-preview');
     const adjacent = document.querySelector('#tab-preview-page');
     const body = document.body;
@@ -17,7 +17,7 @@
     const prepared = new Map();
     const neighbor = (index, direction) => (index + direction + tabs.length) % tabs.length;
     const translate = (x, y = 0) => `translate3d(${x}px,${y}px,0)`;
-    let hand, glide, playback, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
+    let hand, glide, playback, shown, markerStops, frame = 0, warmPending = false, suppressClickUntil = 0;
 
     function buildPage(target, markup) {
       const content = document.createElement('div');
@@ -64,23 +64,31 @@
       return index + direction !== neighbor(index, direction);
     }
 
-    function markerShift(index, direction, progress, arriving = progress >= .5) {
-      let position = index + direction * progress;
-      if (wraps(index, direction)) {
-        // Move the crest fully outside the bar before re-entering at the other end.
-        position = arriving ? neighbor(index, direction) - direction * 2.6 * (1 - progress)
-          : index + direction * 2.6 * progress;
-      }
-      return `translateX(${position * 100}%)`;
+    function measureMarkerStops() {
+      if (!marker) return;
+      const base = marker.parentElement.getBoundingClientRect().left + marker.getBoundingClientRect().width / 2;
+      markerStops = navTabs.map(button => {
+        const bounds = button.getBoundingClientRect();
+        return bounds.left + bounds.width / 2 - base;
+      });
     }
 
-    function indicator(index, direction, progress) {
-      const destination = neighbor(index, direction);
-      const lift = i => {
-        const amount = i === index ? 1 - progress : i === destination ? progress : 0;
-        return `translateY(${-12 * amount}px)`;
-      };
-      return { shift: markerShift(index, direction, progress), lift };
+    function syncMarker(index = tabs.indexOf(getTab())) {
+      if (!marker || body.classList.contains('tab-dragging')) return;
+      measureMarkerStops();
+      marker.style.transform = markerShift(index, 0, 0);
+    }
+
+    function markerShift(index, direction, progress, arriving = progress >= .5) {
+      const from = markerStops[index], to = markerStops[neighbor(index, direction)];
+      let position = from + (to - from) * progress;
+      if (wraps(index, direction)) {
+        // Move the crest fully outside the bar before re-entering at the other end.
+        const stride = (markerStops.at(-1) - markerStops[0]) / (tabs.length - 1);
+        const overhang = direction * stride * 2.6;
+        position = arriving ? to - overhang * (1 - progress) : from + overhang * progress;
+      }
+      return translate(position);
     }
 
     function paint(state, offset) {
@@ -90,9 +98,7 @@
       if (target) adjacent.style.transform = translate(offset + direction * width);
       if (reduce.matches || !marker) return;
       const progress = target ? Math.min(1, Math.abs(offset) / width) : 0;
-      const { shift, lift } = indicator(index, direction, progress);
-      marker.style.transform = shift;
-      tabItems.forEach((item, i) => { item.style.transform = lift(i); });
+      marker.style.transform = markerShift(index, direction, progress);
     }
 
     function cancelAnimations(animations) {
@@ -102,6 +108,11 @@
     function reset() {
       cancelAnimationFrame(frame);
       frame = 0;
+      const markerWasDragging = marker && body.classList.contains('tab-dragging');
+      if (markerWasDragging) {
+        // Store the final position under the filled animation before cancelling it.
+        marker.style.transform = markerShift(tabs.indexOf(getTab()), 0, 0);
+      }
       cancelAnimations(glide?.animations);
       cancelAnimations(playback);
       playback = glide = undefined;
@@ -114,10 +125,9 @@
       show(undefined);
       overlay.hidden = true;
       adjacent.replaceChildren();
-      if (marker && body.classList.contains('tab-dragging')) {
-        marker.style.transform = indicator(tabs.indexOf(getTab()), 0, 0).shift;
-        tabItems.forEach(item => item.style.removeProperty('transform'));
-      }
+      // WebKit can otherwise start a CSS transition from the old drag style
+      // when the filled animation is cancelled and transitions are enabled in the same frame.
+      if (markerWasDragging) void getComputedStyle(marker).transform;
       body.classList.remove('tab-moving', 'tab-dragging');
       warm();
     }
@@ -196,9 +206,7 @@
       if (marker) {
         const startProgress = Math.abs(offset) / width;
         const endProgress = change ? 1 : 0;
-        const from = indicator(index, direction, startProgress);
-        const to = indicator(index, direction, endProgress);
-        const markerFrames = [{ transform: from.shift }];
+        const markerFrames = [{ transform: markerShift(index, direction, startProgress) }];
         const alreadyArriving = startProgress >= .5;
         if (wraps(index, direction) && alreadyArriving !== change) {
           const halfway = (.5 - startProgress) / (endProgress - startProgress);
@@ -207,11 +215,8 @@
             { transform: markerShift(index, direction, .5, change), offset: halfway }
           );
         }
-        markerFrames.push({ transform: to.shift });
+        markerFrames.push({ transform: markerShift(index, direction, endProgress) });
         animations.push(marker.animate(markerFrames, options));
-        for (const i of [index, neighbor(index, direction)]) {
-          if (tabItems[i]) animations.push(move(tabItems[i], from.lift(i), to.lift(i)));
-        }
       }
       const motion = { animations, velocity, change, target, direction };
       glide = motion;
@@ -245,6 +250,7 @@
       if (playback) reset();
       const interrupted = glide;
       const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
+      measureMarkerStops();
       hand = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
         index: tabs.indexOf(getTab()), width: scroller.clientWidth,
@@ -338,9 +344,10 @@
       if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
       reset();
+      syncMarker();
     }, { passive: true });
     window.addEventListener('pagehide', reset);
     reduce.addEventListener?.('change', reset);
-    return { reset, navigate, warm };
+    return { reset, navigate, warm, syncMarker };
   };
 })();
