@@ -164,7 +164,8 @@
       const closing = smooth(phase(t, 3190, 3680));
       const progress = opening * (1 - closing);
       const depth = smooth(phase(t, 127, 680));
-      const move = smooth(phase(t, 1130, 1720));
+      // Keep the mark at the portal's exact center until the ring has finished tilting.
+      const move = smooth(phase(t, 1710, 2520));
       const small = smooth(phase(t, 3730, 4480));
 
       logo.style.opacity = depth;
