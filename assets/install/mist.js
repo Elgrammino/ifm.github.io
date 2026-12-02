@@ -12,7 +12,7 @@
     precision highp float;
     uniform vec2 resolution;
     uniform float seconds;
-    uniform bool detail;
+    uniform float focus;
     uniform vec2 origin;
     out vec4 pixel;
 
@@ -49,11 +49,9 @@
       float t=seconds;
       vec2 limeCenter=vec2(.035+sin(t*.16)*.077,.45);
       vec2 violetCenter=vec2(.965+sin(t*.19+1.)*.083,.32);
-      if(detail) {
-        uv=mix(origin,uv,.68);
-        limeCenter=origin+vec2(-.18+sin(t*.16)*.077,.10);
-        violetCenter=origin+vec2(.18+sin(t*.19+1.)*.083,-.08);
-      }
+      uv=mix(uv,mix(origin,uv,.68),focus);
+      limeCenter=mix(limeCenter,origin+vec2(-.18+sin(t*.16)*.077,.10),focus);
+      violetCenter=mix(violetCenter,origin+vec2(.18+sin(t*.19+1.)*.083,-.08),focus);
       float lime=plume(uv,limeCenter,1.,t+3.)*.57;
       float violet=plume(uv,violetCenter,-1.,t+28.)*.66;
       float total=lime+violet;
@@ -64,14 +62,12 @@
       // Bake the dark base into the pixel so the GPU canvas never supplies a bright transparent color.
       const vec3 base=vec3(5.,4.,7.)/255.;
       const vec3 ceiling=vec3(44.,55.,71.)/255.;
-      pixel=detail
-        ? vec4(mix(vec3(.12,.09,.18),color,.66),.92*smoothstep(.012,.29,total))
-        : vec4(min(mix(base,color,opacity),ceiling),1.);
+      pixel=vec4(min(mix(base,color,opacity),ceiling),1.);
     }`;
 
-  function makeRenderer(target, detail = false) {
+  function makeRenderer(target) {
     const gl = target.getContext('webgl2', {
-      alpha: detail, premultipliedAlpha: false, antialias: false,
+      alpha: false, antialias: false,
       depth: false, stencil: false, powerPreference: 'low-power'
     });
     if (!gl) return null;
@@ -104,8 +100,8 @@
     const resolution = gl.getUniformLocation(program, 'resolution');
     const seconds = gl.getUniformLocation(program, 'seconds');
     const origin = gl.getUniformLocation(program, 'origin');
+    const focus = gl.getUniformLocation(program, 'focus');
     gl.useProgram(program);
-    gl.uniform1i(gl.getUniformLocation(program, 'detail'), Number(detail));
     return {
       resize() {
         const width = Math.max(1, target.clientWidth);
@@ -117,9 +113,10 @@
         gl.viewport(0, 0, target.width, target.height);
         gl.uniform2f(resolution, target.width, target.height);
       },
-      draw(time, x = .5, y = .5) {
+      draw(time, x = .5, y = .5, focusAmount = 0) {
         gl.uniform1f(seconds, time);
         gl.uniform2f(origin, x, y);
+        gl.uniform1f(focus, focusAmount);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
@@ -128,6 +125,14 @@
   let renderer, unavailable = false, frame = 0, last = 0, elapsed = 0;
   let transition, transitionLayer, transitionField, transitionCanvas, transitionRenderer, transitionFrame = 0;
   let triedTransitionRenderer = false;
+  const duration = 1680;
+  const revealDelay = 500;
+  const revealDuration = 960;
+  // The return mirrors the opacity curve rather than introducing a different ease.
+  const revealEase = 'cubic-bezier(.22,.62,.35,1)';
+  const returnEase = 'cubic-bezier(.65,0,.78,.38)';
+  const ease = t => t * t * (3 - 2 * t);
+  const unit = t => Math.max(0, Math.min(1, t));
 
   function stopTransition() {
     cancelAnimationFrame(transitionFrame);
@@ -136,36 +141,69 @@
     transition = null;
     if (transitionLayer) {
       transitionLayer.hidden = true;
-      transitionLayer.classList.remove('leaving');
+      transitionLayer.classList.remove('settled');
+      if (transitionLayer.parentElement !== document.body) document.body.append(transitionLayer);
     }
-    document.body.classList.remove('sheet-mist-gathering');
+    document.body.classList.remove('sheet-mist-gathering','sheet-has-mist');
+  }
+
+  function paintTransition(state, time) {
+    // A nested return still has a detail page on the far side of the fade.
+    if (state.phase === 'out' && state.keepOpen) time = Math.max(time, 870);
+    const coverage = 1 - (1 - unit(time / 580)) ** 2;
+    state.focus = 1 - ease(unit((time - 460) / 850));
+    const radius = state.reach * (.06 + 2.10 * coverage);
+    transitionLayer.style.opacity = ease(unit(time / 390));
+    transitionLayer.style.setProperty('--sheet-mist-base', ease(unit((time - 430) / 440)));
+    transitionLayer.style.setProperty('--sheet-mist-radius', radius + 'px');
+    transitionLayer.style.setProperty('--sheet-mist-core', radius * .55 + 'px');
+    document.body.classList.toggle('sheet-mist-gathering', state.phase === 'in' && time < 455 && !state.keepOpen);
+    if (state.outgoing) {
+      state.outgoing.style.opacity = 1 - Math.min(1, Math.max(0, (time - 490) / 610));
+    }
+  }
+
+  function settleBackground() {
+    const sheet = document.getElementById('sh');
+    if (!transition || sheet?.style.display !== 'block') { stopTransition(); return; }
+    transition.outgoing?.remove();
+    transition.outgoing = null;
+    transition.phase = 'idle';
+    transitionLayer.style.transform = '';
+    transitionLayer.classList.add('settled');
+    paintTransition(transition, duration);
+    sheet.prepend(transitionLayer);
   }
 
   function tickTransition(now) {
     const state = transition;
-    const time = Math.max(0, now - state.started);
-    if (time >= state.duration) { stopTransition(); return; }
-    const expansion = Math.min(1, time / state.gather);
-    const fill = 1 - (1 - expansion) ** 2;
-    const fade = Math.max(0, (time - state.fadeAt) / (state.duration - state.fadeAt));
-    transitionLayer.style.opacity = Math.min(1, time / 320) * (1 - fade * fade * (3 - 2 * fade));
-    const radius = state.reach * (.09 + 1.28 * fill);
-    transitionLayer.style.setProperty('--sheet-mist-radius', radius + 'px');
-    transitionLayer.style.setProperty('--sheet-mist-core', radius * .55 + 'px');
-    if (time >= 455) document.body.classList.remove('sheet-mist-gathering');
-    if (state.outgoing) {
-      state.outgoing.style.opacity = 1 - Math.min(1, Math.max(0, (time - 490) / 610));
+    if (!state) return;
+    const age = Math.max(0, now - state.started);
+    if (state.phase !== 'idle') {
+      if (age >= duration) {
+        if (state.phase === 'in' || state.keepOpen) settleBackground();
+        else stopTransition();
+        if (!transition) return;
+      } else {
+        // The same spread, opacity and backing curve run in the opposite direction.
+        const time = state.phase === 'out' ? duration - age : age;
+        paintTransition(state, time);
+      }
     }
-    if (transitionRenderer && now - state.last >= 33) {
-      transitionRenderer.draw(state.seed + time / 460, state.x, 1 - state.y);
+    if (transitionRenderer && now - state.last >= 42) {
+      const direction = state.phase === 'out' ? -1 : 1;
+      state.flow += direction * Math.min(.09, Number.isFinite(state.last) ? (now - state.last) / 1000 : 0);
+      transitionRenderer.draw(state.flow, state.x, 1 - state.y, state.focus);
       state.last = now;
     }
     transitionFrame = requestAnimationFrame(tickTransition);
   }
 
-  function startTransition({ x, y, phase, outgoing }) {
-    if (reduced.matches || document.hidden) { outgoing?.remove(); return false; }
-    stopTransition();
+  function startTransition({ x, y, phase, outgoing, instant = false, keepOpen = false, offset = 0 }) {
+    if (document.hidden || (phase === 'out' && reduced.matches)) { outgoing?.remove(); return false; }
+    const previous = transition;
+    cancelAnimationFrame(transitionFrame);
+    previous?.outgoing?.remove();
     if (!transitionLayer) {
       transitionLayer = document.createElement('div');
       transitionLayer.className = 'sheet-mist-layer';
@@ -184,32 +222,41 @@
       transitionCanvas.addEventListener('webglcontextrestored', () => { triedTransitionRenderer = false; });
     }
     const opening = phase === 'in';
-    if (opening) document.body.classList.add('sheet-mist-gathering');
-    transitionLayer.classList.toggle('leaving', !opening);
-    transitionLayer.style.opacity = 0;
+    document.body.classList.add('sheet-has-mist');
+    transitionLayer.classList.remove('settled');
+    transitionLayer.style.transform = '';
+    document.body.append(transitionLayer);
     transitionLayer.hidden = false;
     if (!triedTransitionRenderer) {
       triedTransitionRenderer = true;
-      try { transitionRenderer = makeRenderer(transitionCanvas, true); } catch { transitionRenderer = null; }
+      try { transitionRenderer = makeRenderer(transitionCanvas); } catch { transitionRenderer = null; }
       transitionField.classList.toggle('is-rendering', Boolean(transitionRenderer));
     }
     const bounds = transitionLayer.getBoundingClientRect();
-    x = Math.max(0, Math.min(bounds.width, x - bounds.left));
-    y = Math.max(0, Math.min(bounds.height, y - bounds.top));
+    x = !opening && previous ? previous.x * bounds.width : Math.max(0, Math.min(bounds.width, x - bounds.left));
+    y = !opening && previous ? previous.y * bounds.height : Math.max(0, Math.min(bounds.height, y - bounds.top));
     transitionLayer.style.setProperty('--sheet-mist-x', x + 'px');
     transitionLayer.style.setProperty('--sheet-mist-y', y + 'px');
+    if (offset) transitionLayer.style.transform = 'translateX(' + offset + 'px)';
     transition = {
-      outgoing, x:x / bounds.width, y:y / bounds.height,
+      outgoing, phase, keepOpen:keepOpen || Boolean(outgoing), x:x / bounds.width, y:y / bounds.height,
       reach:Math.hypot(Math.max(x, bounds.width - x), Math.max(y, bounds.height - y)),
-      started:performance.now(), seed:elapsed, last:-Infinity,
-      gather:opening?580:290, fadeAt:opening?640:350, duration:opening?1680:980
+      started:performance.now(), flow:previous?.flow ?? elapsed, last:-Infinity
     };
     transitionRenderer?.resize();
-    cancelAnimationFrame(transitionFrame);
-    transitionFrame = requestAnimationFrame(tickTransition);
+    if (instant || reduced.matches) settleBackground();
+    else paintTransition(transition, opening ? 0 : duration);
+    transitionRenderer?.draw(transition.flow, transition.x, 1 - transition.y, transition.focus);
+    if (!reduced.matches) transitionFrame = requestAnimationFrame(tickTransition);
     return true;
   }
-  window.IFMMist = { startTransition, stopTransition };
+
+  function dismissBackground() {
+    if (transition?.phase !== 'out') stopTransition();
+  }
+
+  window.IFMMist = { startTransition, stopTransition, settleBackground, dismissBackground,
+    timings:{ duration, revealDelay, revealDuration, revealEase, returnEase } };
   function pause() {
     cancelAnimationFrame(frame);
     frame = last = 0;
@@ -236,7 +283,15 @@
     if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
   function resize() {
-    if (transition) stopTransition();
+    if (transition) {
+      const width = transitionLayer.clientWidth, height = transitionLayer.clientHeight;
+      const x = transition.x * width, y = transition.y * height;
+      transition.reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+      transitionLayer.style.setProperty('--sheet-mist-x', x + 'px');
+      transitionLayer.style.setProperty('--sheet-mist-y', y + 'px');
+      transitionRenderer?.resize();
+      transitionRenderer?.draw(transition.flow, transition.x, 1 - transition.y, transition.focus);
+    }
     if (!renderer) return;
     renderer.resize();
     renderer.draw(elapsed);
@@ -251,10 +306,30 @@
   });
   canvas.addEventListener('webglcontextrestored', () => { unavailable = false; sync(); });
   window.addEventListener('pagehide', pause);
-  window.addEventListener('pagehide', stopTransition);
+  function suspendTransition() {
+    cancelAnimationFrame(transitionFrame);
+    transitionFrame = 0;
+    if (transition && transition.phase !== 'idle') settleBackground();
+  }
+  function resumeTransition() {
+    if (transition && !document.hidden && !reduced.matches && !transitionFrame) {
+      transition.last = -Infinity;
+      transitionFrame = requestAnimationFrame(tickTransition);
+    }
+  }
+  window.addEventListener('pagehide', suspendTransition);
   window.addEventListener('pageshow', sync);
+  window.addEventListener('pageshow', resumeTransition);
   window.addEventListener('resize', resize, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopTransition(); sync(); });
-  reduced.addEventListener?.('change', () => { if (reduced.matches) stopTransition(); sync(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) suspendTransition();
+    else resumeTransition();
+    sync();
+  });
+  reduced.addEventListener?.('change', () => {
+    if (reduced.matches) suspendTransition();
+    else resumeTransition();
+    sync();
+  });
   sync();
 })();

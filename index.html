@@ -439,7 +439,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v68</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v69</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -638,7 +638,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v68 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v69 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1013,8 +1013,8 @@ function sheetVeilOrigin(){
   y:rect?.height ? rect.top+rect.height/2 : (visible?.offsetTop||0)+(visible?.height||window.innerHeight)/2
  };
 }
-function sheetMist(phase,point=sheetVeilOrigin(),outgoing){
- return !reduceMotion() && window.IFMMist?.startTransition({...point,phase,outgoing});
+function sheetMist(phase,point=sheetVeilOrigin(),options){
+ return window.IFMMist?.startTransition({...point,phase,...options});
 }
 function snapshotSheet(sheet){
  const snapshot=sheet.cloneNode(true), scroll=sheet.scrollTop;
@@ -1024,6 +1024,7 @@ function snapshotSheet(sheet){
  snapshot.setAttribute('aria-hidden','true');
  snapshot.setAttribute('inert','');
  snapshot.classList.add('sheet-mist-source');
+ snapshot.querySelector('.sheet-mist-layer')?.remove();
  for(const child of snapshot.querySelectorAll('[id]'))child.removeAttribute('id');
  document.body.append(snapshot);
  snapshot.scrollTop=scroll;
@@ -1036,9 +1037,8 @@ function sh(h,instant=false,detail){
  const useMist=(first||nested)&&!instant&&sheet.animate&&!triggerFromKeyboard&&!reduceMotion()&&window.IFMMist;
  const mistOrigin=useMist?sheetVeilOrigin():undefined;
  const outgoing=useMist&&nested?snapshotSheet(sheet):undefined;
- if(instant)window.IFMMist?.stopTransition();
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
- if(nested)detailTrail.push({nodes:[...sheet.childNodes],scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
+ if(nested)detailTrail.push({nodes:[...sheet.childNodes].filter(node=>!node.classList?.contains('sheet-mist-layer')),scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
  detailRoute=detail!==undefined;
  if(detailRoute){openEventId=detail;saveResume()}
  sheetMotion?.cancel();
@@ -1055,10 +1055,14 @@ function sh(h,instant=false,detail){
  sheet.style.display='block';
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
- if((first||nested) && !instant && sheet.animate){
-  const mist=useMist&&sheetMist('in',mistOrigin,outgoing);
-  animateSheet(sheet,[{opacity:0},{opacity:1}],mist?680:110,undefined,
-   mist?{delay:550,easing:'cubic-bezier(.22,.62,.35,1)'}:undefined);
+ if(first||nested){
+  const mist=useMist&&sheetMist('in',mistOrigin,{outgoing});
+  const timing=window.IFMMist?.timings;
+  if(!mist)sheetMist('in',mistOrigin,{instant:true});
+  if(!instant && sheet.animate)animateSheet(sheet,[{opacity:0},{opacity:1}],mist?timing.revealDuration:110,undefined,
+   mist?{delay:timing.revealDelay,easing:timing.revealEase}:undefined);
+ }else if(!sheet.querySelector?.('.sheet-mist-layer')){
+  sheetMist('in',mistOrigin,{instant:true});
  }
  if(location.hash!=='#detail'||nested)history.pushState({sheet:true,detailDepth:detailTrail.length+1},'','#detail');
 }
@@ -1091,6 +1095,7 @@ function dismissSheet(){
  detailRoute=false;
  document.body.classList.remove('sheet-moving');
  sheet.style.display='none';
+ window.IFMMist?.dismissBackground();
  sheetMotion?.cancel();
  sheetMotion=null;
  cancelSwipeMotion();
@@ -1133,8 +1138,11 @@ function closeSh(animate=true,updateHistory=true){
  if(reduceMotion() || triggerFromKeyboard){
   animateSheet(sheet,[from,{opacity:0}],110,finish);
  }else{
-  const mist=sheetMist('out');
-  animateSheet(sheet,[from,{opacity:0}],mist?370:195,finish,mist?{delay:170}:undefined);
+  const mist=sheetMist('out',undefined,{keepOpen:nested});
+  const timing=window.IFMMist?.timings;
+  animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
+   delay:timing.duration-timing.revealDelay-timing.revealDuration,easing:timing.returnEase
+  }:undefined);
  }
 }
 window.addEventListener('popstate',event=>{
@@ -1195,7 +1203,7 @@ function settleSwipe(position,velocity,width,dismiss,veilPoint){
   resetBackdrop();
  };
  if(!window.requestAnimationFrame || reduceMotion()){finish();return}
- if(dismiss && veilPoint)sheetMist('out',veilPoint);
+ if(dismiss && veilPoint)sheetMist('out',veilPoint,{keepOpen:detailTrail.length>0,offset:position});
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
@@ -1257,7 +1265,7 @@ swipeSheet.addEventListener?.("pointerdown",event=>{
  swipe={id:event.pointerId,x,y:event.clientY,dx:start,start,width,active:Boolean(interrupted),
   samples:[{x,t}],interrupted};
  if(interrupted){
-  window.IFMMist?.stopTransition();
+  window.IFMMist?.settleBackground();
   cancelSwipeMotion();
   paintDrag(start,width);
   swipeSheet.setPointerCapture?.(event.pointerId);
@@ -1275,7 +1283,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
    swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
   }
   sheetMotion?.cancel();
-  window.IFMMist?.stopTransition();
+  window.IFMMist?.settleBackground();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
  swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);

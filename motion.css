@@ -175,22 +175,28 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 /* ── Лист деталей: размытие фона ──────────────────────────────────────── */
 .sheet-open .sheet-backdrop { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
 .sheet-open.sheet-mist-gathering .sheet-backdrop { opacity:0; }
+.sheet-has-mist #sh { background:transparent; isolation:isolate; }
 .sheet-mist-layer {
   position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0; overflow:hidden;
+  max-inline-size:560px; margin-inline:auto;
   -webkit-mask-image:radial-gradient(circle at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 var(--sheet-mist-core,0px), transparent var(--sheet-mist-radius,1px));
   mask-image:radial-gradient(circle at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 var(--sheet-mist-core,0px), transparent var(--sheet-mist-radius,1px));
   -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
 }
-.sheet-mist-layer.leaving { z-index:10; }
+.sheet-mist-layer::before {
+  content:""; position:absolute; inset:0;
+  opacity:var(--sheet-mist-base,0); background:#08060c;
+}
+.sheet-mist-layer.settled {
+  z-index:-1; -webkit-mask-image:none; mask-image:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
 .sheet-mist-field { position:absolute; inset:0; }
 .sheet-mist-field canvas { display:block; inline-size:100%; block-size:100%; }
 .sheet-mist-source { z-index:7; pointer-events:none; scrollbar-width:none; }
-.sheet-mist-field.ifm-atmosphere { --mist-opacity:1.55; }
-.sheet-mist-field.ifm-atmosphere::before { left:-11%; top:1%; animation-duration:2.6s; }
-.sheet-mist-field.ifm-atmosphere::after { right:-11%; bottom:0; animation-duration:2.9s; }
-.sheet-mist-field.ifm-atmosphere.is-rendering canvas { opacity:1; transition:none; }
+.sheet-mist-field.ifm-atmosphere.is-rendering canvas { transition:none; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet-mist-layer,.sheet-mist-source { display:none !important; }
+  .sheet-mist-layer:not(.settled),.sheet-mist-source { display:none !important; }
 }
 
 /* ── Искры избранного ─────────────────────────────────────────────────── */
