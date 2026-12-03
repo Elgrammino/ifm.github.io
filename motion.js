@@ -10,38 +10,57 @@
   const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const EASE = 'cubic-bezier(.16,1,.3,1)';
   const navButtons = Array.from(document.querySelectorAll('#nv [data-view]'));
+  const scroller = document.getElementById('app-scroll');
   const navIndex = () => navButtons.findIndex(b => b.getAttribute('aria-current') === 'page');
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
   /* ── 3. Свет под пальцем на карточках ───────────────────────────────── */
   const GLOW = '.cd, .next-event, .ann > .event-ticket';
-  let glowEl = null, glowPointer = null, glowTimer = 0;
-  const place = (el, e) => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  let glow, glowPointer, glowTimer, glowFrame, pointer;
+  const place = () => {
+    glowFrame = undefined;
+    if (!glow || !glow.isConnected) return;
+    const r = glow.getBoundingClientRect();
+    glow.firstElementChild.style.transform = `translate3d(${pointer.x-r.left-240}px,${pointer.y-r.top-240}px,0)`;
   };
   const unglow = () => {
     clearTimeout(glowTimer);
-    if (glowEl) glowEl.classList.remove('glow');
-    glowEl = null;
-    glowPointer = null;
+    if (glowFrame !== undefined) cancelAnimationFrame(glowFrame);
+    glowFrame = glowPointer = undefined;
+    if (!glow) return;
+    const layer = glow;
+    glow = undefined;
+    layer.classList.remove('on');
+    setTimeout(()=>layer.remove(),260);
+  };
+  const lightAt = (card, event) => {
+    pointer = {x:event.clientX,y:event.clientY};
+    if (card !== glow?.parentElement) {
+      unglow();
+      if (!card) return;
+      glow = document.createElement('span');
+      glow.className = 'card-touch-light';
+      glow.setAttribute('aria-hidden','true');
+      glow.append(document.createElement('span'));
+      card.append(glow);
+      place();
+      glow.classList.add('on');
+    } else if (glowFrame === undefined) {
+      glowFrame = requestAnimationFrame(place);
+    }
   };
   document.addEventListener('pointerdown', e => {
-    if (reduce.matches) return;
-    const el = e.target.closest && e.target.closest(GLOW);
+    if (reduce.matches || !e.isPrimary || body.classList.contains('tab-moving')) return;
+    const el = e.target.closest?.(GLOW);
     if (!el) return;
-    unglow(); glowEl = el; glowPointer = e.pointerId; place(el, e); el.classList.add('glow');
+    clearTimeout(glowTimer);
+    lightAt(el,e);
+    glowPointer = e.pointerId;
   }, { passive: true });
   document.addEventListener('pointermove', e => {
     if (reduce.matches) return;
-    if (e.pointerType === 'mouse') {
-      const el = e.target.closest && e.target.closest(GLOW);
-      if (el !== glowEl) { unglow(); if (el) { glowEl = el; el.classList.add('glow'); } }
-      if (glowEl) place(glowEl, e);
-    } else if (e.pointerId === glowPointer && body.classList.contains('tab-moving')) {
-      unglow();
-    }
+    if (body.classList.contains('tab-moving')) { unglow(); return; }
+    if (e.pointerType === 'mouse') lightAt(e.target.closest?.(GLOW),e);
   }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
     if (e.pointerType !== 'mouse' && glowPointer === e.pointerId) glowTimer = setTimeout(unglow, 140);
@@ -49,11 +68,18 @@
   window.addEventListener('blur', unglow);
   reduce.addEventListener?.('change', unglow);
 
-  /* ── 4. Навигация: лёгкая вибрация ─────────────────────────────────── */
-  navButtons.forEach(btn => btn.addEventListener('click', () => {
-    if (reduce.matches) return;
-    buzz(8);
-  }));
+  function pulseOutline(host, color, duration) {
+    const outline = document.createElement('span');
+    outline.className = 'motion-outline';
+    outline.setAttribute('aria-hidden','true');
+    outline.style.color = color;
+    host.append(outline);
+    const remove = () => outline.remove();
+    outline.animate([
+      { transform:'scale(1)', opacity:.55 },
+      { transform:'scale(1.025)', opacity:0 }
+    ], { duration, easing:'ease-out' }).finished.then(remove,remove);
+  }
 
   /* ── 5. Искры при добавлении в избранное ────────────────────────────── */
   function burst(button) {
@@ -87,7 +113,6 @@
     savedEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Заметка сохранена на этом устройстве</span>';
     host.appendChild(savedEl);
     if (!reduce.matches) {
-      area.animate([{ boxShadow: '0 0 0 0 rgb(213 255 114 / .5)' }, { boxShadow: '0 0 0 5px rgb(213 255 114 / 0)' }], { duration: 650, easing: 'ease-out' });
       savedEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
     const el = savedEl;
@@ -125,6 +150,14 @@
     return ev ? 'e' + ev.getAttribute('data-open-event') : el.className + i;
   };
   const timeNodes = () => Array.from(view.querySelectorAll('.schedule-time, .tm, .event-cue time, .next-event time'));
+  const portraitObserver = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) target.classList.toggle('is-outside',!isIntersecting);
+  }, {root:scroller,rootMargin:'80px 0px'});
+  function observePortraits() {
+    if (!portraitObserver) return;
+    portraitObserver.disconnect();
+    for (const portrait of view.querySelectorAll('.portrait-shine')) portraitObserver.observe(portrait);
+  }
   function snapTimes() {
     timeContext = currentContext();
     timeSnap = {};
@@ -141,25 +174,31 @@
         el.animate([{ opacity: .48 }, { opacity: 1 }], { duration: 200, easing: EASE });
         return;
       }
-      el.animate([{ transform: 'translateY(70%)', opacity: 0, color: '#f7dcb1' }, { transform: 'none', opacity: 1 }], { duration: 620, easing: EASE });
+      el.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: EASE });
       const card = el.closest('.cd, .event-ticket');
-      if (card) card.animate([{ boxShadow: '0 0 0 0 rgb(247 220 177 / .55)' }, { boxShadow: '0 0 0 6px rgb(247 220 177 / 0)' }], { duration: 900, easing: 'ease-out' });
+      if (card && !card.querySelector('.motion-outline')) pulseOutline(card,'var(--gold)',900);
     });
     const c = view.querySelector('.cd');
     if (newsFirst && c && c.textContent !== newsFirst) {
       c.animate([{ opacity: 0, transform: 'translateY(-18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.3,1.3,.5,1)' });
-      c.animate([{ boxShadow: '0 0 0 0 rgb(213 255 114 / .5)' }, { boxShadow: '0 0 0 7px rgb(213 255 114 / 0)' }], { duration: 1000, easing: 'ease-out' });
+      pulseOutline(c,'var(--lime)',1000);
     }
+  }
+  function refreshTimes() {
+    if (!body.classList.contains('loading') && !body.classList.contains('tab-moving') && currentContext() === timeContext) highlightChanges();
+    snapTimes();
   }
   // подключаемся к жизненному циклу экрана: сравнение до и после перерисовки
   new MutationObserver(() => {
-    if (!body.classList.contains('loading') && !body.classList.contains('tab-moving') && currentContext() === timeContext) highlightChanges();
-    snapTimes();
+    refreshTimes();
+    observePortraits();
   }).observe(view, { childList: true });
+  view.addEventListener('ifm:schedule-refresh', refreshTimes);
+  view.addEventListener('ifm:day-change', snapTimes);
   setTimeout(snapTimes, 0);
+  observePortraits();
 
   /* ── 10. Потяни вниз, чтобы обновить программу ──────────────────────── */
-  const scroller = document.getElementById('app-scroll');
   const bar = document.createElement('div');
   bar.className = 'ptr-bar'; bar.setAttribute('aria-hidden', 'true');
   const ptr = document.createElement('div');
@@ -169,6 +208,7 @@
   const ptrText = ptr.querySelector('span'), ring = ptr.querySelector('.ring');
   const THRESHOLD = 74;
   let startY = 0, startX = 0, pull = 0, active = false, busy = false, decided = false;
+  let pullFrame, hideTimer;
 
   const setPull = d => {
     const eased = Math.min(110, d * .55);
@@ -176,13 +216,20 @@
     ptr.style.opacity = String(Math.min(1, p * 1.2));
     ptr.style.transform = `translate(-50%, ${Math.min(eased, 70) - 50}px) scale(${.85 + .15 * p})`;
     ring.style.strokeDashoffset = String(62.8 * (1 - p));
-    ptrText.textContent = d >= THRESHOLD ? 'Отпустите' : 'Потяните';
+    const label = d >= THRESHOLD ? 'Отпустите' : 'Потяните';
+    if (ptrText.textContent !== label) ptrText.textContent = label;
+  };
+  const cancelPullPaint = () => {
+    if (pullFrame !== undefined) cancelAnimationFrame(pullFrame);
+    pullFrame = undefined;
   };
   const hidePtr = () => {
+    cancelPullPaint();
+    clearTimeout(hideTimer);
     ptr.style.transition = 'opacity 240ms ease, transform 320ms ease';
     ptr.style.opacity = '0';
     ptr.style.transform = 'translate(-50%, -60px)';
-    setTimeout(() => { ptr.style.transition = ''; ptr.className = 'ptr'; ring.style.strokeDashoffset = ''; }, 340);
+    hideTimer = setTimeout(() => { ptr.style.transition = ''; ptr.className = 'ptr'; ring.style.strokeDashoffset = ''; }, 340);
   };
   const canStart = e => !e.defaultPrevented && !busy && !reduce.matches && scroller?.contains(e.target) &&
     scroller.scrollTop <= 0 && !body.classList.contains('loading') && !body.classList.contains('sheet-open') &&
@@ -202,14 +249,22 @@
       if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
       decided = true;
       if (dy <= 0 || Math.abs(dx) * 1.15 > dy || scroller.scrollTop > 0 || body.classList.contains('tab-dragging')) { active = false; return; }
+      clearTimeout(hideTimer);
+      ptr.className = 'ptr';
       ptr.style.transition = '';
     }
     pull = Math.max(0, dy - 8);
-    setPull(pull);
+    if (pullFrame === undefined) {
+      pullFrame = requestAnimationFrame(() => {
+        pullFrame = undefined;
+        setPull(pull);
+      });
+    }
   }, { passive: true });
   const endPull = async event => {
     if (!active) return;
     active = false;
+    cancelPullPaint();
     if (!pull) return;
     if (event.type === 'touchcancel' || pull < THRESHOLD || reduce.matches) { hidePtr(); pull = 0; return; }
     pull = 0; busy = true;

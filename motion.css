@@ -1,9 +1,6 @@
 /* МФИ 2027 — слой движения. Только transform и opacity там, где это возможно.
    Подключается после основных стилей. При «уменьшении движения» всё отключается в конце файла. */
 
-@property --glow { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-
 :root {
   --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
   --ease-spring: cubic-bezier(.34, 1.45, .5, 1);
@@ -19,7 +16,7 @@
 .launch-background {
   background:var(--portal-stage);
 }
-.launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; filter:none; }
+.launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; filter:none; transform-origin:0 0; }
 .launch-logo::before,.launch-logo::after { display:none; }
 .splash:not(.launch-active) .launch-logo { top:50%; left:50%; width:128px; transform:translate(-50%,-50%); }
 .splash .launch-particles { position:absolute; }
@@ -95,7 +92,9 @@
   width:calc((100% - 4 * var(--space-1)) / 3); z-index:-1; pointer-events:none;
   border-radius:8px; background:var(--surface);
   transform:translate3d(calc(var(--schedule-day) * (100% + var(--space-1))),0,0);
+  transition:transform var(--motion-slide) var(--nav-ease);
 }
+@media (prefers-reduced-motion:reduce) { .schedule-day-marker { transition:none; } }
 .schedule-day {
   display:grid; justify-items:start; gap:0; min-height:54px;
   border:0; border-radius:8px; padding:var(--space-2) clamp(8px,2.4vw,16px);
@@ -161,47 +160,71 @@
 .loading .skip { visibility:hidden; }
 
 /* ── «Идёт сейчас»: пульс и бегущий свет по кромке билета ─────────────── */
-.ann-live::before { animation: live-pulse 1.9s ease-out infinite; }
+.ann-live { position:relative; }
+.ann-live::after, #nv button[data-unread]::before {
+  content:""; position:absolute; pointer-events:none; border-radius:50%;
+  background:var(--lime); animation:live-pulse 1.9s ease-out infinite;
+}
+.ann-live::after { width:9px; height:9px; inset-inline-start:0; top:calc(50% - 4.5px); }
 @keyframes live-pulse {
-  0%   { box-shadow: 0 0 0 0 rgb(213 255 114 / .55); }
-  70%  { box-shadow: 0 0 0 10px rgb(213 255 114 / 0); }
-  100% { box-shadow: 0 0 0 0 rgb(213 255 114 / 0); }
+  from { transform:scale(1); opacity:.45; }
+  70%, to { transform:scale(3.2); opacity:0; }
 }
 .ann > .event-ticket { position: relative; isolation: isolate; }
-.ann > .event-ticket::before {
-  content: "";
+.ticket-rim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   padding: 1px;
   pointer-events: none;
-  background: conic-gradient(from var(--turn),
+  overflow:hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.ticket-rim::before {
+  content:""; position:absolute; left:50%; top:50%; width:320%; height:320%;
+  background: conic-gradient(
     rgb(255 255 255 / .06) 0 55%,
     rgb(247 220 177 / .9) 78%,
     rgb(163 92 255 / .95) 90%,
     rgb(255 255 255 / .06) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: ticket-turn 14s linear infinite;
 }
-.ann:has(.ann-live) > .event-ticket::before { animation-duration: 6s; }
-@keyframes ticket-turn { to { --turn: 360deg; } }
+.ann:has(.ann-live) .ticket-rim::before { animation-duration: 6s; }
+@keyframes ticket-turn {
+  from { transform:translate(-50%,-50%) rotate(0turn); }
+  to { transform:translate(-50%,-50%) rotate(1turn); }
+}
+.tab-moving .ticket-rim::before,.tab-moving .portrait-shine::before,
+.portrait-shine.is-outside::before,
+.sheet-open .ticket-rim::before,.sheet-open .portrait-shine::before {
+  animation-play-state:paused;
+}
 
 /* ── Карточки: свет под пальцем и пружинистое нажатие ─────────────────── */
 .cd, .next-event, .ann > .event-ticket {
-  --mx: 50%; --my: 50%;
-  transition: --glow 320ms ease, transform 520ms var(--ease-spring);
-  background-image: radial-gradient(240px circle at var(--mx) var(--my),
-    rgb(247 220 177 / calc(var(--glow) * .15)), transparent 68%), var(--motion-base, none);
+  position:relative;
+  transition: transform 520ms var(--ease-spring);
 }
-.ann > .event-ticket { --motion-base: linear-gradient(155deg,#241435,#20122f 64%,#251637); }
-.cd.glow, .next-event.glow, .ann > .event-ticket.glow { --glow: 1; }
+.ann > .event-ticket { background-image:linear-gradient(155deg,#241435,#20122f 64%,#251637); }
+.card-touch-light {
+  position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none;
+  opacity:0; transition:opacity 240ms ease;
+}
+.card-touch-light.on { opacity:1; }
+.card-touch-light > span {
+  position:absolute; inset:0 auto auto 0; width:480px; height:480px;
+  background:radial-gradient(circle closest-side, rgb(247 220 177 / .15), transparent 68%);
+}
+.motion-outline { position:absolute; inset:0; border:1px solid currentColor; border-radius:inherit; pointer-events:none; }
 @media (hover: hover) and (pointer: fine) {
-  .cd[role="button"]:active, button.cd:active, .cd:has(.event-open:active), .cd:has(.st:active) { transform: scale(.985); transition-duration: 0s, 90ms; }
+  .cd[role="button"]:active, button.cd:active, .cd:has(.event-open:active), .cd:has(.st:active) { transform: scale(.985); transition-duration: 90ms; }
 }
 
-nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
+#nv button[data-unread]::before {
+  top:5px; left:calc(50% + 10px); width:6px; height:6px; animation-duration:2.2s;
+}
 
 /* ── Лист деталей: размытие фона ──────────────────────────────────────── */
 .sheet-open .sheet-backdrop { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
@@ -271,8 +294,8 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 
 /* ── Уважаем настройку «уменьшить движение» ───────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .ann-live::before, .ann > .event-ticket::before,
-  nav button[data-unread]::after, .hero, .cd { animation: none !important; }
+  .ticket-rim::before { animation:none; transform:translate(-50%,-50%); }
+  .ann-live::after, #nv button[data-unread]::before { display:none; }
   .cd, .next-event, .ann > .event-ticket { transition-duration: 0s !important; }
   .ptr-bar::before, .ptr.spin svg { animation: none !important; }
   .note-saved path { animation: none !important; stroke-dashoffset: 0; }

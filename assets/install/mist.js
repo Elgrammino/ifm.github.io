@@ -155,6 +155,10 @@
   let renderer, unavailable = false, frame = 0, last = 0, elapsed = 0;
   let transition, transitionLayer, transitionField, transitionCanvas, transitionRenderer, transitionFrame = 0;
   let triedTransitionRenderer = false, warmPending = false;
+  let detailScrollUntil = 0;
+  document.getElementById('sh')?.addEventListener('scroll', () => {
+    detailScrollUntil = performance.now() + 150;
+  }, {passive:true});
   const duration = 1560;
   const revealDelay = 470;
   const revealDuration = 820;
@@ -234,7 +238,8 @@
       }
     }
     const interval = state.phase === 'idle' ? 42 : 1000 / 60;
-    if (transitionRenderer && now - state.last + 1 >= interval) {
+    if (transitionRenderer && (state.phase !== 'idle' || now >= detailScrollUntil) &&
+        now - state.last + 1 >= interval) {
       const direction = state.phase === 'out' ? -1 : 1;
       state.flow += direction * Math.min(.09, Number.isFinite(state.last) ? (now - state.last) / 1000 : 0);
       drawTransition(state);

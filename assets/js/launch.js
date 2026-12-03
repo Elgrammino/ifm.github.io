@@ -170,7 +170,7 @@
       logo.style.opacity = Math.sin(emerge * Math.PI / 2);
       particles.positionMark(logo, mix(cx, dock ? dock.x - bounds.left : cx, travel),
         mix(cy, dock ? dock.y - bounds.top : cy, travel),
-        mix(mix(centerSize * .9, centerSize, easeOutCubic(emerge)), dock?.size ?? 52, travel));
+        mix(mix(centerSize * .9, centerSize, easeOutCubic(emerge)), dock?.size ?? 52, travel), centerSize);
       status.style.opacity = 1 - easeOutCubic(seal);
 
       const scanRadius = Math.min(bounds.width * .38, bounds.height * .34, 214);

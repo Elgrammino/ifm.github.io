@@ -65,6 +65,7 @@
   let launchLayer, launchProgress = 0;
   let foregroundDirty = true;
   let frame = 0, lastDraw = 0, width = 1, height = 1;
+  let canvasLeft = 0, canvasTop = 0;
   let batches = [];
 
   function drawSpark(x, y, tailX, tailY, size, color, opacity) {
@@ -111,10 +112,11 @@
     return { ...ignition, cx:width / 2, cy:height / 2, r, markSize:r * 1.72 };
   }
 
-  function positionMark(mark, x, y, size) {
-    // Keep the vector at its displayed size instead of enlarging a small composited layer.
-    mark.style.width = size + 'px';
-    mark.style.transform = `translate(${x - size / 2}px,${y - size / 2}px)`;
+  function positionMark(mark, x, y, size, baseSize) {
+    // Rasterize at the largest displayed size so the animation only scales down.
+    const width = Math.round(baseSize * 100) / 100;
+    if (parseFloat(mark.style.width) !== width) mark.style.width = width + 'px';
+    mark.style.transform = `translate3d(${x - size / 2}px,${y - size / 2}px,0) scale(${size / width})`;
   }
 
   function guideColors(light, core) {
@@ -167,6 +169,7 @@
 
   function drawWisps(x, y, radius, progress, opacity, time, start, seeds, aspect, arcs) {
     const strands = Math.max(14, Math.min(45, Math.round(radius * .36)));
+    const spreadY = Math.sqrt(aspect);
     ctx.lineWidth = Math.min(1.55, .43 + radius * .007);
     const threads = Array.from({length:colors.length * 3}, () => new Path2D());
     for (let i = 0; i < strands; i++) {
@@ -184,7 +187,7 @@
         const bearing = angle + p * (.22 + seed.reach * .72) + twist * .65 * p;
         const distance = radius + spread * p * (.32 + Math.sin(Math.PI * p) * .64 + twist * .72);
         const sx = x + Math.cos(bearing) * distance;
-        const sy = y + Math.sin(bearing) * (radius * aspect + (distance - radius) * Math.sqrt(aspect));
+        const sy = y + Math.sin(bearing) * (radius * aspect + (distance - radius) * spreadY);
         if (j) thread.quadraticCurveTo(previousX, previousY, (previousX + sx) * .5, (previousY + sy) * .5);
         else thread.moveTo(sx, sy);
         previousX = sx;
@@ -205,6 +208,7 @@
     if (morph < .28) drawWisps(x, y, radius, progress, opacity * (1 - morph / .28), time, startAngle, seeds, aspect, arcs);
     const spreadY = Math.sqrt(aspect);
     const density = Math.ceil(count * (.12 + progress * .88));
+    const scale = Math.min(1.42, Math.max(.72, radius / 42));
     const head = {}, trail = {};
     for (let i = 0; i < density; i++) {
       const particle = seeds[i];
@@ -218,7 +222,6 @@
       const tail = distance - Math.max(0, drift) * .46;
       const color = nx < -.28 ? 0 : nx > .28 ? 2 : 1;
       const glow = Math.sin(Math.PI * age) * opacity * (.71 + particle.reach * .29);
-      const scale = Math.min(1.42, Math.max(.72, radius / 42));
       if (trace) {
         const position = Math.min(1, particle.angle + age * .035);
         pointOnTrace(trace, position, head);
@@ -245,14 +248,19 @@
     if (guide.pathData !== pathData) {
       guide.pathData = pathData;
       guide.length = guide.path.getTotalLength();
+      guide.trace = Array.from({length:97}, (_, i) => {
+        const {x, y} = guide.path.getPointAtLength(guide.length * i / 96);
+        return [x, y];
+      });
     }
     if (!guide.length) return;
+    const head = {}, tail = {};
     for (const [i, particle] of guideSeeds.entries()) {
       const position = 1 - (1 - progress) ** 2.2 - i * .011;
       if (position < 0) break;
       const age = (particle.phase + progress * 2 / particle.life) % 1;
-      const head = guide.path.getPointAtLength(position * guide.length);
-      const tail = guide.path.getPointAtLength(Math.max(0, position * guide.length - 3 - particle.reach * 8));
+      pointOnTrace(guide.trace, position, head);
+      pointOnTrace(guide.trace, Math.max(0, position - (3 + particle.reach * 8) / guide.length), tail);
       const drift = turbulence(position * 5, i * .13, progress * 3) * (4 + 14 * age);
       const glow = Math.sin(Math.PI * progress) * Math.sin(Math.PI * age);
       drawSpark(head.x + drift, head.y, tail.x + drift * .72, tail.y, particle.size + .5, i % 3, glow);
@@ -343,10 +351,7 @@
     if (foregroundDirty || effects) {
       ctx.clearRect(0, 0, width, height);
       ctx.save();
-      if (!launchStage) {
-        const rect = canvas.getBoundingClientRect();
-        ctx.translate(-rect.left, -rect.top);
-      }
+      if (!launchStage) ctx.translate(-canvasLeft, -canvasTop);
       batches = Array(batchCount);
       if (portal) drawHalo(portal, portalSeeds, Math.round(portalSeeds.length * (portal.density ?? 1)), time);
       if (guide) drawGuide(now);
@@ -360,7 +365,15 @@
     if (dockActive) drawDock(dockLayer, 1, time);
     if (!synchronous && (foregroundDirty || dockActive || launchLayer)) wake();
   }
+  function measureOffset() {
+    if (launchStage) return;
+    const rect = canvas.getBoundingClientRect();
+    canvasLeft = rect.left;
+    canvasTop = rect.top;
+  }
+
   function resize() {
+    measureOffset();
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
     const scale = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(520000 / (width * height)));
@@ -391,8 +404,10 @@
       resize();
     },
     portal(geometry, now) {
+      const closed = portal && !geometry;
       portal = geometry;
       if (typeof now !== 'number') { wake(); return; }
+      if (!closed && lastDraw && now - lastDraw < 15) return;
       cancelAnimationFrame(frame);
       draw(now, true);
     },
@@ -404,7 +419,6 @@
         launchLayer = null;
       }
       launchProgress = progress;
-      wake();
     },
     dock(element, adopt = false, size = 52) {
       if (dockMark === element) {
@@ -436,6 +450,7 @@
     }
   };
   window.addEventListener('resize', resize, { passive: true });
+  window.visualViewport?.addEventListener('scroll', measureOffset, { passive:true });
   window.addEventListener('pagehide', pause);
   window.addEventListener('pageshow', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else wake(); });

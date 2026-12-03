@@ -18,7 +18,7 @@
     const prepared = new Map();
     const neighbor = (index, direction) => (index + direction + tabs.length) % tabs.length;
     const translate = (x, y = 0) => `translate3d(${x}px,${y}px,0)`;
-    let hand, glide, playback, shown, markerStops, frame = 0, warmPending = false, suppressClickUntil = 0;
+    let hand, glide, playback, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
 
     function buildPage(target, markup) {
       const content = document.createElement('div');
@@ -34,11 +34,14 @@
         warmPending = false;
         if (hand || glide || playback || busy() || document.hidden) return;
         const index = tabs.indexOf(getTab());
-        prepared.clear();
+        const wanted = new Set();
         for (const direction of [-1, 1]) {
           const target = tabs[neighbor(index, direction)];
-          prepared.set(target, buildPage(target, preview(target)));
+          wanted.add(target);
+          const markup = preview(target);
+          if (prepared.get(target)?.markup !== markup) prepared.set(target, buildPage(target, markup));
         }
+        for (const target of prepared.keys()) if (!wanted.has(target)) prepared.delete(target);
       };
       if (window.requestIdleCallback) window.requestIdleCallback(prepare);
       else setTimeout(prepare, 90);
@@ -65,39 +68,30 @@
       return index + direction !== neighbor(index, direction);
     }
 
-    function measureMarkerStops() {
-      if (!marker) return;
-      const base = marker.parentElement.getBoundingClientRect().left + marker.getBoundingClientRect().width / 2;
-      markerStops = navTabs.map(button => {
-        const bounds = button.getBoundingClientRect();
-        return bounds.left + bounds.width / 2 - base;
-      });
-    }
-
     function syncMarker(index = tabs.indexOf(getTab())) {
       if (!marker || body.classList.contains('tab-dragging')) return;
-      measureMarkerStops();
       marker.style.transform = markerShift(index, 0, 0);
     }
 
     function markerShift(index, direction, progress, arriving = progress >= .5) {
-      const from = markerStops[index], to = markerStops[neighbor(index, direction)];
-      let position = from + (to - from) * progress;
+      // The marker itself is exactly one of the five equal navigation columns.
+      const to = neighbor(index, direction);
+      let position = index + (to - index) * progress;
       if (wraps(index, direction)) {
         // Move the crest fully outside the bar before re-entering at the other end.
-        const stride = (markerStops.at(-1) - markerStops[0]) / (tabs.length - 1);
-        const overhang = direction * stride * 2.6;
-        position = arriving ? to - overhang * (1 - progress) : from + overhang * progress;
+        const overhang = direction * 2.6;
+        position = arriving ? to - overhang * (1 - progress) : index + overhang * progress;
       }
-      return translate(position);
+      return `translate3d(${position * 100}%,0,0)`;
     }
 
     function paint(state, offset) {
+      if (reduce.matches) return;
       const { width, direction, target, top, index } = state;
       show(target, top, width);
       current.style.transform = translate(offset);
       if (target) adjacent.style.transform = translate(offset + direction * width);
-      if (reduce.matches || !marker) return;
+      if (!marker) return;
       const progress = target ? Math.min(1, Math.abs(offset) / width) : 0;
       marker.style.transform = markerShift(index, direction, progress);
     }
@@ -152,6 +146,8 @@
       const outgoing = current.cloneNode(true);
       outgoing.removeAttribute('id');
       for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
+      const ring = current.querySelector('.live-portal');
+      if (ring) outgoing.querySelector('.live-portal')?.getContext('2d')?.drawImage(ring, 0, 0);
       adjacent.style.paddingTop = '0px';
       overlay.style.width = scroller.clientWidth + 'px';
       adjacent.replaceChildren(outgoing);
@@ -204,7 +200,7 @@
       state.target = tabs[neighbor(state.index, state.direction)];
       const distance = Math.min(state.width, Math.abs(raw));
       state.offset = Math.sign(raw) * distance;
-      if (frame) return;
+      if (reduce.matches || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         if (hand === state) paint(state, state.offset);
@@ -278,7 +274,6 @@
       if (playback) reset();
       const interrupted = glide;
       const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
-      measureMarkerStops();
       hand = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
         index: tabs.indexOf(getTab()), width: scroller.clientWidth,
@@ -310,8 +305,7 @@
         if (y > 14 && y > x * 1.8) { hand = undefined; return; }
         if (x < swipeSlop || x < y * 1.2) return;
         hand.active = true;
-        body.classList.add('tab-moving');
-        if (!reduce.matches) body.classList.add('tab-dragging');
+        if (!reduce.matches) body.classList.add('tab-moving', 'tab-dragging');
         scroller.setPointerCapture(event.pointerId);
       }
       const coalesced = event.getCoalescedEvents?.();

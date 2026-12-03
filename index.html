@@ -25,8 +25,7 @@ body.installed .app-scroll{overscroll-behavior:none}
 /* A clipped portrait can be the nearest scroll container for a touch. */
 #tab-current :where(*:not(input,textarea,select,[contenteditable],[contenteditable] *,[data-no-tab-swipe],[data-no-tab-swipe] *)){touch-action:pan-y pinch-zoom}
 #tab-current img{-webkit-user-drag:none}
-body.tab-moving .cd,body.tab-moving .next-event{transition:transform 150ms ease-out,opacity 150ms ease-out,--glow 150ms ease-out}
-body.tab-moving .cd.glow,body.tab-moving .next-event.glow,body.tab-moving .event-ticket.glow{--glow:0}
+body.tab-moving .cd,body.tab-moving .next-event{transition:transform 150ms ease-out,opacity 150ms ease-out}
 body.tab-moving .cd:active,body.tab-moving .cd:has(.event-open:active,.st:active){opacity:1;transform:none}
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
 .skip{position:absolute;left:16px;top:-100px;z-index:40;padding:10px 14px;background:var(--gold);color:var(--ink-on-gold)}.skip:focus-visible{top:calc(8px + env(safe-area-inset-top))}
@@ -220,7 +219,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 .back{margin:0 calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
 .toast{position:fixed;left:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-left));right:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-right));bottom:calc(var(--nav-clearance) + 4px);z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--gold);color:var(--color-text);box-shadow:var(--shadow-raised);font-weight:700;border-radius:14px;padding:12px 14px;transition:transform var(--motion-ui) var(--ease-out),opacity var(--motion-ui) var(--ease-out)}
 .toast.leaving{opacity:0;transform:translateY(14px);transition-duration:var(--motion-exit)}
-.sheet-open .toast,.install-view .toast,body:has(.app-update:not([hidden])) .toast{top:calc(env(safe-area-inset-top) + 10px);bottom:auto}
+.sheet-open .toast,.install-view .toast,body:has(:is(.app-update,.resume):not([hidden])) .toast{top:calc(env(safe-area-inset-top) + 10px);bottom:auto}
 @starting-style{.toast{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){
  .toast,.toast.leaving{transform:none;transition-property:opacity;transition-duration:110ms}
@@ -235,12 +234,18 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 :is(#sh,.sheet-mist-source){max-width:560px;margin-inline:auto}
 .demo-notice{background:var(--surface);color:var(--m)}
 @media(max-width:350px){nav button{font-size:var(--size-nav-compact);padding-inline:0;line-height:1.12}.ev,.event-open{gap:var(--space-2)}}
-.app-update {
+.app-notices {
  position:fixed;
- left:max(var(--space-3),calc((100vw - 536px)/2));
- right:max(var(--space-3),calc((100vw - 536px)/2));
- bottom:var(--nav-clearance);
+ inset-inline-start:max(var(--space-3),calc((100vw - 536px)/2),env(safe-area-inset-left));
+ inset-inline-end:max(var(--space-3),calc((100vw - 536px)/2),env(safe-area-inset-right));
+ inset-block-end:var(--nav-clearance);
  z-index:6;
+ display:grid;
+ gap:var(--space-2);
+ pointer-events:none;
+}
+.app-notices > *{pointer-events:auto}
+.app-update {
  display:flex;
  align-items:center;
  justify-content:space-between;
@@ -252,7 +257,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
  box-shadow:var(--shadow-raised);
  font-size:var(--size-caption);
 }
-.loading:not(.install-view) .app-update,.app-update[hidden]{display:none}
+.loading .app-notices,.sheet-open .app-notices,.install-view .app-notices,.app-update[hidden],.resume[hidden]{display:none}
 .app-update .btn{flex:none;padding-inline:var(--space-3)}
 .app-update .btn:disabled{opacity:.68}
 :root{--nav-safe-bottom:env(safe-area-inset-bottom,0px)}
@@ -276,10 +281,14 @@ html{overscroll-behavior:none}
 }
 .eta{margin:0 0 var(--space-2);color:var(--lime);font-size:var(--size-caption);font-weight:700}
 small.eta{display:inline;margin:0}
-.resume{display:flex;align-items:stretch;margin:var(--space-3) calc(var(--space-4) + env(safe-area-inset-right)) 0 calc(var(--space-4) + env(safe-area-inset-left));border:1px solid var(--color-control-border);border-radius:var(--radius-card);background:var(--surface-strong)}
-.resume-go{flex:1;min-width:0;min-height:var(--target-touch);padding:var(--space-3) var(--space-4);border:0;background:none;text-align:left}
-.resume-go small,.resume-go strong{display:block}.resume-go strong{overflow-wrap:anywhere}
-.resume-x{flex:none;width:var(--target-touch);border:0;background:none;color:var(--m);font-size:24px}
+.resume{display:flex;align-items:center;justify-self:end;inline-size:min(100%,19rem);border:1px solid var(--color-control-border);border-radius:var(--radius-card);background:var(--surface-strong);box-shadow:var(--shadow-raised);animation:resume-in var(--motion-ui) var(--ease-out) both}
+.resume-go{flex:1;min-width:0;min-height:var(--target-touch);padding:var(--space-2) 0 var(--space-2) var(--space-3);border:0;border-radius:var(--radius-control);background:none;text-align:left}
+.resume-go small{display:block;color:var(--m)}
+.resume-go strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--size-caption)}
+.resume-x{flex:none;width:var(--target-touch);height:var(--target-touch);border:0;border-radius:var(--radius-control);background:none;color:var(--m);font-size:24px}
+.tab-moving .resume{visibility:hidden}
+@keyframes resume-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.resume{animation:gentle-enter 90ms var(--ease-out) both}}
 .reminder{display:block}
 .note-actions{display:grid;gap:var(--space-2);margin-block:var(--space-3)}
 .hero{margin-inline:calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));padding:16px 0 14px;gap:12px;font-size:17px}
@@ -433,7 +442,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v75</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v77</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -451,7 +460,13 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
   <button type="button" data-view="news" onclick="go('news',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h8m-8 3.5h8m-8 3.5h5"/></svg><span>Новости</span></span></button>
  </div>
 </nav>
-<aside class="app-update" id="app-update" aria-label="Обновление приложения" hidden><span role="status"></span><button class="btn" type="button">Обновить</button></aside>
+<div class="app-notices">
+ <aside class="resume" id="resume-offer" aria-label="Продолжить" hidden>
+  <button type="button" class="resume-go" onclick="resumeGo()"><small>Вернуться, где остановился</small><strong id="resume-label" dir="auto"></strong></button>
+  <button type="button" class="resume-x" aria-label="Скрыть предложение продолжить" onclick="resumeDismiss()">×</button>
+ </aside>
+ <aside class="app-update" id="app-update" aria-label="Обновление приложения" hidden><span role="status"></span><button class="btn" type="button">Обновить</button></aside>
+</div>
 <script src="assets/js/storage.js"></script>
 <script src="assets/js/firebase-config.js"></script>
 <script src="assets/js/remote.js"></script>
@@ -583,7 +598,7 @@ function stageInstallPortal(screen){
   const opacity=Math.min(1,closed*5)*(g.native?1-arrowOpacity:rearGlow);
   const size=mix(g.markSize*(.9+.1*out(emerge)),g.anchor.width,travel);
   particles.positionMark(logo,mix(g.cx-g.anchor.left,g.anchor.width/2,travel),
-   mix(g.cy-g.anchor.top,g.anchor.height/2,travel),size);
+   mix(g.cy-g.anchor.top,g.anchor.height/2,travel),size,g.markSize);
   logo.style.opacity=String(Math.sin(emerge*Math.PI/2));
   if(t>=docks)screen.classList.add('install-revealed');
   if(ring>0)particles.launchDock(logo,ring,g.anchor.width);
@@ -646,7 +661,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v75 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v77 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -802,6 +817,13 @@ function scheduleEntry(event){
   </button>${favouriteButton(event)}
  </li>`;
 }
+function scheduleContent(){
+ const all=EV(), events=all.filter(event=>event.day===day);
+ const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
+ return count?`<div class="schedule-legend"><span>Время · МСК</span><span>${countLabel}</span></div>
+     <ol class="schedule-list" role="list" aria-label="События · ${moscowDate.format(forumDays[day])}">${events.map(scheduleEntry).join('')}</ol>`
+    :`<p class="schedule-empty">${all.length?'На этот день пока нет событий.':'Расписание пока не опубликовано.'}</p>`;
+}
 function eventCue(event){
  const room=typeof event.room==="string" && event.room.trim() ? event.room.trim()
   : ["lec","con","show"].includes(event.type) ? "Главный зал" : "";
@@ -829,11 +851,10 @@ const V={
  const days = Math.ceil((T0 - now) / 864e5);
  const cue = featured ? etaText(featured) : '';
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
- const resume = resumeOffer ? `<aside class="resume" aria-label="Продолжить"><button type="button" class="resume-go" onclick="resumeGo()"><small>Вернуться, где остановился</small><strong>${esc(resumeLabel(resumeOffer))}</strong></button><button type="button" class="resume-x" aria-label="Скрыть" onclick="resumeDismiss()">×</button></aside>` : '';
- return `${resume}<div class="hero"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
+ return `<div class="hero"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
-  <div class="event-ticket">
+   <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
    <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
    ${featured ? eventCue(featured) : ""}
    ${cue ? `<p class="eta">${esc(cue)}</p>` : ""}
@@ -853,16 +874,11 @@ const V={
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
  </details>`;
  },
- prog(){
-  const all=EV(), events=all.filter(event=>event.day===day);
-  const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
+ prog(contents=scheduleContent()){
   const days=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${day===index}" data-filter-key="day-${index}" onclick="selectDay(${index})"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
   return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title">Расписание</h1>
    <div class="schedule-picker"><div class="schedule-days" role="group" aria-label="День форума"><span class="schedule-day-marker" style="--schedule-day:${day}" aria-hidden="true"></span>${days}</div></div>
-   <div class="schedule-content">
-    ${count?`<div class="schedule-legend"><span>Время · МСК</span><span>${countLabel}</span></div>
-     <ol class="schedule-list" role="list" aria-label="События · ${moscowDate.format(forumDays[day])}">${events.map(scheduleEntry).join('')}</ol>`
-    :`<p class="schedule-empty">${all.length?'На этот день пока нет событий.':'Расписание пока не опубликовано.'}</p>`}
+   <div class="schedule-content">${contents}
    </div>
   </section>`;
  },
@@ -890,24 +906,38 @@ const V={
  },
  news(){return `<section class="utility-view news-view"><h1 class="tab-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
+function updateScheduleDay(marker){
+ const picker=marker.parentElement;
+ const selected=picker.querySelector(`[data-filter-key="day-${day}"]`);
+ if(selected?.getAttribute('aria-pressed')==='true')return;
+ picker.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+ selected?.setAttribute('aria-pressed','true');
+ marker.style.setProperty('--schedule-day',day);
+}
 function selectDay(index){
  if(index===day || !forumDays[index])return;
  const direction=Math.sign(index-day);
  const marker=$('#v .schedule-day-marker');
- const start=marker?.animate&&!reduceMotion()?getComputedStyle(marker).transform:null;
+ const content=marker&&$('#v .schedule-content');
+ const animate=content?.animate&&!reduceMotion();
+ const easing=animate?getComputedStyle(marker).getPropertyValue('--nav-ease').trim():null;
  day=index;
- render();saveResume();
+ if(content){
+  const markup=scheduleContent();
+  updateScheduleDay(marker);
+  content.innerHTML=markup;
+  lastViewMarkup=V.prog(markup);
+  $('#v').dispatchEvent(new Event('ifm:day-change'));
+  if(animate){
+   content.getAnimations().forEach(animation=>animation.cancel());
+   content.animate(
+    [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
+    {duration:230,easing}
+   );
+  }
+ }else render();
+ saveResume();
  $('#app-scroll').scrollTop=0;
- if(!start)return;
- const next=$('#v .schedule-day-marker');
- if(!next)return;
- const style=getComputedStyle(next);
- const easing=style.getPropertyValue('--nav-ease').trim();
- next.animate([{transform:start},{transform:style.transform}],{duration:260,easing});
- $('#v .schedule-content')?.animate(
-  [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
-  {duration:230,easing}
- );
 }
 function updateNav(){
  navButtons.forEach((button,index)=>{
@@ -922,21 +952,44 @@ function updateNav(){
   if(view==="news")button.toggleAttribute("data-unread",S.news[0]?.ts>seen && tab!=="news");
  });
 }
+function refreshSchedule(content,markup,active){
+ const key=content.contains(active) && (active.dataset.openEvent?'data-open-event':active.dataset.eventId?'data-event-id':'');
+ const top=key ? active.getBoundingClientRect().top : 0;
+ content.innerHTML=markup;
+ const marker=$('#v .schedule-day-marker');
+ updateScheduleDay(marker);
+ if(key){
+  const replacement=content.querySelector(`[${key}=${JSON.stringify(active.getAttribute(key))}]`);
+  if(replacement){
+   replacement.focus({preventScroll:true});
+   $('#app-scroll').scrollTop+=replacement.getBoundingClientRect().top-top;
+  }else{
+   marker.parentElement.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+ }
+ $('#v').dispatchEvent(new Event('ifm:schedule-refresh'));
+}
 let lastViewMarkup;
 function render(prepared){
  const active=document.activeElement;
  const filterKey=active?.dataset?.filterKey;
  if(tab==='news'){seen=S.news[0]?.ts||0;L('seen',seen)}
- const html=V[tab]();
+ const markup=tab==='prog'?scheduleContent():undefined;
+ const html=V[tab](markup);
  if(html!==lastViewMarkup){
   const view=$("#v");
-  if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
-  else view.innerHTML=html;
-  fitPortraitNames(view);
-  if(!document.body.classList.contains('install-view'))window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
+  const content=tab==='prog'&&view.querySelector?.('.schedule-content');
+  if(content)refreshSchedule(content,markup,active);
+  else{
+   if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
+   else view.innerHTML=html;
+   fitPortraitNames(view);
+   if(!document.body.classList.contains('install-view'))window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
+   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
+  }
   lastViewMarkup=html;
-  if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
+ syncResumeOffer();
  updateNav();
  tabGestures?.warm();
 }
@@ -982,7 +1035,8 @@ document.addEventListener('click',event=>{
  },0);
 },true);
 const motionEase='cubic-bezier(.23,1,.32,1)';
-const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const reduceMotion=()=>motionPreference?.matches;
 function lockSheet(){
  const scroller=$('#app-scroll');
  sheetScrollY=scroller.scrollTop;
@@ -1221,6 +1275,7 @@ function applyDrag(){
  if(swipe)paintDrag(swipe.dx,swipe.width);
 }
 function paintDrag(distance,width){
+ if(reduceMotion())return;
  swipeSheet.style.transform="translateX("+distance+"px)";
  if(sheetBackdrop)sheetBackdrop.style.opacity=String(.54*Math.max(0,1-distance/Math.max(1,width)));
 }
@@ -1309,20 +1364,19 @@ swipeSheet.addEventListener?.("pointermove",event=>{
   if(Math.hypot(dx,dy)<10)return;
   if(dx<Math.abs(dy)*1.7 || dx<=0){swipe=undefined;return}
   swipe.active=true;
-  window.IFMTransitions?.cancel();
-  if(sheetBackdrop)sheetBackdrop.style.transition="none";
-  if(sheetMotion?.playState==='running'&&typeof DOMMatrix==='function'){
-   swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
+  if(!reduceMotion()){
+   window.IFMTransitions?.cancel();
+   if(sheetBackdrop)sheetBackdrop.style.transition="none";
+   // The opening fade can finish while the finger controls horizontal position.
+   window.IFMMist?.settleBackground();
   }
-  sheetMotion?.cancel();
-  window.IFMMist?.settleBackground();
   swipeSheet.setPointerCapture?.(event.pointerId);
  }
  swipe.samples=swipe.samples.filter(sample=>t-sample.t<=100).slice(-5);
  swipe.samples.push({x,t});
  const distance=swipe.start+dx;
  swipe.dx=Math.max(0,Math.min(swipe.width,distance));
- if(dragFrame===undefined){
+ if(!reduceMotion()&&dragFrame===undefined){
   if(window.requestAnimationFrame)dragFrame=window.requestAnimationFrame(applyDrag);
   else applyDrag();
  }
@@ -1350,6 +1404,18 @@ function endSwipe(event){
  settleSwipe(dx,speed,width,dismiss,point);
 }
 for(const type of ["pointerup","pointercancel","lostpointercapture"])swipeSheet.addEventListener?.(type,endSwipe);
+motionPreference?.addEventListener?.('change',()=>{
+ if(!swipe&&!swipeMotion)return;
+ const pointer=swipe?.id;
+ if(swipe?.active)preventSwipeClick=true;
+ swipe=undefined;
+ if(dragFrame!==undefined){window.cancelAnimationFrame(dragFrame);dragFrame=undefined}
+ cancelSwipeMotion();
+ if(pointer!==undefined&&swipeSheet.hasPointerCapture?.(pointer))swipeSheet.releasePointerCapture(pointer);
+ swipeSheet.style.transform='';
+ resetBackdrop();
+ window.IFMMist?.settleBackground();
+});
 document.addEventListener('keydown',event=>{const sheet=$('#sh');if(sheet.style.display!=='block')return;if(event.key==='Escape'){event.preventDefault();closeSh(false);return}if(event.key!=='Tab')return;const els=[...sheet.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(el=>!el.disabled);if(!els.length)return;const first=els[0],last=els[els.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}})
 function acknowledgeFavourite(button,selected){
  const target=button?.querySelector?.("svg") || button;
@@ -1509,12 +1575,28 @@ function resumeLabel(r){
  if(ev)return ev.title;
  return ({sp:'Спикеры',prog:`Расписание · ${moscowDate.format(forumDays[r.day]??forumDays[0])}`,notes:'Заметки',news:'Новости'})[r.tab]||'Сейчас';
 }
-function resumeDismiss(){resumeOffer=null;render()}
+function syncResumeOffer(){
+ const notice=$('#resume-offer');
+ const visible=tab==='home'&&Boolean(resumeOffer);
+ if(visible){
+  const label=$('#resume-label');
+  const text=resumeLabel(resumeOffer);
+  if(label.textContent!==text)label.textContent=text;
+ }
+ notice.hidden=!visible;
+}
+function resumeDismiss(){
+ resumeOffer=null;
+ syncResumeOffer();
+ $('#v').focus?.({preventScroll:true});
+}
 function resumeGo(){
  const r=resumeOffer;resumeOffer=null;if(!r)return;
  tab=TABS.includes(r.tab)?r.tab:'home';
  day=Number.isInteger(r.day)&&r.day>=0&&r.day<=2?r.day:0;
  render();$('#app-scroll').scrollTop=0;
+ $('#v').focus?.({preventScroll:true});
+ sheetTrigger=undefined;
  if(r.ev&&EV().some(e=>e.id===r.ev))openEv(r.ev);
  saveResume();
 }

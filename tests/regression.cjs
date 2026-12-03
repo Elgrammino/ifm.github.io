@@ -18,7 +18,7 @@ test('partial state and invalid event input recover',()=>{
 });
 function app(response,values={},serviceWorker,options={}){
  const classes=new Set(['loading']);
- const elements=Object.fromEntries(['#v','#nv','#sh','#sheet-backdrop','#splash','#app-scroll','#install','#install-ios','#install-android','#demo-notice'].map(k=>[k,{innerHTML:'',style:{},scrollTop:k==='#app-scroll'?120:0,classList:{add(n){this.value=n}},setAttribute(){},remove(){this.removed=true}}]));
+ const elements=Object.fromEntries(['#v','#nv','#sh','#sheet-backdrop','#splash','#app-scroll','#install','#install-ios','#install-android','#demo-notice','#resume-offer','#resume-label'].map(k=>[k,{innerHTML:'',style:{},scrollTop:k==='#app-scroll'?120:0,classList:{add(n){this.value=n}},setAttribute(){},remove(){this.removed=true}}]));
  const ctx={URL,window:{scrollY:120,innerWidth:390,listeners:{},addEventListener(k,fn){this.listeners[k]=fn}},history:{pushState(){},back(){}},IFM:api,IFM_REMOTE:()=>({ready:false}),localStorage:backend(values),location:{pathname:'/ifm.github.io/',href:'https://example.com/ifm.github.io/'+(options.search||'')},document:{querySelector:k=>elements[k],querySelectorAll:()=>options.navButtons||[],createElement:()=>({setAttribute(){},remove(){},classList:{add(){}}}),body:{style:{},classList:{contains:n=>classes.has(n),add:n=>classes.add(n),remove:n=>classes.delete(n)},append(){}},addEventListener(){}},navigator:{serviceWorker,...options.navigator},fetch:async()=>response,setTimeout(fn,delay){(ctx.timers??=[]).push({fn,delay});return ctx.timers.length},setInterval:()=>0,clearTimeout(id){if(ctx.timers?.[id-1])ctx.timers[id-1].cancelled=true},scrollTo(x,y){ctx.lastScroll=[x,y]},console};
  const sheet=elements['#sh'];sheet.listeners={};sheet.clientWidth=390;sheet.addEventListener=(name,fn)=>sheet.listeners[name]=fn;sheet.setPointerCapture=()=>{};
  vm.createContext(ctx);vm.runInContext(script,ctx);return {ctx,elements};
@@ -263,8 +263,11 @@ test('home shows reminder for saved lecture and offers to resume after a fresh l
  vm.runInContext(at('2027-01-19T10:50:00')+";star('a3');go('home')",a.ctx);
  assert.match(a.elements['#v'].innerHTML,/Скоро в вашем расписании[\s\S]*Через 10 мин/);
  vm.runInContext("resumeOffer={tab:'prog',day:1,topic:'Карты',ev:'',at:Date.now()};go('home');resumeOffer={tab:'prog',day:1,topic:'Карты',ev:'',at:Date.now()};render()",a.ctx);
- assert.match(a.elements['#v'].innerHTML,/Вернуться, где остановился[\s\S]*Расписание · 20 января/);
+ assert.equal(a.elements['#resume-offer'].hidden,false);
+ assert.equal(a.elements['#resume-label'].textContent,'Расписание · 20 января');
+ assert.doesNotMatch(a.elements['#v'].innerHTML,/Вернуться, где остановился/);
  vm.runInContext('resumeGo()',a.ctx);
+ assert.equal(a.elements['#resume-offer'].hidden,true);
  const schedule=a.elements['#v'].innerHTML;
  assert.match(schedule,/Расписание/);assert.equal(vm.runInContext('day',a.ctx),1);
  assert.deepEqual([...schedule.matchAll(/data-open-event="([^"]+)"/g)].map(m=>m[1]),data.events.filter(e=>e.day===1).map(e=>e.id));
