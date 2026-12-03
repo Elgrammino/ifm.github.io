@@ -231,6 +231,7 @@
 .sheet-open.sheet-has-mist .sheet-backdrop { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .sheet-open.sheet-mist-gathering .sheet-backdrop { opacity:0; }
 .sheet-has-mist #sh { background:transparent; isolation:isolate; }
+#sh:has(.admin) { background:var(--bg); isolation:isolate; }
 .sheet-mist-layer {
   position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0; overflow:hidden;
   max-inline-size:560px; margin-inline:auto;

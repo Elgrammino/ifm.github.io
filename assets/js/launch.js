@@ -227,7 +227,6 @@
       if (ending) return;
       if (document.hidden || reduce.matches || !measureLive()) { finish(); return; }
       anchorObserver.observe(scroller);
-      anchorObserver.observe(document.getElementById('program-status'));
       sealStart = Math.max(started + 650, performance.now());
       sealFrom = loadingArc(sealStart);
       skip.hidden = false;
