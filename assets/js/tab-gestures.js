@@ -8,6 +8,7 @@
     const navTabs = [...document.querySelectorAll('#nv [data-view]')];
     const overlay = document.querySelector('#tab-preview');
     const adjacent = document.querySelector('#tab-preview-page');
+    const light = document.querySelector('#tab-warp-light');
     const body = document.body;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const ignored = 'input,textarea,select,[contenteditable],[data-no-tab-swipe]';
@@ -128,32 +129,59 @@
       // WebKit can otherwise start a CSS transition from the old drag style
       // when the filled animation is cancelled and transitions are enabled in the same frame.
       if (markerWasDragging) void getComputedStyle(marker).transform;
-      body.classList.remove('tab-moving', 'tab-dragging');
+      if (light) light.hidden = true;
+      body.classList.remove('tab-moving', 'tab-dragging', 'tab-warping');
       warm();
     }
 
-    function navigate(target) {
+    function navigate(target, animate = true) {
+      const index = tabs.indexOf(target);
+      const direction = Math.sign(index - tabs.indexOf(getTab()));
+      if (!direction && playback) return;
+      const activeStyle = playback || glide || hand?.active ? getComputedStyle(current) : null;
+      const oldTransform = activeStyle?.transform;
+      const oldOpacity = Number(activeStyle?.opacity ?? 1);
       reset();
-      const direction = Math.sign(tabs.indexOf(target) - tabs.indexOf(getTab()));
-      if (!direction || busy() || reduce.matches || !current.animate) { commit(target); return; }
-      const top = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      const width = scroller.clientWidth;
+      if (!direction || !animate || busy() || reduce.matches || !light || !current.animate) { commit(target); return; }
+      const bounds = scroller.getBoundingClientRect();
+      const top = stage.getBoundingClientRect().top - bounds.top;
+      const button = navTabs[index].getBoundingClientRect();
+      const lightAnchor = (button.left + button.width / 2 - bounds.left) / bounds.width;
+      light.style.setProperty('--tab-light-x', `${lightAnchor * 100}%`);
+      light.hidden = false;
       const outgoing = current.cloneNode(true);
       outgoing.removeAttribute('id');
       for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
       adjacent.style.paddingTop = '0px';
-      overlay.style.width = width + 'px';
+      overlay.style.width = scroller.clientWidth + 'px';
       adjacent.replaceChildren(outgoing);
       overlay.hidden = false;
-      body.classList.add('tab-moving');
+      body.classList.add('tab-moving', 'tab-warping');
       const ready = prepared.get(target);
       prepared.delete(target);
       commit(target, ready);
-      const distance = direction * Math.min(64, width * .16);
-      const options = { duration: 230, easing: settleCurve, fill: 'both' };
+      const rise = Math.min(44, bounds.height * .067);
+      const depth = (y, tilt, skew, xScale, yScale) =>
+        `perspective(1000px) ${translate(0, y)} rotateX(${tilt}deg) skewY(${skew}deg) scale(${xScale},${yScale})`;
+      const oldPose = oldTransform && oldTransform !== 'none' ? `${translate(0, top)} ${oldTransform}` : translate(0, top);
+      const options = { easing: settleCurve, fill: 'both' };
       const animations = [
-        current.animate([{ transform: translate(distance), opacity: .15 }, { transform: translate(0), opacity: 1 }], options),
-        outgoing.animate([{ transform: translate(0, top), opacity: 1 }, { transform: translate(-distance, top), opacity: 0 }], options)
+        // Warp Dialog's depth, stretch and soft landing applied to the live tab.
+        current.animate([
+          { transform: depth(rise, -4, direction * -1.15, .84, 1.14), opacity: .18, easing: 'cubic-bezier(.59,0,.35,1)' },
+          { transform: depth(5, -1, 0, .965, 1.025), opacity: 1, offset: .49, easing: settleCurve },
+          { transform: depth(-1.5, 0, 0, 1, 1), opacity: 1, offset: .78, easing: settleCurve },
+          { transform: depth(0, 0, 0, 1, 1), opacity: 1 }
+        ], { duration: 300, fill: 'both' }),
+        outgoing.animate([
+          { transform: oldPose, opacity: oldOpacity },
+          { transform: `${translate(0, top - 8)} scale(.985)`, opacity: 0 }
+        ], { ...options, duration: 120 }),
+        light.animate([
+          { transform: 'translateY(12%) scale(.66)', opacity: 0, easing: settleCurve },
+          { transform: 'translateY(0) scale(1)', opacity: 1, offset: .34 },
+          { transform: 'translateY(-5%) scale(1.13)', opacity: 0 }
+        ], { duration: 300, fill: 'both' })
       ];
       playback = animations;
       Promise.all(animations.map(animation => animation.finished)).then(() => {

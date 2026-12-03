@@ -436,10 +436,10 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  <p class="launch-status" role="status">Загружаем программу</p>
  <button class="launch-skip" type="button" hidden>Пропустить заставку</button>
 </div>
-<div class="tab-viewport"><div id="app-scroll" class="app-scroll">
+<div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v69</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v71</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -450,11 +450,11 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
    <span class="nav-curve-glass"></span>
    <svg viewBox="0 0 202.9 45.5" preserveAspectRatio="none"><path d="M-3000,45.5H6.7c5.7,0.1,14.1-0.4,23.3-4c5.7-2.3,9.9-5,18.1-10.5c10.7-7.1,11.8-9.2,20.6-14.3c5-2.9,9.2-5.2,15.2-7 c7.1-2.1,13.3-2.3,17.6-2.1c4.2-0.2,10.5,0.1,17.6,2.1c6.1,1.8,10.2,4.1,15.2,7c8.8,5,9.9,7.1,20.6,14.3c8.3,5.5,12.4,8.2,18.1,10.5 c9.2,3.6,17.6,4.2,23.3,4H3200"/></svg>
   </span></span>
-  <button type="button" class="on" data-view="home" aria-current="page" onclick="go('home')"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.7"/></svg><span>Сейчас</span></span></button>
-  <button type="button" data-view="sp" onclick="go('sp')"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.2"/><path d="M3.8 19c0-3.2 2.5-5.2 6.2-5.2s6.2 2 6.2 5.2m0-13.8a3.2 3.2 0 0 1 0 6.2m2.1 3c1.4.7 2.6 2 2.6 4.6"/></svg><span>Спикеры</span></span></button>
-  <button type="button" data-view="prog" onclick="go('prog')"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.7V7m8-3.3V7M4 10h16m-11.5 4h7m-7 3h4"/></svg><span>Расписание</span></span></button>
-  <button type="button" data-view="notes" onclick="go('notes')"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/></svg><span>Заметки</span></span></button>
-  <button type="button" data-view="news" onclick="go('news')"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h8m-8 3.5h8m-8 3.5h5"/></svg><span>Новости</span></span></button>
+  <button type="button" class="on" data-view="home" aria-current="page" onclick="go('home',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.7"/></svg><span>Сейчас</span></span></button>
+  <button type="button" data-view="sp" onclick="go('sp',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.2"/><path d="M3.8 19c0-3.2 2.5-5.2 6.2-5.2s6.2 2 6.2 5.2m0-13.8a3.2 3.2 0 0 1 0 6.2m2.1 3c1.4.7 2.6 2 2.6 4.6"/></svg><span>Спикеры</span></span></button>
+  <button type="button" data-view="prog" onclick="go('prog',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.7V7m8-3.3V7M4 10h16m-11.5 4h7m-7 3h4"/></svg><span>Расписание</span></span></button>
+  <button type="button" data-view="notes" onclick="go('notes',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/></svg><span>Заметки</span></span></button>
+  <button type="button" data-view="news" onclick="go('news',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h8m-8 3.5h8m-8 3.5h5"/></svg><span>Новости</span></span></button>
  </div>
 </nav>
 <aside class="app-update" id="app-update" aria-label="Обновление приложения" hidden><span role="status"></span><button class="btn" type="button">Обновить</button></aside>
@@ -613,6 +613,7 @@ function revealApp(){
  if(!splash||document.body.classList.contains("app-ready"))return;
  document.body.classList.remove("loading");
  document.body.classList.add("app-ready");
+ window.IFMMist?.warm?.();
  splash.classList.add("done");
  splash.setAttribute("aria-hidden","true");
  setTimeout(()=>splash.remove(),350);
@@ -638,7 +639,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v69 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v71 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -839,7 +840,7 @@ const V={
  </div></section>
  ${soon.length ? `<section><h2>Скоро в вашем расписании</h2>${soon.map(e => `<button type="button" class="cd reminder" onclick="openEv('${e.id}')"><small>Через ${Math.max(1, Math.ceil((e.ts - now) / 6e4))} мин · ${tm(e.ts)}</small><br><strong>${esc(e.title)}</strong></button>`).join('')}</section>` : ''}
  ${current && next ? `<section class="next-section"><h2>Дальше</h2><div class="pad"><button type="button" class="next-event" onclick="openEv('${next.id}')"><time>${tm(next.ts)}</time><strong>${esc(next.title)}</strong></button>${etaText(next) ? `<p class="eta">${esc(etaText(next))}</p>` : ''}</div></section>` : ''}
- ${latestNews ? `<button class="cd" type="button" onclick="go('news')"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
+ ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  <details class="forum-links"><summary>О форуме</summary>
   <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${D.links.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
@@ -940,9 +941,9 @@ function commitTab(t,prepared){
  render(prepared);
  $("#app-scroll").scrollTop=0;
 }
-function go(t){
+function go(t,event){
  if(!TABS.includes(t))return;
- if(tabGestures)tabGestures.navigate(t);
+ if(tabGestures)tabGestures.navigate(t,event?.detail!==0);
  else commitTab(t);
 }
 const tabGestures=window.IFMTabGestures?.({tabs:TABS,getTab:()=>tab,preview:next=>V[next](),fit:fitPortraitNames,commit:commitTab});
@@ -1036,6 +1037,7 @@ function sh(h,instant=false,detail){
  const nested=!first&&detail!==undefined&&detailRoute&&sheetTrigger?.closest('#sh');
  const useMist=(first||nested)&&!instant&&sheet.animate&&!triggerFromKeyboard&&!reduceMotion()&&window.IFMMist;
  const mistOrigin=useMist?sheetVeilOrigin():undefined;
+ const mistSource=useMist&&!nested?sheetTrigger?.closest('.speaker-card,.now-speaker,.schedule-row,.ev,.note-preview'):undefined;
  const outgoing=useMist&&nested?snapshotSheet(sheet):undefined;
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  if(nested)detailTrail.push({nodes:[...sheet.childNodes].filter(node=>!node.classList?.contains('sheet-mist-layer')),scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
@@ -1056,7 +1058,7 @@ function sh(h,instant=false,detail){
  sheet.scrollTop=0;
  if(!instant) sheet.querySelector?.('button')?.focus?.({preventScroll:true});
  if(first||nested){
-  const mist=useMist&&sheetMist('in',mistOrigin,{outgoing});
+  const mist=useMist&&sheetMist('in',mistOrigin,{outgoing,source:mistSource});
   const timing=window.IFMMist?.timings;
   if(!mist)sheetMist('in',mistOrigin,{instant:true});
   if(!instant && sheet.animate)animateSheet(sheet,[{opacity:0},{opacity:1}],mist?timing.revealDuration:110,undefined,

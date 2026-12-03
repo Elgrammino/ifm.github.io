@@ -13,6 +13,7 @@
     uniform vec2 resolution;
     uniform float seconds;
     uniform float focus;
+    uniform float spread;
     uniform vec2 origin;
     out vec4 pixel;
 
@@ -45,7 +46,8 @@
       return mask*smoothstep(.29,.77,mix(fold,detail,.53));
     }
     void main() {
-      vec2 uv=gl_FragCoord.xy/resolution;
+      vec2 surface=gl_FragCoord.xy/resolution;
+      vec2 uv=surface;
       float t=seconds;
       vec2 limeCenter=vec2(.035+sin(t*.16)*.077,.45);
       vec2 violetCenter=vec2(.965+sin(t*.19+1.)*.083,.32);
@@ -62,12 +64,36 @@
       // Bake the dark base into the pixel so the GPU canvas never supplies a bright transparent color.
       const vec3 base=vec3(5.,4.,7.)/255.;
       const vec3 ceiling=vec3(44.,55.,71.)/255.;
-      pixel=vec4(min(mix(base,color,opacity),ceiling),1.);
+      vec3 ambient=min(mix(base,color,opacity),ceiling);
+      if(spread < 0.) {
+        pixel=vec4(ambient,1.);
+        return;
+      }
+
+      // The soft front moves through the same dark fog as the resting backdrop.
+      // A low-frequency fold breaks up the edge without a separate glow pass.
+      vec3 resting=mix(vec3(8.,6.,12.)/255.,ambient,.64);
+      if(spread >= 1.) {
+        pixel=vec4(resting,1.);
+        return;
+      }
+      vec2 aspect=resolution/max(resolution.x,resolution.y);
+      float reach=length(max(origin,1.-origin)*aspect);
+      float distance=length((surface-origin)*aspect)/max(reach,.001);
+      float curl=noise(surface*vec2(6.,8.)+vec2(t*.35,-t*.27));
+      float fold=(curl-.5)*.18;
+      float edge=distance+fold-mix(.035,1.24,spread);
+      float coverage=1.-smoothstep(-.10,.085,edge);
+      float front=smoothstep(-.26,-.12,edge)*(1.-smoothstep(-.06,.08,edge));
+      vec3 tint=mix(vec3(.060,.049,.093),color,.32);
+      vec3 vapor=min(mix(resting,tint,front*(.55+.33*curl)),ceiling);
+      float alpha=coverage*smoothstep(0.,.11,spread)*mix(.79,1.,smoothstep(.60,1.,spread));
+      pixel=vec4(vapor,alpha);
     }`;
 
-  function makeRenderer(target) {
+  function makeRenderer(target, detail = false) {
     const gl = target.getContext('webgl2', {
-      alpha: false, antialias: false,
+      alpha: detail, premultipliedAlpha: false, antialias: false,
       depth: false, stencil: false, powerPreference: 'low-power'
     });
     if (!gl) return null;
@@ -101,22 +127,26 @@
     const seconds = gl.getUniformLocation(program, 'seconds');
     const origin = gl.getUniformLocation(program, 'origin');
     const focus = gl.getUniformLocation(program, 'focus');
+    const spread = gl.getUniformLocation(program, 'spread');
     gl.useProgram(program);
     return {
       resize() {
         const width = Math.max(1, target.clientWidth);
         const height = Math.max(1, target.clientHeight);
         // Broad gradients need fewer pixels than the text and SVG above them.
-        const scale = Math.min(.62, Math.sqrt(105000 / (width * height)));
-        target.width = Math.max(1, Math.round(width * scale));
-        target.height = Math.max(1, Math.round(height * scale));
+        const scale = Math.min(.62, Math.sqrt((detail ? 78000 : 105000) / (width * height)));
+        const drawWidth = Math.max(1, Math.round(width * scale));
+        const drawHeight = Math.max(1, Math.round(height * scale));
+        if (target.width !== drawWidth) target.width = drawWidth;
+        if (target.height !== drawHeight) target.height = drawHeight;
         gl.viewport(0, 0, target.width, target.height);
         gl.uniform2f(resolution, target.width, target.height);
       },
-      draw(time, x = .5, y = .5, focusAmount = 0) {
+      draw(time, x = .5, y = .5, focusAmount = 0, spreadAmount = -1) {
         gl.uniform1f(seconds, time);
         gl.uniform2f(origin, x, y);
         gl.uniform1f(focus, focusAmount);
+        gl.uniform1f(spread, spreadAmount);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
@@ -124,20 +154,27 @@
 
   let renderer, unavailable = false, frame = 0, last = 0, elapsed = 0;
   let transition, transitionLayer, transitionField, transitionCanvas, transitionRenderer, transitionFrame = 0;
-  let triedTransitionRenderer = false;
-  const duration = 1680;
-  const revealDelay = 500;
-  const revealDuration = 960;
+  let triedTransitionRenderer = false, warmPending = false;
+  const duration = 1560;
+  const revealDelay = 470;
+  const revealDuration = 820;
+  const sweepDuration = 760;
+  const sourceBlurDuration = 660;
   // The return mirrors the opacity curve rather than introducing a different ease.
   const revealEase = 'cubic-bezier(.22,.62,.35,1)';
   const returnEase = 'cubic-bezier(.65,0,.78,.38)';
   const ease = t => t * t * (3 - 2 * t);
   const unit = t => Math.max(0, Math.min(1, t));
 
+  function releaseTransition(state) {
+    state?.outgoing?.remove();
+    state?.sourceBlur?.cancel();
+  }
+
   function stopTransition() {
     cancelAnimationFrame(transitionFrame);
     transitionFrame = 0;
-    transition?.outgoing?.remove();
+    releaseTransition(transition);
     transition = null;
     if (transitionLayer) {
       transitionLayer.hidden = true;
@@ -149,15 +186,14 @@
 
   function paintTransition(state, time) {
     // A nested return still has a detail page on the far side of the fade.
-    if (state.phase === 'out' && state.keepOpen) time = Math.max(time, 870);
-    const coverage = 1 - (1 - unit(time / 580)) ** 2;
-    state.focus = 1 - ease(unit((time - 460) / 850));
-    const radius = state.reach * (.06 + 2.10 * coverage);
-    transitionLayer.style.opacity = ease(unit(time / 390));
-    transitionLayer.style.setProperty('--sheet-mist-base', ease(unit((time - 430) / 440)));
-    transitionLayer.style.setProperty('--sheet-mist-radius', radius + 'px');
-    transitionLayer.style.setProperty('--sheet-mist-core', radius * .55 + 'px');
-    document.body.classList.toggle('sheet-mist-gathering', state.phase === 'in' && time < 455 && !state.keepOpen);
+    if (state.phase === 'out' && state.keepOpen) time = Math.max(time, sweepDuration);
+    const advance = unit(time / sweepDuration);
+    state.spread = advance * .68 + ease(advance) * .32;
+    state.focus = 1 - ease(unit((time - 430) / 650));
+    if (!transitionRenderer) {
+      transitionField.style.transform = 'scale(' + (.08 + .92 * state.spread) + ')';
+      transitionLayer.style.opacity = ease(unit(time / 245));
+    }
     if (state.outgoing) {
       state.outgoing.style.opacity = 1 - Math.min(1, Math.max(0, (time - 490) / 610));
     }
@@ -166,11 +202,13 @@
   function settleBackground() {
     const sheet = document.getElementById('sh');
     if (!transition || sheet?.style.display !== 'block') { stopTransition(); return; }
-    transition.outgoing?.remove();
+    releaseTransition(transition);
     transition.outgoing = null;
+    transition.sourceBlur = null;
     transition.phase = 'idle';
     transitionLayer.style.transform = '';
     transitionLayer.classList.add('settled');
+    document.body.classList.remove('sheet-mist-gathering');
     paintTransition(transition, duration);
     sheet.prepend(transitionLayer);
   }
@@ -179,6 +217,7 @@
     const state = transition;
     if (!state) return;
     const age = Math.max(0, now - state.started);
+    if (state.phase === 'idle' && !transitionRenderer) { transitionFrame = 0; return; }
     if (state.phase !== 'idle') {
       if (age >= duration) {
         if (state.phase === 'in' || state.keepOpen) settleBackground();
@@ -188,25 +227,27 @@
         // The same spread, opacity and backing curve run in the opposite direction.
         const time = state.phase === 'out' ? duration - age : age;
         paintTransition(state, time);
+        if (state.gathering && time >= sweepDuration) {
+          state.gathering = false;
+          document.body.classList.remove('sheet-mist-gathering');
+        }
       }
     }
-    if (transitionRenderer && now - state.last >= 42) {
+    const interval = state.phase === 'idle' ? 42 : 1000 / 60;
+    if (transitionRenderer && now - state.last + 1 >= interval) {
       const direction = state.phase === 'out' ? -1 : 1;
       state.flow += direction * Math.min(.09, Number.isFinite(state.last) ? (now - state.last) / 1000 : 0);
-      transitionRenderer.draw(state.flow, state.x, 1 - state.y, state.focus);
+      drawTransition(state);
       state.last = now;
     }
     transitionFrame = requestAnimationFrame(tickTransition);
   }
 
-  function startTransition({ x, y, phase, outgoing, instant = false, keepOpen = false, offset = 0 }) {
-    if (document.hidden || (phase === 'out' && reduced.matches)) { outgoing?.remove(); return false; }
-    const previous = transition;
-    cancelAnimationFrame(transitionFrame);
-    previous?.outgoing?.remove();
+  function prepareTransitionLayer() {
     if (!transitionLayer) {
       transitionLayer = document.createElement('div');
       transitionLayer.className = 'sheet-mist-layer';
+      transitionLayer.hidden = true;
       transitionLayer.setAttribute('aria-hidden', 'true');
       transitionField = document.createElement('div');
       transitionField.className = 'sheet-mist-field ifm-atmosphere';
@@ -221,17 +262,43 @@
       });
       transitionCanvas.addEventListener('webglcontextrestored', () => { triedTransitionRenderer = false; });
     }
-    const opening = phase === 'in';
-    document.body.classList.add('sheet-has-mist');
-    transitionLayer.classList.remove('settled');
-    transitionLayer.style.transform = '';
-    document.body.append(transitionLayer);
-    transitionLayer.hidden = false;
     if (!triedTransitionRenderer) {
       triedTransitionRenderer = true;
-      try { transitionRenderer = makeRenderer(transitionCanvas); } catch { transitionRenderer = null; }
+      try { transitionRenderer = makeRenderer(transitionCanvas, true); } catch { transitionRenderer = null; }
       transitionField.classList.toggle('is-rendering', Boolean(transitionRenderer));
     }
+  }
+
+  function drawTransition(state) {
+    transitionRenderer?.draw(state.flow, state.x, 1 - state.y, state.focus, state.spread);
+  }
+
+  function warm() {
+    if (install || reduced.matches || triedTransitionRenderer || warmPending) return;
+    warmPending = true;
+    const prepare = () => {
+      warmPending = false;
+      if (!document.hidden && !reduced.matches && !transition && !triedTransitionRenderer) prepareTransitionLayer();
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(prepare, { timeout:900 });
+    else setTimeout(prepare, 160);
+  }
+
+  function startTransition({ x, y, phase, outgoing, source, instant = false, keepOpen = false, offset = 0 }) {
+    if (document.hidden || (phase === 'out' && reduced.matches)) { outgoing?.remove(); return false; }
+    const previous = transition;
+    cancelAnimationFrame(transitionFrame);
+    releaseTransition(previous);
+    prepareTransitionLayer();
+    const opening = phase === 'in';
+    document.body.classList.add('sheet-has-mist');
+    document.body.classList.toggle('sheet-mist-gathering', opening && !outgoing && !instant);
+    transitionLayer.classList.remove('settled');
+    transitionLayer.style.transform = '';
+    transitionLayer.style.opacity = transitionRenderer ? 1 : 0;
+    transitionField.style.transform = '';
+    document.body.append(transitionLayer);
+    transitionLayer.hidden = false;
     const bounds = transitionLayer.getBoundingClientRect();
     x = !opening && previous ? previous.x * bounds.width : Math.max(0, Math.min(bounds.width, x - bounds.left));
     y = !opening && previous ? previous.y * bounds.height : Math.max(0, Math.min(bounds.height, y - bounds.top));
@@ -239,14 +306,24 @@
     transitionLayer.style.setProperty('--sheet-mist-y', y + 'px');
     if (offset) transitionLayer.style.transform = 'translateX(' + offset + 'px)';
     transition = {
-      outgoing, phase, keepOpen:keepOpen || Boolean(outgoing), x:x / bounds.width, y:y / bounds.height,
-      reach:Math.hypot(Math.max(x, bounds.width - x), Math.max(y, bounds.height - y)),
+      outgoing, source:opening ? source : previous?.source,
+      phase, keepOpen:keepOpen || Boolean(outgoing), x:x / bounds.width, y:y / bounds.height,
+      gathering:opening && !outgoing && !instant,
       started:performance.now(), flow:previous?.flow ?? elapsed, last:-Infinity
     };
+    if (!instant && !reduced.matches && transition.source?.isConnected) {
+      const filter = [
+        {filter:'blur(0px)'}, {filter:'blur(2.5px)',offset:.28},
+        {filter:'blur(2.5px)',offset:.74}, {filter:'blur(0px)'}
+      ];
+      transition.sourceBlur = transition.source.animate?.(opening ? filter : filter.map(frame=>({
+        ...frame, offset:frame.offset === undefined ? undefined : 1 - frame.offset
+      })).reverse(), {duration:sourceBlurDuration,delay:opening?0:duration-sourceBlurDuration,easing:'ease-in-out'});
+    }
     transitionRenderer?.resize();
     if (instant || reduced.matches) settleBackground();
     else paintTransition(transition, opening ? 0 : duration);
-    transitionRenderer?.draw(transition.flow, transition.x, 1 - transition.y, transition.focus);
+    drawTransition(transition);
     if (!reduced.matches) transitionFrame = requestAnimationFrame(tickTransition);
     return true;
   }
@@ -255,7 +332,7 @@
     if (transition?.phase !== 'out') stopTransition();
   }
 
-  window.IFMMist = { startTransition, stopTransition, settleBackground, dismissBackground,
+  window.IFMMist = { startTransition, stopTransition, settleBackground, dismissBackground, warm,
     timings:{ duration, revealDelay, revealDuration, revealEase, returnEase } };
   function pause() {
     cancelAnimationFrame(frame);
@@ -286,11 +363,10 @@
     if (transition) {
       const width = transitionLayer.clientWidth, height = transitionLayer.clientHeight;
       const x = transition.x * width, y = transition.y * height;
-      transition.reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
       transitionLayer.style.setProperty('--sheet-mist-x', x + 'px');
       transitionLayer.style.setProperty('--sheet-mist-y', y + 'px');
       transitionRenderer?.resize();
-      transitionRenderer?.draw(transition.flow, transition.x, 1 - transition.y, transition.focus);
+      drawTransition(transition);
     }
     if (!renderer) return;
     renderer.resize();
@@ -332,4 +408,5 @@
     sync();
   });
   sync();
+  if(document.body.classList.contains('app-ready')) warm();
 })();

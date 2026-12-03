@@ -44,6 +44,18 @@
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
 
+/* Tap-only tab reveal. The gradient is painted once and moves as a single layer. */
+.tab-warping .tab-viewport { isolation:isolate; }
+.tab-warping #tab-current,.tab-warping #tab-preview-page > div { transform-origin:50% 0; }
+.tab-warp-light {
+  position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:0;
+  transform-origin:var(--tab-light-x,50%) 85%;
+  background:
+    radial-gradient(ellipse at var(--tab-light-x,50%) 84%,color-mix(in srgb,var(--gold) 19%,transparent),transparent 40%),
+    radial-gradient(ellipse at 12% 66%,color-mix(in srgb,var(--lime) 14%,transparent),transparent 55%),
+    radial-gradient(ellipse at 87% 51%,color-mix(in srgb,var(--vio) 23%,transparent),transparent 64%);
+}
+
 .utility-view { display:flow-root; }
 .utility-view .tab-title { margin-block:var(--space-5) var(--space-4); }
 .schedule-view {
@@ -174,27 +186,26 @@ nav button[data-unread]::after { animation: live-pulse 2.2s ease-out infinite; }
 
 /* ── Лист деталей: размытие фона ──────────────────────────────────────── */
 .sheet-open .sheet-backdrop { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.sheet-open.sheet-has-mist .sheet-backdrop { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .sheet-open.sheet-mist-gathering .sheet-backdrop { opacity:0; }
 .sheet-has-mist #sh { background:transparent; isolation:isolate; }
 .sheet-mist-layer {
   position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0; overflow:hidden;
   max-inline-size:560px; margin-inline:auto;
-  -webkit-mask-image:radial-gradient(circle at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 var(--sheet-mist-core,0px), transparent var(--sheet-mist-radius,1px));
-  mask-image:radial-gradient(circle at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 var(--sheet-mist-core,0px), transparent var(--sheet-mist-radius,1px));
-  -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
 }
-.sheet-mist-layer::before {
-  content:""; position:absolute; inset:0;
-  opacity:var(--sheet-mist-base,0); background:#08060c;
+.sheet-mist-layer.settled { z-index:-1; }
+.sheet-mist-field:not(.is-rendering) {
+  background:#08060c;
+  transform-origin:var(--sheet-mist-x,50%) var(--sheet-mist-y,50%);
 }
-.sheet-mist-layer.settled {
-  z-index:-1; -webkit-mask-image:none; mask-image:none;
-  -webkit-backdrop-filter:none; backdrop-filter:none;
+.sheet-mist-layer:not(.settled) .sheet-mist-field:not(.is-rendering) {
+  -webkit-mask-image:radial-gradient(circle farthest-corner at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 78%, transparent 121%);
+  mask-image:radial-gradient(circle farthest-corner at var(--sheet-mist-x,50%) var(--sheet-mist-y,50%), #000 78%, transparent 121%);
 }
 .sheet-mist-field { position:absolute; inset:0; }
 .sheet-mist-field canvas { display:block; inline-size:100%; block-size:100%; }
 .sheet-mist-source { z-index:7; pointer-events:none; scrollbar-width:none; }
-.sheet-mist-field.ifm-atmosphere.is-rendering canvas { transition:none; }
+.sheet-mist-field.ifm-atmosphere.is-rendering canvas { opacity:1; transition:none; }
 @media (prefers-reduced-motion: reduce) {
   .sheet-mist-layer:not(.settled),.sheet-mist-source { display:none !important; }
 }
