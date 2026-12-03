@@ -7,7 +7,9 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const openEase = 'cubic-bezier(.19,1,.22,1)';
-  const closeEase = 'cubic-bezier(.65,.02,.2,1)';
+  const flightDuration = 820;
+  const handoffDuration = 160;
+  const handoffFrames = [{opacity:1},{opacity:0}];
   let origin, active, textMotions = [];
 
   function visibleRect(element) {
@@ -30,7 +32,7 @@
     if (!previous) return;
     previous.node.remove();
     for (const animation of previous.animations) animation.cancel();
-    for (const [element, visibility] of previous.hidden) element.style.visibility = visibility;
+    restorePortraits(previous);
   }
 
   function cancel() {
@@ -39,7 +41,19 @@
     textMotions = [];
   }
 
-  function begin(image, from, to, destination, options) {
+  function restorePortraits(flight) {
+    for (const [element, visibility] of flight.hidden) element.style.visibility = visibility;
+    flight.hidden.length = 0;
+  }
+
+  function hidePortraits(flight, source, destination) {
+    for (const element of [source, destination]) {
+      flight.hidden.push([element, element.style.visibility]);
+      element.style.visibility = 'hidden';
+    }
+  }
+
+  function begin(image, from, to, destination, delay = 0, direction = 'normal') {
     const node = image.cloneNode(true);
     node.classList.add('portrait-flight');
     node.setAttribute('inert','');
@@ -55,10 +69,9 @@
     });
     const firstPose = `translate3d(${from.left-to.left}px,${from.top-to.top}px,0) scale(${from.width/to.width},${from.height/to.height})`;
     document.body.append(node);
-    const hidden = [image, destination].map(element => [element, element.style.visibility]);
-    for (const [element] of hidden) element.style.visibility = 'hidden';
-    const flight = node.animate([{transform:firstPose},{transform:'translate3d(0,0,0) scale(1)'}],options);
-    active = {node,hidden,animations:[flight]};
+    const flight = node.animate([{transform:firstPose},{transform:'translate3d(0,0,0) scale(1)'}],
+      {duration:flightDuration,delay,direction,easing:openEase,fill:'both'});
+    active = {node,hidden:[],animations:[flight],from,to};
     return flight;
   }
 
@@ -70,36 +83,64 @@
     }).slice(0,6);
   }
 
+  function animateBlocks(timing, reverse = false, elapsed = timing.duration) {
+    const duration = 520;
+    textMotions = sheetBlocks().map((element,index)=>{
+      const entrance = timing.revealDelay + 30 + index * 50;
+      const delay = reverse ? elapsed - entrance - duration : entrance;
+      return element.animate(
+        [{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],
+        {duration,delay,easing:openEase,fill:reverse?'both':'backwards',direction:reverse?'reverse':'normal'});
+    });
+  }
+
+  function handoff(flight, delay = 0, direction = 'normal') {
+    const fade = flight.node.animate(handoffFrames,
+      {duration:handoffDuration,delay,direction,fill:'both',easing:'ease-out'});
+    flight.animations.push(fade);
+    return fade.finished;
+  }
+
   function open(source, sheetMotion, timing) {
     const target = sheet.querySelector('.speaker-portrait');
     const to = visibleRect(target);
     if (!source || !to || source.url !== target.querySelector('img')?.src) return;
     origin = source.portrait;
-    const flight = begin(origin,source.rect,to,target,{duration:820,easing:openEase,fill:'both'});
-    textMotions = sheetBlocks().map((element,index)=>element.animate(
-      [{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],
-      {duration:520,delay:timing.revealDelay+30+index*50,easing:openEase,fill:'backwards'}));
+    const flight = begin(origin,source.rect,to,target);
     const opening = active;
+    hidePortraits(opening,origin,target);
+    animateBlocks(timing);
     Promise.all([flight.finished,sheetMotion.finished]).then(()=>{
       if (active !== opening) return;
-      for (const [element,visibility] of opening.hidden) element.style.visibility = visibility;
-      const fade = opening.node.animate([{opacity:1},{opacity:0}],{duration:160,fill:'both',easing:'ease-out'});
-      opening.animations.push(fade);
-      fade.finished.then(()=>{if(active===opening)clearFlight();},()=>{});
+      restorePortraits(opening);
+      handoff(opening).then(()=>{if(active===opening)clearFlight();},()=>{});
     },()=>{if(active===opening)cancel();});
   }
 
-  function close() {
+  function close(timing) {
     const portrait = sheet.querySelector('.speaker-portrait');
-    const from = visibleRect(active?.node || portrait);
-    const to = visibleRect(origin);
+    const opening = active;
+    const elapsed = opening?.animations[0].currentTime;
+    const inFlight = typeof elapsed === 'number' && elapsed < flightDuration;
+    const from = visibleRect(origin);
+    const to = visibleRect(portrait);
     cancel();
     if (!portrait || !from || !to || portrait.querySelector('img')?.src !== origin.querySelector('img')?.src) return;
-    const flight = begin(portrait,from,to,origin,{duration:760,easing:closeEase,fill:'both'});
+    const delay = inFlight ? elapsed - flightDuration : timing.duration - flightDuration;
+    const flight = begin(origin,inFlight?opening.from:from,inFlight?opening.to:to,portrait,delay,'reverse');
+    const closing = active;
     flight.finished.catch(()=>{});
-    textMotions = sheetBlocks().map((element,index)=>element.animate(
-      [{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px)'}],
-      {duration:190,delay:index*14,easing:'ease-out',fill:'forwards'}));
+    animateBlocks(timing,true,inFlight?elapsed:timing.duration);
+    if (inFlight) {
+      hidePortraits(closing,origin,portrait);
+      flight.finished.then(()=>{if(active===closing)clearFlight();},()=>{});
+      return false;
+    }
+    const openingHandoff = Math.max(flightDuration,timing.revealDelay+timing.revealDuration);
+    handoff(closing,timing.duration-openingHandoff-handoffDuration,'reverse').then(()=>{
+      if (active === closing) hidePortraits(closing,origin,portrait);
+    },()=>{});
+    return true;
   }
 
   function reset() { cancel(); origin = undefined; }

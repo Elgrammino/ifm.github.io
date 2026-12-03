@@ -91,7 +91,6 @@
         particles.launchDock(null);
       }
       document.body.classList.remove('launch-reveal');
-      nav.style.removeProperty('opacity');
       viewport.inert = nav.inert = false;
       particles.portal(null);
       particles.launchStage(null);
@@ -150,7 +149,6 @@
         if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
         const reveal = glide(phase(t, portalGone, homeArrival));
         background.style.opacity = 1 - reveal;
-        nav.style.opacity = glide(phase(t, portalGone + 210, homeArrival));
         skip.style.opacity = 1 - easeOutCubic(phase(t, portalGone, portalGone + 320));
       }
     }

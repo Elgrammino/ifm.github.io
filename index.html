@@ -134,7 +134,6 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
  overflow-x:clip;overflow-y:visible;
  --nav-surface:color-mix(in srgb,var(--surface) 64%,var(--bg));
  --nav-edge:color-mix(in srgb,var(--color-control-border) 76%,var(--nav-surface));
- --nav-ease:cubic-bezier(.22,.8,.3,1);
 }
 .nav-glass,.nav-curve-glass{
  position:absolute;inset:0;pointer-events:none;background:var(--nav-surface);
@@ -434,7 +433,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v73</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v75</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -647,7 +646,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v73 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v75 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -859,7 +858,7 @@ const V={
   const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
   const days=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${day===index}" data-filter-key="day-${index}" onclick="selectDay(${index})"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
   return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title">Расписание</h1>
-   <div class="schedule-picker"><div class="schedule-days" role="group" aria-label="День форума">${days}</div></div>
+   <div class="schedule-picker"><div class="schedule-days" role="group" aria-label="День форума"><span class="schedule-day-marker" style="--schedule-day:${day}" aria-hidden="true"></span>${days}</div></div>
    <div class="schedule-content">
     ${count?`<div class="schedule-legend"><span>Время · МСК</span><span>${countLabel}</span></div>
      <ol class="schedule-list" role="list" aria-label="События · ${moscowDate.format(forumDays[day])}">${events.map(scheduleEntry).join('')}</ol>`
@@ -893,9 +892,22 @@ const V={
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
 function selectDay(index){
  if(index===day || !forumDays[index])return;
+ const direction=Math.sign(index-day);
+ const marker=$('#v .schedule-day-marker');
+ const start=marker?.animate&&!reduceMotion()?getComputedStyle(marker).transform:null;
  day=index;
  render();saveResume();
  $('#app-scroll').scrollTop=0;
+ if(!start)return;
+ const next=$('#v .schedule-day-marker');
+ if(!next)return;
+ const style=getComputedStyle(next);
+ const easing=style.getPropertyValue('--nav-ease').trim();
+ next.animate([{transform:start},{transform:style.transform}],{duration:260,easing});
+ $('#v .schedule-content')?.animate(
+  [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
+  {duration:230,easing}
+ );
 }
 function updateNav(){
  navButtons.forEach((button,index)=>{
@@ -1000,10 +1012,10 @@ function resetBackdrop(){
   sheetBackdrop.style.opacity="";
  }
 }
-function animateSheet(sheet,frames,duration,after,{delay=0,easing=motionEase}={}){
+function animateSheet(sheet,frames,duration,after,{delay=0,endDelay=0,easing=motionEase}={}){
  sheetMotion?.cancel();
  if(!sheet.animate){after?.();return}
- const animation=sheet.animate(frames,{duration,delay,easing,fill:'both'});
+ const animation=sheet.animate(frames,{duration,delay,endDelay,easing,fill:'both'});
  document.body.classList.add('sheet-moving');
  sheetMotion=animation;
  animation.finished.then(()=>{
@@ -1156,11 +1168,12 @@ function closeSh(animate=true,updateHistory=true){
  }else{
   const mist=sheetMist('out',undefined,{keepOpen:nested});
   const timing=window.IFMMist?.timings;
+   const reversePortrait=mist&&!nested&&window.IFMTransitions?.close(timing);
+   if(!mist||nested)window.IFMTransitions?.cancel();
   animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
-   delay:timing.duration-timing.revealDelay-timing.revealDuration,easing:timing.returnEase
+    delay:timing.duration-timing.revealDelay-timing.revealDuration,
+    endDelay:reversePortrait?timing.revealDelay:0,easing:timing.returnEase
   }:undefined);
-  if(mist&&!nested)window.IFMTransitions?.close();
-  else window.IFMTransitions?.cancel();
  }
 }
 window.addEventListener('popstate',event=>{
