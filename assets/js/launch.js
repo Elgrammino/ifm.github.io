@@ -1,5 +1,4 @@
 (() => {
-  const startAngle = -2 * Math.PI / 3;
   const phase = (time, start, end) => Math.max(0, Math.min(1, (time - start) / (end - start)));
   const mix = (from, to, t) => from + (to - from) * t;
   const easeOutCubic = t => 1 - (1 - t) ** 3;
@@ -25,7 +24,7 @@
     const particles = window.IFMParticles;
     const current = document.getElementById('tab-current');
     const nav = document.getElementById('nv');
-    if (!splash || !particles?.launchStage || !current?.animate || reduce.matches || document.hidden) return;
+    if (!splash || !particles?.introGeometry || !current?.animate || reduce.matches || document.hidden) return;
     const logo = splash.querySelector('.launch-logo');
     const status = splash.querySelector('.launch-status');
     const skip = splash.querySelector('.launch-skip');
@@ -38,7 +37,7 @@
     const home = scene.querySelector('.launch-card');
 
     let frame = 0, mediaTimeout = 0, ending = false;
-    let bounds, radius, dock, live, sealStart, sealFrom, staged = false;
+    let bounds, openingGeometry, dock, live, sealStart, sealFrom, staged = false;
     let focusSkip = false, appReady = false;
     const anchorObserver = new ResizeObserver(() => {
       if (live && !ending) followAnchor();
@@ -46,7 +45,7 @@
 
     function fit() {
       bounds = splash.getBoundingClientRect();
-      radius = Math.min(bounds.width * .345, bounds.height * .30, 183);
+      openingGeometry = particles.introGeometry(bounds.width, bounds.height);
     }
 
     function measureLive() {
@@ -136,12 +135,6 @@
       if (document.hidden && appReady) finish();
     }
 
-    function positionLogo(x, y, size) {
-      // Draw the SVG at its displayed size to avoid upscaling a 52px texture on iOS.
-      logo.style.width = size + 'px';
-      logo.style.transform = 'translate(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px)';
-    }
-
     function revealHome(t, edge, distant) {
       if (!staged) {
         if (!measureLive()) { finish(); return; }
@@ -172,14 +165,12 @@
       const seal = sealStart === undefined ? 0 : phase(now, sealStart, sealStart + sealDuration);
       const elapsed = seal === 1 ? now - sealStart - sealDuration : 0;
       const t = Math.min(elapsed, homeArrival);
-      const cx = bounds.width / 2;
-      const cy = bounds.height / 2;
+      const {cx, cy, r:radius, markSize:centerSize} = openingGeometry;
       const emerge = phase(t, 0, emergeEnd);
-      const centerSize = radius * 1.72;
       // The mark leaves its original center only once, straight to the live header.
       const travel = glide(phase(t, travelStart, floorArrival));
       logo.style.opacity = Math.sin(emerge * Math.PI / 2);
-      positionLogo(mix(cx, dock ? dock.x - bounds.left : cx, travel),
+      particles.positionMark(logo, mix(cx, dock ? dock.x - bounds.left : cx, travel),
         mix(cy, dock ? dock.y - bounds.top : cy, travel),
         mix(mix(centerSize * .9, centerSize, easeOutCubic(emerge)), dock?.size ?? 52, travel));
       status.style.opacity = 1 - easeOutCubic(seal);
@@ -216,8 +207,8 @@
       if (ending) return;
       if (small > 0) particles.launchDock(logo, small);
       particles.portal(progress > 0 ? {
-        cx, cy:ringY, r:rx, aspect:ry / rx, progress, startAngle, arcs:2,
-        opacity:Math.min(1, opening * 5) * fade, density:.68
+        ...openingGeometry, cy:ringY, r:rx, aspect:ry / rx, progress,
+        opacity:Math.min(1, opening * 5) * fade
       } : null, now);
       if (elapsed >= homeArrival) { finish(); return; }
       frame = requestAnimationFrame(tick);

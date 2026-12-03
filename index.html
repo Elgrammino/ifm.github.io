@@ -350,41 +350,33 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .install-copy{position:relative;z-index:2;max-width:420px}
 .install-mask{display:block;overflow:hidden}
 .install-mask>span{display:block}
-.install-instructions ol{display:grid;gap:7px;margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
-.install-instructions li{position:relative;counter-increment:install;padding-left:24px;font:600 .89rem/1.32 var(--font-body)}
-.install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:.18em;color:#dbc59f;font:650 .68rem/1.5 var(--font-body)}
+.install-instructions ol{display:grid;gap:var(--space-2);margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
+.install-instructions li{position:relative;counter-increment:install;padding-left:var(--space-5);font:600 .89rem/1.42 var(--font-body)}
+.install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:.18em;color:var(--gold);font:650 .68rem/1.5 var(--font-body)}
 .install-instructions li strong{font-size:1.02em}
 .ios-glyph{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;vertical-align:-.32em;margin-inline:.1em;border-radius:5px;background:#2a2036;color:#f3e3bf;border:1px solid #6a4f86;line-height:0;flex:none}
 .ios-glyph svg{width:1em;height:1em;overflow:visible}
-.install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:44px;padding-top:7px;color:#e2cda7;font-size:.79rem;line-height:1.35;text-underline-offset:4px}
-#install-badge{position:absolute;inset:0;width:100%;transform-origin:0 0;pointer-events:none}
-#install-badge::before,#install-badge::after{opacity:0}
-.install-acting.install-ring-ready #install-badge::before{animation:dock-ring-in 650ms var(--ease-out) both}
-.install-acting.install-ring-ready #install-badge::after{opacity:.4}
-.install-aimed:not(.install-acting) #install-badge::before,.install-aimed:not(.install-acting) #install-badge::after{opacity:1}
-@keyframes dock-ring-in{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.install-acting.install-ring-ready #install-badge::before{animation:none;opacity:1}}
-#install-portal{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:var(--target-touch);padding-top:7px;color:var(--gold);font-size:.79rem;line-height:1.35;text-underline-offset:4px}
+.install-preview:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#install-badge{position:absolute;inset:0 auto auto 0;width:100%;transform-origin:0 0;pointer-events:none}
+.install-acting #install-badge::before,.install-acting #install-badge::after{visibility:hidden}
+#install-portal{position:fixed;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+#install-portal[hidden]{display:none}
 #install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.portal-glow{stroke-width:8;filter:blur(4px);opacity:.52}
-.portal-core{stroke-width:2.25}
-.portal-trail{stroke-width:.88;opacity:.65}
-.portal-point{stroke-width:1.4}
-.install-acting .install-mask>span{transform:translateY(105%);opacity:0}
+.portal-glow{stroke-width:9;opacity:.12}
+.portal-trail{stroke-width:4;opacity:.31}
+.portal-core,.portal-point{stroke-width:1.5}
+.install-acting .install-mask>span{transform:translateY(70%);opacity:0}
 .install-acting .install-instructions li::before,.install-acting .install-preview{opacity:0}
-/* Atlas №64: the same rise and stagger, applied to whole instruction rows. */
-.install-revealed .install-mask>span{animation:install-rise 620ms cubic-bezier(.18,.76,.24,1) both}
-.install-revealed .install-instructions li:nth-child(1)>span{animation-delay:53ms}
-.install-revealed .install-instructions li:nth-child(2)>span{animation-delay:106ms}
-.install-revealed .install-instructions li:nth-child(3)>span{animation-delay:159ms}
-.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:install-copy-in 507ms ease-out both}
-.install-revealed .install-preview{animation-delay:390ms}
-.install-aimed .portal-glow{stroke-width:5;opacity:.31}
-.install-aimed .portal-core{stroke-width:1.65}
-.install-aimed .portal-trail{opacity:.39}
+.install-instructions li:nth-child(1){--guide-delay:65ms}
+.install-instructions li:nth-child(2){--guide-delay:130ms}
+.install-instructions li:nth-child(3){--guide-delay:195ms}
+.install-revealed .install-mask>span{animation:install-rise 420ms var(--ease-out) var(--guide-delay,0ms) both}
+.install-revealed .install-instructions li::before{animation:install-copy-in var(--motion-ui) var(--ease-out) var(--guide-delay,0ms) both}
+.install-revealed .install-preview{animation:install-copy-in var(--motion-slide) var(--ease-out) 300ms both}
 .install-welcome{position:fixed;z-index:25;pointer-events:none;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border-radius:14px;padding:13px 19px;text-align:center;color:#f8e8c9;background:#21142e;border:1px solid #8f6aaf;box-shadow:0 8px 45px #09050e88;font:650 1rem/1.35 var(--font-heading);animation:install-greeting 2600ms ease both}
 .install-welcome[hidden]{display:none}
-@keyframes install-rise{from{transform:translateY(105%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes install-rise{from{transform:translateY(70%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes install-copy-in{from{opacity:0}to{opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
 @media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
@@ -417,14 +409,17 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
   </div>
   <a class="install-preview" href="?app=1">Открыть программу в браузере <span aria-hidden="true">↗</span></a>
  </div>
- <svg id="install-portal" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <defs><linearGradient id="install-spectrum" x1="0%" y1="84%" x2="100%" y2="17%"><stop stop-color="#cfff68"/><stop offset=".48" stop-color="#fce3a2"/><stop offset=".75" stop-color="#b571ff"/><stop offset="1" stop-color="#9361ec"/></linearGradient></defs>
+ <svg id="install-portal" class="tw:pointer-events-none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" hidden>
+  <defs>
+   <linearGradient id="install-spectrum" gradientUnits="userSpaceOnUse"><stop stop-color="#a6fa49"/><stop offset=".46" stop-color="#fff1a6"/><stop offset="1" stop-color="#b575ff"/></linearGradient>
+   <linearGradient id="install-core-spectrum" gradientUnits="userSpaceOnUse"><stop stop-color="#e9ffae"/><stop offset=".48" stop-color="#fff2c2"/><stop offset="1" stop-color="#f4dcff"/></linearGradient>
+  </defs>
   <g class="portal-strokes">
    <path class="portal-glow" stroke="url(#install-spectrum)"/>
-   <path class="portal-core" stroke="url(#install-spectrum)"/>
    <path class="portal-trail" stroke="url(#install-spectrum)"/>
+   <path class="portal-core" stroke="url(#install-core-spectrum)"/>
   </g>
-  <path class="portal-point" stroke="#e8d4ff"/>
+  <path class="portal-point" stroke="#f4dcff"/>
  </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
@@ -439,7 +434,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v71</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v73</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -476,136 +471,149 @@ if(typeof ResizeObserver === "function") {
  }).observe(nav);
 }
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function stageInstallPortal(screen,play){
+function stageInstallPortal(screen){
  const svg=screen.querySelector('#install-portal');
  const logo=screen.querySelector('#install-badge');
  const dock=screen.querySelector('#install-dock');
- const copy=screen.querySelector('.install-copy');
- if(!svg||!logo||!dock||!copy)return;
-
- const paths=[...svg.querySelectorAll('.portal-glow,.portal-core,.portal-trail')];
  const strokes=svg.querySelector('.portal-strokes');
- const point=svg.querySelector('.portal-point');
+ const core=svg.querySelector('.portal-core');
+ const tip=svg.querySelector('.portal-point');
+ const rim=svg.querySelector('#install-spectrum');
+ const hot=svg.querySelector('#install-core-spectrum');
+ const particles=window.IFMParticles?.introGeometry ? window.IFMParticles : null;
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
- const samples=96;
- const pace=1.55;
- const turn=Math.PI*2;
- const startAngle=-2*Math.PI/3;
- const clamp=(n)=>Math.min(1,Math.max(0,n));
- const mix=(a,b,p)=>a+(b-a)*p;
- const smooth=(p)=>p*p*(3-2*p);
- let frame=0,start=0,running=false,geometry;
+ const phase=(now,from,to)=>Math.max(0,Math.min(1,(now-from)/(to-from)));
+ const glide=t=>(1-Math.cos(Math.PI*t))/2;
+ const out=t=>1-(1-t)**3;
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const TAU=Math.PI*2;
+ const opens=900, leaves=1450, docks=2260, aims=2710, ends=3200;
+ const samples=88;
+ let frame=0, start, running=false, geometry;
+
+ particles?.guideColors(rim,hot);
 
  function layout(){
-  const box=svg.getBoundingClientRect();
-  const width=box.width||window.innerWidth,height=box.height||window.innerHeight;
-  const copyBox=copy.getBoundingClientRect();
-  const anchor=dock.getBoundingClientRect();
   const viewport=window.visualViewport;
+  const fullWidth=window.innerWidth,fullHeight=window.innerHeight;
   const unzoomed=viewport?.scale===1;
-  const visibleLeft=unzoomed?Math.max(0,viewport.offsetLeft-box.left):0;
-  const visibleTop=unzoomed?Math.max(0,viewport.offsetTop-box.top):0;
-  const visibleRight=unzoomed?Math.min(width,viewport.offsetLeft+viewport.width-box.left):width;
-  const visibleBottom=unzoomed?Math.min(height,viewport.offsetTop+viewport.height-box.top):height;
-  const nativeTarget=screen.classList.contains('install-iphone') && width<=560 && height>width;
-  // In the compact iPhone toolbar, the menu is inset from the right edge.
-  // Safari chrome is outside the DOM; draw to the viewport edge at its measured alignment.
-  const menuInset=Math.min(64,Math.max(43,width*.135));
-  const endX=nativeTarget?visibleRight-menuInset:Math.min(width-22,copyBox.right-box.left);
-  const endY=nativeTarget?visibleBottom-9:Math.min(height-24,copyBox.bottom-box.top+16);
-  return {left:box.left,top:box.top,anchor,nativeTarget,endX,endY,
-   cx:(visibleLeft+visibleRight)/2,cy:visibleTop+(visibleBottom-visibleTop)*.48,
-   r:Math.min(144,(visibleRight-visibleLeft)*.335,(visibleBottom-visibleTop)*.23)};
+  const left=unzoomed?viewport.offsetLeft:0;
+  const top=unzoomed?viewport.offsetTop:0;
+  const width=unzoomed?viewport.width:fullWidth;
+  const height=unzoomed?viewport.height:fullHeight;
+  const anchor=dock.getBoundingClientRect();
+  const intro=particles?.introGeometry(width,height);
+  const native=screen.classList.contains('install-iphone') && fullWidth<=560 && fullHeight>fullWidth && unzoomed;
+  svg.toggleAttribute('hidden',!native);
+  const box=native?svg.getBoundingClientRect():null;
+  const x=left+width-Math.min(64,Math.max(43,width*.135));
+  const y=top+height-9;
+  const arrow=[[x-53,y-79],[x-13,y-101],[x,y-58],[x,y]];
+  return { ...intro, cx:left+(intro?.cx??width/2), cy:top+(intro?.cy??height/2), anchor, box, native, arrow };
  }
- function ring(t,g){
-  const angle=startAngle+t*turn;
-  return [g.cx+g.r*Math.cos(angle),g.cy+g.r*Math.sin(angle)];
+
+ function guidePath(g){
+  if(!g.native)return;
+  const points=g.arrow.map(([x,y])=>[x-g.box.left,y-g.box.top]);
+  const coords=point=>point.map(value=>value.toFixed(2)).join(',');
+  const [a,b,c,d]=points;
+  const path='M'+coords(a)+'C'+[b,c,d].map(coords).join(' ');
+  for(const stroke of strokes.children)stroke.setAttribute('d',path);
+  tip.setAttribute('d','M'+coords([d[0]-5,d[1]-8.5])+'L'+coords(d)+'L'+coords([d[0]+5,d[1]-8.5]));
+  for(const gradient of [rim,hot]){
+   for(const [key,value] of [['x1',a[0]],['y1',a[1]],['x2',d[0]],['y2',d[1]]])gradient.setAttribute(key,value);
+  }
  }
- function arrow(t,g){
-  const s=1-t;
-  const curve=(a,b,c,d)=>a*s**3+3*b*t*s*s+3*c*t*t*s+d*t**3;
-  const {endX:x,endY:y}=g;
-  if(!g.nativeTarget)return [curve(x-62,x-40,x-19,x),curve(y,y-15,y+11,y-4)];
-  return [curve(x-49,x-2,x,x),curve(y-83,y-105,y-36,y)];
- }
- const coords=([x,y])=>x.toFixed(1)+','+y.toFixed(1);
- function pathPoints(progress,blend,g){
-  const steps=Math.max(2,Math.floor(samples*progress));
-  return Array.from({length:steps+1},(_,i)=>{
-   const t=progress*i/steps;
-   const a=ring(t,g),b=arrow(t,g);
-   return [mix(a[0],b[0],blend),mix(a[1],b[1],blend)];
+
+ function unroll(g,morph){
+  const [a,b,c,d]=g.arrow;
+  const radius=mix(g.r,26,morph);
+  const x=mix(g.cx,(a[0]+d[0])/2,morph);
+  const y=mix(g.cy,(a[1]+d[1])/2,morph);
+  const sweep=TAU*(1-.53*morph);
+  return Array.from({length:samples+1},(_,index)=>{
+   const u=index/samples,v=1-u;
+   const angle=g.startAngle+u*sweep-.35*morph;
+   const bezier=axis=>a[axis]*v**3+3*b[axis]*u*v*v+3*c[axis]*u*u*v+d[axis]*u**3;
+   return [mix(x+radius*Math.cos(angle),bezier(0),morph),
+    mix(y+radius*Math.sin(angle),bezier(1),morph)];
   });
  }
- const pathData=points=>'M'+points.map(coords).join('L');
- function arrowTip(g,opacity){
-  const tip=arrow(1,g),back=arrow(.978,g);
-  const angle=Math.atan2(tip[1]-back[1],tip[0]-back[0]);
-  const wing=(turn)=>[tip[0]-10*Math.cos(angle+turn),tip[1]-10*Math.sin(angle+turn)];
-  point.setAttribute('d','M'+coords(wing(.55))+'L'+coords(tip)+'L'+coords(wing(-.55)));
-  point.style.opacity=String(g.nativeTarget?opacity:0);
+
+ function paintGuide(opacity){
+  strokes.style.opacity=String(opacity);
+  tip.style.opacity=String(opacity);
  }
- function finalStage(){
-  running=false;
-  if(frame)window.cancelAnimationFrame(frame);
+
+ function measure(){
+  // Measure in the same fixed coordinate space as the canvas, then prepare the
+  // final SVG once per viewport change. Its path is never rebuilt during playback.
+  geometry=layout();
+  guidePath(geometry);
+  if(!running)particles?.dock(logo,false,geometry.anchor.width);
+ }
+
+ function finish(animated=false){
+  if(frame)cancelAnimationFrame(frame);
   frame=0;
-  const g=geometry=layout();
+  running=false;
+  logo.style.removeProperty('width');
   logo.style.removeProperty('transform');
   logo.style.removeProperty('opacity');
-  paths.forEach(path=>path.setAttribute('d',pathData(pathPoints(1,1,g))));
-  strokes.style.removeProperty('opacity');
-  window.IFMParticles?.portal(null);
-  arrowTip(g,1);
+  if(!animated)screen.classList.remove('install-revealed');
   screen.classList.remove('install-acting');
   screen.classList.add('install-aimed');
+  paintGuide(1);
+  particles?.portal(null);
+  particles?.dock(logo,true,geometry.anchor.width);
+  if(animated && geometry.native && !motion.matches)particles?.guide(core,980);
  }
+
  function tick(now){
   frame=0;
-  if(!running)return;
-  start||=now;
-  const clock=(now-start)/pace;
+  start??=now;
+  const t=now-start;
   const g=geometry;
-  const progress=smooth(clamp(clock/780));
-  const blend=smooth(clamp((clock-1190)/1050));
-  const travel=smooth(clamp((clock-1160)/930));
-  const markOn=smooth(clamp((clock-535)/430));
-  const anchor=g.anchor;
-  const size=mix(g.r*2*(.89+markOn*.11),anchor.width,travel);
-  const x=mix(g.left+g.cx-anchor.left,anchor.width*.5,travel)-size*.5;
-  const y=mix(g.top+g.cy-anchor.top,anchor.height*.5,travel)-size*.5;
-  logo.style.transform=`translate3d(${x}px,${y}px,0) scale(${size/Math.max(1,anchor.width)})`;
-  logo.style.opacity=String(markOn);
-  const trace=pathPoints(progress,blend,g);
-  const stroke=pathData(trace);
-  paths.forEach(path=>path.setAttribute('d',stroke));
-  strokes.style.opacity=String(smooth(clamp((blend-.76)/.24)));
-  window.IFMParticles?.portal({
-   cx:g.left+g.cx,cy:g.top+g.cy,r:g.r,startAngle,progress,arcs:2,
-   opacity:Math.min(1,progress*5)*(1-smooth(clamp((blend-.78)/.22))),
-   trace:blend>0?trace.map(([x,y])=>[x+g.left,y+g.top]):null,morph:blend
-  });
-  if(clock>=2150&&!screen.classList.contains('install-ring-ready'))screen.classList.add('install-ring-ready');
-  arrowTip(g,smooth(clamp((clock-1850)/320)));
-  if(blend>.86)screen.classList.add('install-aimed');
-  if(clock>=1850)screen.classList.add('install-revealed');
-  if(clock>=2860){finalStage();return}
-  frame=window.requestAnimationFrame(tick);
+  const closed=out(phase(t,0,opens));
+  const emerge=phase(t,opens,opens+440);
+  const travel=glide(phase(t,leaves,docks));
+  const morph=glide(phase(t,leaves,aims));
+  const ring=glide(phase(t,docks,ends));
+  const arrowOpacity=glide(phase(t,aims-160,aims+120));
+  const rearGlow=1-glide(phase(t,leaves+160,docks+80));
+  const opacity=Math.min(1,closed*5)*(g.native?1-arrowOpacity:rearGlow);
+  const size=mix(g.markSize*(.9+.1*out(emerge)),g.anchor.width,travel);
+  particles.positionMark(logo,mix(g.cx-g.anchor.left,g.anchor.width/2,travel),
+   mix(g.cy-g.anchor.top,g.anchor.height/2,travel),size);
+  logo.style.opacity=String(Math.sin(emerge*Math.PI/2));
+  if(t>=docks)screen.classList.add('install-revealed');
+  if(ring>0)particles.launchDock(logo,ring,g.anchor.width);
+  if(g.native)paintGuide(arrowOpacity);
+  particles.portal(opacity>.003 ? {
+   ...g, progress:g.native?closed:closed*(1-glide(phase(t,leaves+30,docks))),
+   opacity, density:g.density*(1-.79*morph*morph),
+   morph:g.native?morph:0, trace:g.native&&morph>0?unroll(g,morph):null
+  } : null,now);
+  if(t>=ends){finish(true);return}
+  frame=requestAnimationFrame(tick);
  }
- const resize=()=>{if(running)geometry=layout();else finalStage()};
- window.addEventListener('resize',resize,{passive:true});
- window.visualViewport?.addEventListener('resize',resize,{passive:true});
- window.visualViewport?.addEventListener('scroll',resize,{passive:true});
- if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(dock);
- motion.addEventListener?.('change',()=>{if(motion.matches)finalStage()});
- screen.addEventListener('focusin',()=>{if(running)finalStage()});
- if(!play||motion.matches||!window.requestAnimationFrame){finalStage();return}
- running=true;
- geometry=layout();
- logo.style.opacity='0';
- strokes.style.opacity='0';
- window.IFMParticles?.portal(null);
+
+ running=Boolean(particles && !motion.matches && !document.hidden);
+ measure();
+ window.addEventListener('resize',measure,{passive:true});
+ window.visualViewport?.addEventListener('resize',measure,{passive:true});
+ window.visualViewport?.addEventListener('scroll',measure,{passive:true});
+ if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(dock);
+ const fastForward=()=>{if(running)finish()};
+ screen.addEventListener('focusin',fastForward);
+ window.addEventListener('pagehide',fastForward);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)fastForward()});
+ motion.addEventListener?.('change',()=>{if(motion.matches)fastForward()});
+ if(!running){finish();return}
  screen.classList.add('install-acting');
- frame=window.requestAnimationFrame(tick);
+ logo.style.opacity='0';
+ paintGuide(0);
+ frame=requestAnimationFrame(tick);
 }
 
 function revealApp(){
@@ -639,19 +647,18 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v71 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v73 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  const ua=navigator.userAgent||'';
  const apple=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
- $('#install-ios').hidden=/Android/i.test(ua);
+ $('#install-ios').hidden=!apple;
  $('#install-android').hidden=apple;
- let play=true;
  installScreen.hidden=false;
  document.body.classList.add('install-view');
- if(apple)installScreen.classList.add('install-iphone');
- if(installScreen.querySelector)stageInstallPortal(installScreen,play);
+ if(/iPhone|iPod/i.test(ua) && /Version\/.*Safari\//i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua))installScreen.classList.add('install-iphone');
+ if(installScreen.querySelector)stageInstallPortal(installScreen);
 }
 const launch=!document.body.classList.contains('install-view') &&
  window.IFMLaunch?.($("#splash"),revealApp);
@@ -914,7 +921,7 @@ function render(prepared){
   if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
   else view.innerHTML=html;
   fitPortraitNames(view);
-  window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
+  if(!document.body.classList.contains('install-view'))window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
   lastViewMarkup=html;
   if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
  }
@@ -1034,10 +1041,13 @@ function snapshotSheet(sheet){
 function sh(h,instant=false,detail){
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
+ if(first)window.IFMTransitions?.reset();
+ else window.IFMTransitions?.cancel();
  const nested=!first&&detail!==undefined&&detailRoute&&sheetTrigger?.closest('#sh');
  const useMist=(first||nested)&&!instant&&sheet.animate&&!triggerFromKeyboard&&!reduceMotion()&&window.IFMMist;
  const mistOrigin=useMist?sheetVeilOrigin():undefined;
  const mistSource=useMist&&!nested?sheetTrigger?.closest('.speaker-card,.now-speaker,.schedule-row,.ev,.note-preview'):undefined;
+ const portrait=first&&window.IFMTransitions?.capture(mistSource);
  const outgoing=useMist&&nested?snapshotSheet(sheet):undefined;
  if(first){focusBeforeSheet=sheetTrigger || document.activeElement;lockSheet()}
  if(nested)detailTrail.push({nodes:[...sheet.childNodes].filter(node=>!node.classList?.contains('sheet-mist-layer')),scroll:sheet.scrollTop,eventId:openEventId,trigger:sheetTrigger});
@@ -1063,6 +1073,7 @@ function sh(h,instant=false,detail){
   if(!mist)sheetMist('in',mistOrigin,{instant:true});
   if(!instant && sheet.animate)animateSheet(sheet,[{opacity:0},{opacity:1}],mist?timing.revealDuration:110,undefined,
    mist?{delay:timing.revealDelay,easing:timing.revealEase}:undefined);
+  if(mist&&portrait)window.IFMTransitions?.open(portrait,sheetMotion,timing);
  }else if(!sheet.querySelector?.('.sheet-mist-layer')){
   sheetMist('in',mistOrigin,{instant:true});
  }
@@ -1070,6 +1081,7 @@ function sh(h,instant=false,detail){
 }
 function restorePreviousDetail(){
  const previous=detailTrail.pop(),sheet=$('#sh');
+ window.IFMTransitions?.cancel();
  sheetMotion?.cancel();
  sheetMotion=null;
  cancelSwipeMotion();
@@ -1092,6 +1104,7 @@ function restorePreviousDetail(){
 function dismissSheet(){
  const sheet=$('#sh');
  if(sheet.style.display!=='block')return false;
+ window.IFMTransitions?.reset();
  openEventId='';saveResume();
  detailTrail.length=0;
  detailRoute=false;
@@ -1138,6 +1151,7 @@ function closeSh(animate=true,updateHistory=true){
  cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
  if(reduceMotion() || triggerFromKeyboard){
+  window.IFMTransitions?.cancel();
   animateSheet(sheet,[from,{opacity:0}],110,finish);
  }else{
   const mist=sheetMist('out',undefined,{keepOpen:nested});
@@ -1145,6 +1159,8 @@ function closeSh(animate=true,updateHistory=true){
   animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
    delay:timing.duration-timing.revealDelay-timing.revealDuration,easing:timing.returnEase
   }:undefined);
+  if(mist&&!nested)window.IFMTransitions?.close();
+  else window.IFMTransitions?.cancel();
  }
 }
 window.addEventListener('popstate',event=>{
@@ -1280,6 +1296,7 @@ swipeSheet.addEventListener?.("pointermove",event=>{
   if(Math.hypot(dx,dy)<10)return;
   if(dx<Math.abs(dy)*1.7 || dx<=0){swipe=undefined;return}
   swipe.active=true;
+  window.IFMTransitions?.cancel();
   if(sheetBackdrop)sheetBackdrop.style.transition="none";
   if(sheetMotion?.playState==='running'&&typeof DOMMatrix==='function'){
    swipe.start=new DOMMatrix(getComputedStyle(swipeSheet).transform).m41-dx;
@@ -1946,4 +1963,4 @@ async function registerAppWorker() {
 if ('serviceWorker' in navigator) {
  registerAppWorker().catch(() => toast('Офлайн-режим недоступен. Приложение продолжит работать с интернетом.'));
 }
-</script><script src="motion.js"></script><script src="assets/install/mist.js" defer></script></body></html>
+</script><script src="motion.js"></script><script src="assets/js/transitions.js"></script><script src="assets/install/mist.js" defer></script></body></html>

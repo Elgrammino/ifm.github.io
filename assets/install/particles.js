@@ -8,6 +8,9 @@
 
   const colors = ['#d5ff82', '#ffe6aa', '#d293ff'];
   const tau = 2 * Math.PI;
+  const ignition = { startAngle:-2 * Math.PI / 3, arcs:2, density:.68 };
+  const rimStops = [[0,'#a6fa49'],[.23,'#dcff8a'],[.46,'#fff1a6'],[.60,'#fff0d3'],[.79,'#e2b4ff'],[1,'#b575ff']];
+  const coreStops = [[0,'#e9ffae'],[.48,'#fff2c2'],[.56,'#fff5e2'],[1,'#f4dcff']];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Perlin gradients keep the particles drifting through a continuous field.
@@ -103,51 +106,51 @@
     return start + (arc + (u * arcs - arc) * progress) * tau / arcs;
   }
 
-  function drawRim(x, y, radius, progress, opacity, time, start, trace, morph, aspect, arcs) {
-    const steps = Math.max(12, Math.round(radius * 2.8 * progress * (1 - .7 * morph)));
-    const light = ctx.createLinearGradient(x - radius, y + radius * .22, x + radius, y - radius * .22);
-    light.addColorStop(0, '#a6fa49');
-    light.addColorStop(.23, '#dcff8a');
-    light.addColorStop(.46, '#fff1a6');
-    light.addColorStop(.60, '#fff0d3');
-    light.addColorStop(.79, '#e2b4ff');
-    light.addColorStop(1, '#b575ff');
-    const hot = ctx.createLinearGradient(x - radius, y, x + radius, y);
-    hot.addColorStop(0, '#e9ffae');
-    hot.addColorStop(.48, '#fff2c2');
-    hot.addColorStop(.56, '#fff5e2');
-    hot.addColorStop(1, '#f4dcff');
-    const a = {}, b = {};
-    function point(u, arc, jitter, result) {
-      if (trace) {
-        pointOnTrace(trace, u, result);
-        return;
-      }
-      const angle = start + (arc + u * progress) * tau / arcs;
-      result.x = x + Math.cos(angle) * (radius + jitter);
-      result.y = y + Math.sin(angle) * (radius * aspect + jitter);
+  function introGeometry(width, height) {
+    const r = Math.min(width * .345, height * .30, 183);
+    return { ...ignition, cx:width / 2, cy:height / 2, r, markSize:r * 1.72 };
+  }
+
+  function positionMark(mark, x, y, size) {
+    // Keep the vector at its displayed size instead of enlarging a small composited layer.
+    mark.style.width = size + 'px';
+    mark.style.transform = `translate(${x - size / 2}px,${y - size / 2}px)`;
+  }
+
+  function guideColors(light, core) {
+    [light, core].forEach((gradient, i) => {
+      if (!gradient) return;
+      const stops = i ? coreStops : rimStops;
+      gradient.replaceChildren(...stops.map(([offset, color]) => {
+        const stop = document.createElementNS(gradient.namespaceURI, 'stop');
+        stop.setAttribute('offset', offset);
+        stop.setAttribute('stop-color', color);
+        return stop;
+      }));
+    });
+  }
+
+  function drawRim(x, y, radius, progress, opacity, start, trace, morph, aspect, arcs) {
+    const from = trace?.[0], to = trace?.at(-1);
+    const drift = morph * morph;
+    function wash(stops, tilt) {
+      const gradient = ctx.createLinearGradient(
+        mix(x - radius, from?.[0] ?? x, drift), mix(y + radius * tilt, from?.[1] ?? y, drift),
+        mix(x + radius, to?.[0] ?? x, drift), mix(y - radius * tilt, to?.[1] ?? y, drift));
+      for (const [offset,color] of stops) gradient.addColorStop(offset,color);
+      return gradient;
     }
-    ctx.strokeStyle = light;
+    ctx.strokeStyle = wash(rimStops, .22);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    if (launchStage && !trace) {
-      // An exact ellipse keeps the launch rim centered and avoids hundreds of separate strokes.
+    if (trace) {
+      ctx.moveTo(...from);
+      for (let i = 1; i < trace.length; i++) ctx.lineTo(...trace[i]);
+    } else {
       for (let arc = 0; arc < arcs; arc++) {
         const from = start + arc * tau / arcs;
         ctx.moveTo(x + Math.cos(from) * radius, y + Math.sin(from) * radius * aspect);
         ctx.ellipse(x, y, radius, radius * aspect, 0, from, from + progress * tau / arcs);
-      }
-    } else {
-      const span = Math.ceil(steps / arcs);
-      for (let arc = 0; arc < arcs; arc++) {
-        for (let i = 0; i < span; i++) {
-          const pulse = .94 + .05 * Math.sin(i * 2.61 + time * 13);
-          const shimmer = Math.sin((i + arc * span) * .51 - time * 9) * Math.min(.42, radius * .01);
-          point(i / span, arc, shimmer, a);
-          point((i + pulse) / span, arc, shimmer, b);
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-        }
       }
     }
     const scale = Math.min(1.3, Math.max(.52, radius / 76));
@@ -156,7 +159,7 @@
       ctx.globalAlpha = opacity * alpha;
       ctx.stroke();
     }
-    ctx.strokeStyle = hot;
+    ctx.strokeStyle = wash(coreStops, 0);
     ctx.lineWidth = 1.95 * scale * (1 - .45 * morph);
     ctx.globalAlpha = opacity;
     ctx.stroke();
@@ -198,8 +201,8 @@
 
   function drawHalo({cx: x, cy: y, r: radius, progress = 1, opacity = 1, startAngle = -.9, trace, morph = 0, aspect = 1, arcs = 1}, seeds, count, time) {
     if (opacity < .003 || progress <= 0) return;
-    drawRim(x, y, radius, progress, opacity, time, startAngle, trace, morph, aspect, trace ? 1 : arcs);
-    if (morph < .72) drawWisps(x, y, radius, progress, opacity * (1 - morph / .72), time, startAngle, seeds, aspect, arcs);
+    drawRim(x, y, radius, progress, opacity, startAngle, trace, morph, aspect, arcs);
+    if (morph < .28) drawWisps(x, y, radius, progress, opacity * (1 - morph / .28), time, startAngle, seeds, aspect, arcs);
     const spreadY = Math.sqrt(aspect);
     const density = Math.ceil(count * (.12 + progress * .88));
     const head = {}, trail = {};
@@ -220,9 +223,13 @@
         const position = Math.min(1, particle.angle + age * .035);
         pointOnTrace(trace, position, head);
         pointOnTrace(trace, Math.max(0, position - (.016 + .034 * particle.reach)), trail);
-        const spread = mix(drift, drift * .16, morph);
-        drawSpark(head.x + nx * spread, head.y + ny * spread, trail.x + nx * spread * .68,
-          trail.y + ny * spread * .68, particle.size * scale, color, glow);
+        const dx = head.x - trail.x, dy = head.y - trail.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const normalX = mix(nx, dy / length, morph);
+        const normalY = mix(ny, -dx / length, morph);
+        const spread = mix(drift, drift * .19, morph);
+        drawSpark(head.x + normalX * spread, head.y + normalY * spread, trail.x + normalX * spread * .68,
+          trail.y + normalY * spread * .68, particle.size * scale, color, glow);
       } else {
         drawSpark(x + nx * distance, y + ny * (radius * aspect + drift * spreadY),
           x + Math.cos(tailAngle) * tail, y + Math.sin(tailAngle) * (radius * aspect + (tail - radius) * spreadY),
@@ -271,8 +278,8 @@
     if (!frame && !document.hidden && !reduced.matches) frame = requestAnimationFrame(draw);
   }
   function activeDock() {
-    return dockVisible && dockMark?.isConnected &&
-      document.body.matches('.app-ready:not(.tab-moving,.sheet-open,.install-view)') && !reduced.matches;
+    return dockVisible && dockMark?.isConnected && !reduced.matches &&
+      (dockMark.id === 'install-badge' || document.body.matches('.app-ready:not(.tab-moving,.sheet-open,.install-view)'));
   }
   function syncDock() {
     if (dockActive !== Boolean(activeDock())) {
@@ -290,25 +297,38 @@
   }) : null;
   new MutationObserver(syncDock).observe(document.body, { attributes:true, attributeFilter:['class'] });
 
-  function makeDockLayer(element) {
+  function sizeDockLayer(layer, size) {
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    if (layer.size === size && layer.scale === scale) return;
+    layer.size = size;
+    layer.scale = scale;
+    layer.edge = size * 1.5;
+    const pixels = Math.max(1, Math.round(layer.edge * scale));
+    layer.canvas.width = layer.canvas.height = pixels;
+    const pixelScale = pixels / layer.edge;
+    layer.context.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  }
+
+  function makeDockLayer(element, size) {
     const layer = document.createElement('canvas');
     layer.className = 'live-portal';
     layer.setAttribute('aria-hidden', 'true');
-    const scale = Math.min(devicePixelRatio || 1, 2);
-    layer.width = layer.height = Math.round(78 * scale);
     const context = layer.getContext('2d');
     if (!context) return null;
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    const surface = { canvas:layer, context };
+    sizeDockLayer(surface, size);
     element.prepend(layer);
-    return { canvas:layer, context };
+    return surface;
   }
 
   function drawDock(layer, progress, time) {
     if (!layer || progress <= 0) return;
     ctx = layer.context;
-    ctx.clearRect(0, 0, 78, 78);
+    const {edge, size} = layer;
+    ctx.clearRect(0, 0, edge, edge);
     batches = Array(batchCount);
-    drawHalo({ cx:39, cy:39, r:52 * .41, startAngle:-2 * Math.PI / 3, arcs:2, progress }, portalSeeds, 180, time);
+    drawHalo({ ...ignition, cx:edge / 2, cy:edge / 2, r:size * .41, progress }, portalSeeds,
+      Math.min(360, Math.round(180 * Math.sqrt(size / 52))), time);
     flushSparks();
     ctx = foreground;
   }
@@ -358,6 +378,9 @@
   }
 
   window.IFMParticles = {
+    introGeometry,
+    positionMark,
+    guideColors,
     launchStage(element) {
       if (launchStage !== element) {
         launchStage = element;
@@ -373,14 +396,21 @@
       cancelAnimationFrame(frame);
       draw(now, true);
     },
-    launchDock(element, progress = 0) {
-      if (element && !launchLayer) launchLayer = makeDockLayer(element);
-      if (!element) launchLayer = null;
+    launchDock(element, progress = 0, size = 52) {
+      if (element && !launchLayer) launchLayer = makeDockLayer(element, size);
+      else if (element && launchLayer) sizeDockLayer(launchLayer, size);
+      if (!element) {
+        launchLayer?.canvas.remove();
+        launchLayer = null;
+      }
       launchProgress = progress;
       wake();
     },
-    dock(element, adopt = false) {
-      if (dockMark === element) return;
+    dock(element, adopt = false, size = 52) {
+      if (dockMark === element) {
+        if (dockLayer) sizeDockLayer(dockLayer, size);
+        return;
+      }
       dockMark?.classList.remove('has-live-portal');
       observeDock?.disconnect();
       dockMark = element;
@@ -388,7 +418,8 @@
       dockVisible = Boolean(element);
       dockLayer = null;
       if (element) {
-        dockLayer = adopt && launchLayer ? launchLayer : makeDockLayer(element);
+        dockLayer = adopt && launchLayer ? launchLayer : makeDockLayer(element, size);
+        if (dockLayer) sizeDockLayer(dockLayer, size);
         observeDock?.observe(element);
       }
       if (adopt) launchLayer = null;
