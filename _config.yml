@@ -8,3 +8,4 @@ exclude:
   - styles
   - package.json
   - package-lock.json
+  - firebase.json

@@ -1,0 +1,11 @@
+{
+  "name": "ifm-web-push",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^13",
+    "firebase-functions": "^6",
+    "web-push": "^3.6.7"
+  }
+}

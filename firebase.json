@@ -1,0 +1,9 @@
+{
+  "functions": [
+    {
+      "source": "firebase/push",
+      "codebase": "ifm-push",
+      "ignore": [".git", "node_modules", "firebase-debug.log", "firebase-debug.*.log", "*.local"]
+    }
+  ]
+}

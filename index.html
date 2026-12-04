@@ -213,6 +213,8 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 }
 .admin-group select:focus-visible{outline-offset:-3px}
 .admin-group .btn{min-width:0;white-space:normal}
+.push-card form{display:grid;gap:var(--space-3)}
+.push-card :is(h2,p){margin:0}
 .admin-schedule{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--ln);border-radius:var(--radius-control);background:var(--color-field)}
 .admin-schedule p{display:grid;gap:var(--space-1)}
 .admin-schedule strong{overflow-wrap:anywhere}
@@ -510,7 +512,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v84</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v85</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -547,6 +549,8 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/storage.js"></script>
 <script src="assets/js/firebase-config.js"></script>
 <script src="assets/js/remote.js"></script>
+<script src="assets/js/push-config.js"></script>
+<script src="assets/js/push.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
 <script src="assets/js/launch.js"></script>
@@ -554,6 +558,9 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 const params=new URL(location.href).searchParams;
 const previewLecture=params.get('preview')==='lecture';
 const REMOTE=IFM_REMOTE(previewLecture ? null : window.IFM_FIREBASE);
+const pushClient=previewLecture?null:window.IFM_PUSH_CLIENT?.(window.IFM_PUSH);
+pushClient?.prepare();
+let openPushAfterReveal;
 if(typeof ResizeObserver === "function") {
  const nav=document.querySelector("#nv");
  new ResizeObserver(() => {
@@ -716,6 +723,7 @@ function revealApp(){
  splash.classList.add("done");
  splash.setAttribute("aria-hidden","true");
  setTimeout(()=>splash.remove(),350);
+ const afterReveal=openPushAfterReveal;openPushAfterReveal=undefined;afterReveal?.();
  const welcome=$("#install-welcome");
  if(installed && !previewLecture && welcome){
   const key='ifm2027:'+storageScope+':standalone-welcome';
@@ -738,7 +746,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v84 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v85 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1029,6 +1037,7 @@ const V={
  </div></section>
  ${soon.length ? `<section><h2>Скоро в вашем расписании</h2>${soon.map(e => `<button type="button" class="cd reminder" onclick="openEv('${e.id}')"><small>Через ${Math.max(1, Math.ceil((e.ts - now) / 6e4))} мин · ${tm(e.ts)}</small><br><strong>${esc(e.title)}</strong></button>`).join('')}</section>` : ''}
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
+ ${pushClient?.enabled?pushCard():''}
  <details class="forum-links"><summary>О форуме</summary>
   <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${D.links.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
@@ -1890,13 +1899,69 @@ async function signIn(){
   admPanel('live');
  }catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}
 }
-const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа'};
+const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа',...(pushClient?.enabled?{push:'Пуши'}:{})};
+function pushCard(){
+ const apple=/(iPhone|iPad|iPod)/i.test(navigator.userAgent||'')||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ if(apple&&!installed)return '<section class="cd"><h2>Оповещения МФИ</h2><p>На iPhone добавьте IFM на главный экран, откройте с иконки и включите уведомления здесь.</p></section>';
+ if(!pushClient.supported())return '';
+ return `<section class="admin-group push-card"><h2>Оповещения МФИ</h2><p>Только важные изменения программы. Можно отключить в любой момент.</p>
+ <form onsubmit="event.preventDefault();toggleIFMPush(this.querySelector('button[type=submit]'),true)">
+  <label>Код подключения к тесту<input name="pushCode" type="password" minlength="16" maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+  <button class="btn" type="submit">Включить уведомления</button>
+  <button class="btn g" type="button" onclick="toggleIFMPush(this,false)">Отключить уведомления</button>
+ </form></section>`;
+}
+let updatingIFMPush=false;
+async function toggleIFMPush(button,on){
+ if(updatingIFMPush||!pushClient?.supported())return;
+ const field=button.form?.elements.namedItem('pushCode');
+ const code=on?field?.value.trim():undefined;
+ if(on&&!code?.trim())return;
+ updatingIFMPush=true;
+ button.disabled=true;
+ try{
+  const result=await (on?pushClient.subscribe(code.trim()):pushClient.unsubscribe());
+  if(result==='subscribed'){if(field)field.value='';toast('Уведомления включены на этом устройстве.')}
+  else if(result==='unsubscribed')toast('Уведомления отключены.');
+  else if(result==='denied')toast('Уведомления запрещены. Проверьте системные настройки.');
+  else if(result==='default')toast('Разрешение не предоставлено.');
+  else if(result==='invalid-code')toast('Проверьте код подключения к тесту.');
+  else if(result==='starting')toast('Уведомления ещё готовятся. Попробуйте через несколько секунд.');
+  else if(result==='key-changed')toast('Ключ теста сменился. Отключите уведомления и включите снова.');
+  else toast('На этом устройстве уведомления недоступны.');
+ }catch{toast('Не удалось изменить подписку. Проверьте сеть и попробуйте снова.')}
+ finally{updatingIFMPush=false;button.disabled=false}
+}
+function pushOrganizerForm(){
+ return `<form class="admin-group" onsubmit="event.preventDefault();sendIFMPush(this)"><h2>Важное оповещение</h2>
+  <p>Сначала обновите расписание. Этот пуш увидят подписанные устройства, даже если IFM закрыт.</p>
+  <label>Текст<textarea name="text" rows="2" maxlength="140" placeholder="Например: лекция начнётся в 17:20 МСК" required></textarea></label>
+  <label>Куда открыть<select name="eventId"><option value="">Новости</option>${EV().map(e=>`<option value="${esc(e.id)}">${19+e.day} янв · ${esc(e.title)}</option>`).join('')}</select></label>
+  <button class="btn" type="submit">Отправить уведомление</button>
+ </form>`;
+}
+let sendingIFMPush=false;
+async function sendIFMPush(form){
+ if(!pushClient?.enabled||!adm||!REMOTE.signedIn()||sendingIFMPush)return;
+ const text=form.elements.namedItem('text').value.trim(),eventId=form.elements.namedItem('eventId').value;
+ if(!text)return;
+ if(!confirm('Отправить пуш всем подписанным устройствам?'))return;
+ const control=form.querySelector('button[type=submit]');
+ sendingIFMPush=true;control.disabled=true;
+ try{
+  const result=await REMOTE.sendPush(window.IFM_PUSH.endpoint,{text,eventId});
+  form.reset();
+  toast(result.accepted?'Пуш принят сервисами: '+result.accepted+'. Не принято: '+(result.failed+result.expired)+'.':'Сервисы не приняли уведомление ни для одного устройства.');
+ }catch(error){toast(error.message==='HTTP 429'?'Подождите минуту до следующей рассылки.':'Не удалось подтвердить отправку. Проверьте вход и соединение.')}
+ finally{sendingIFMPush=false;control.disabled=false}
+}
 let adminTab='live';
 let adminOwner;
 let adminNewsDraft={title:'',text:''};
 function adminScreen(){
  if(adminTab==='live')return admLive();
  if(adminTab==='props')return admProd();
+ if(adminTab==='push')return pushOrganizerForm();
  if(adminTab==='news')return `<form class="admin-group" oninput="keepNewsDraft()" onsubmit="event.preventDefault();pub()"><h2>Новость для участников</h2>
   <label>Заголовок<input id="nt" required value="${esc(adminNewsDraft.title)}"></label><label>Текст<textarea id="nx" rows="4">
 ${esc(adminNewsDraft.text)}</textarea></label>
@@ -2294,6 +2359,9 @@ function program(raw){if(!raw||!Array.isArray(raw.events)||!raw.events.every(IFM
 function startApp(){
  clearTimeout(loadDeadline);
  if(launchOffline)showProgramStatus();
+ const pushTarget=pushClient?.enabled?params.get('pushEvent'):null;
+ const pushEvent=/^[a-zA-Z0-9_-]{1,64}$/.test(pushTarget||'')?pushTarget:null;
+ const pushNews=pushClient?.enabled&&params.get('pushNews')==='1';
  try{
   if(!sessionStorage.getItem("ifm2027:session")){
    sessionStorage.setItem("ifm2027:session","1");
@@ -2301,10 +2369,29 @@ function startApp(){
    if(r&&TABS.includes(r.tab)&&(r.tab!=="home"||r.ev)&&Date.now()-r.at<6048e5)resumeOffer=r;
   }
  }catch{}
+ if(pushEvent||pushNews)resumeOffer=null;
  render();
  lastTick=tickKey();
  finishLoading(true);
- sync({initial:true});
+ const syncReady=sync({initial:true});
+ if(pushEvent||pushNews){
+  const clean=new URL(location.href);
+  clean.searchParams.delete('pushEvent');
+  clean.searchParams.delete('pushNews');
+  history.replaceState(history.state,'',clean);
+  const open=()=>{
+   if($('#sh').style.display==='block')return;
+   const event=pushEvent&&EV().find(e=>e.id===pushEvent);
+   tab=pushEvent?'prog':'news';
+   if(event)day=event.day;
+   render();
+   if(event)openEv(event.id);
+  };
+  const whenVisible=()=>{if(document.body.classList.contains('app-ready'))open();else openPushAfterReveal=open};
+  if(pushEvent&&!EV().some(e=>e.id===pushEvent)){
+   Promise.race([syncReady,new Promise(resolve=>setTimeout(resolve,1500))]).then(whenVisible,whenVisible);
+  }else whenVisible();
+ }
  setInterval(tick,30000);
  setInterval(()=>{if(!document.hidden && !document.body.classList.contains("install-view"))sync()},20000);
  document.addEventListener("visibilitychange",()=>{

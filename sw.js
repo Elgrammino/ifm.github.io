@@ -1,13 +1,13 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-84';
+const CACHE = PREFIX + 'app-85';
 const ASSETS = [
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css',
  './assets/games/catoff.html','./assets/games/myra.html',
  './assets/install/particles.js',
  './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/transitions.js',
- './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js',
+ './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js','./assets/js/push-config.js','./assets/js/push.js',
  './assets/icons/icon-180.png','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/install/ifm-logo.svg','./assets/install/ifm-ring.svg','./assets/install/mist.js',
  './assets/fonts/ifm-fonts.css','./assets/fonts/literata-cyrillic.woff2','./assets/fonts/literata-latin.woff2',
  './assets/fonts/onest-cyrillic.woff2','./assets/fonts/onest-latin.woff2',
@@ -55,4 +55,24 @@ self.addEventListener('fetch', event => {
    return new Response('Offline asset unavailable',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   }
  })());
+});
+
+self.addEventListener('push',event=>{
+ let msg;
+ try{msg=event.data?.json()}catch{return}
+ if(typeof msg?.body!=='string'||!msg.body.trim()||[...msg.body].length>140||/[\x00-\x1f\x7f]/.test(msg.body))return;
+ const id=typeof msg.eventId==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(msg.eventId)?msg.eventId:'';
+ event.waitUntil(self.registration.showNotification('МФИ 2027',{
+  body:msg.body,icon:new URL('assets/icons/icon-192.png',self.registration.scope).href,
+  tag:id?'ifm-event-'+id:'ifm-important',data:{id}
+ }));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const target=new URL('index.html',self.registration.scope);
+ target.searchParams.set('app','1');
+ const id=event.notification.data?.id;
+ if(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(id))target.searchParams.set('pushEvent',id);
+ else target.searchParams.set('pushNews','1');
+ event.waitUntil(self.clients.openWindow(target.href));
 });

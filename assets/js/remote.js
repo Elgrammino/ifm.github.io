@@ -50,7 +50,18 @@
       }
       throw Error('Concurrent update; retry');
     }
-    return { ready, read, login, logout, signedIn, update };
+    async function sendPush(endpoint, message) {
+      if (!signedIn()) throw Error('Login required');
+      const target = new URL(endpoint);
+      if (target.protocol !== 'https:' || target.username || target.password || target.hash) throw Error('Invalid push endpoint');
+      const response = await checked(await fetcher(target.href, {
+        method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
+        body: JSON.stringify({ ...message, action: 'send' })
+      }));
+      return response.json();
+    }
+    return { ready, read, login, logout, signedIn, update, sendPush };
   }
   if (typeof module !== 'undefined') module.exports = remote;
   else root.IFM_REMOTE = remote;
