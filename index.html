@@ -59,6 +59,7 @@ small,.m{color:var(--m);font-size:14px}
 .event-cue{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-1) var(--space-2);padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--ln)}
 .event-cue time{font-size:var(--size-subheading);font-weight:750;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
 .event-cue span,.event-status{font-size:var(--size-caption)}
+.event-cue .event-time-unknown{color:var(--lime);font-weight:700}
 .event-detail-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-2)}
 .event-date{white-space:nowrap;color:var(--m);font-size:var(--size-caption)}
 .event-ticket h1,.ann h2{font-size:var(--size-heading);margin:var(--space-3) 0}
@@ -110,8 +111,10 @@ small,.m{color:var(--m);font-size:14px}
 .ann-controls button { min-height: 48px; border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); border: 1px solid var(--ln); background: transparent; font: inherit; }
 .ann-controls button:first-child { flex: 1 0 100%; background: var(--gold); border-color: var(--gold); color: var(--ink-on-gold); font-weight: var(--weight-action); }
 .ann-controls button[aria-pressed=true] { border-color: var(--lime); color: var(--lime); }
-.next-event { display: flex; gap: var(--space-3); align-items: baseline; width: 100%; min-height: 44px; padding: var(--space-3) 0; border: 0; border-top: 1px solid var(--ln); background: none; text-align: left; }
-.next-event time { color: var(--m); font-size: var(--size-body); font-weight: var(--weight-action); }
+.next-event { display: grid; gap: var(--space-1); width: 100%; min-height: 44px; margin-block-start: var(--space-3); padding: var(--space-3) 0 0; border: 0; border-top: 1px solid var(--ln); background: none; text-align: start; }
+.next-event-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-1) var(--space-2);color:var(--m);font-size:var(--size-caption)}
+.next-event-meta time{color:var(--gold);font-weight:var(--weight-action)}
+.next-event strong{overflow-wrap:anywhere}
 .subview { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .subview .btn[aria-pressed=true] { background: var(--gold); color: var(--ink-on-gold); }
 .tab-title { font-size: var(--size-title); margin: var(--space-4) calc(var(--space-4) + env(safe-area-inset-right)) var(--space-4) calc(var(--space-4) + env(safe-area-inset-left)); }
@@ -245,8 +248,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 @media(max-width:360px){.ann > .event-ticket{padding:var(--space-3)}.ann-controls button{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.btn,.chip,.st,nav button,.ann-controls button{transition:none;transform:none!important}.splash,.demo-notice,#v,#nv{transition-duration:120ms}}
 @media(min-width:700px){body{max-width:560px;margin:0 auto}}
-.note-preview,button.cd{width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));text-align:left}
-.note-preview span{display:block;margin-top:var(--space-2);white-space:pre-wrap}
+button.cd{width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));text-align:left}
 :is(#sh,.sheet-mist-source){max-width:560px;margin-inline:auto}
 .demo-notice{background:var(--surface);color:var(--m)}
 @media(max-width:350px){nav button{font-size:var(--size-nav-compact);padding-inline:0;line-height:1.12}.ev,.event-open{gap:var(--space-2)}}
@@ -318,7 +320,7 @@ small.eta{display:inline;margin:0}
 .ann .event-cue time{font-size:clamp(1.5rem,7.2vw,1.9rem);letter-spacing:-.025em}
 .ann .event-cue span{font-size:.9375rem;font-weight:700}
 .ann h2{font-size:clamp(1.55rem,7.4vw,1.95rem);line-height:1.12;letter-spacing:-.028em;margin:13px 0 17px;text-wrap:initial}
-.now-speaker{gap:6px;margin-bottom:17px;font-size:1.0625rem}
+.now-speaker{gap:6px;font-size:1.0625rem}
 .speaker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin-block:var(--space-3)}
 button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:100%;margin:0;padding:var(--space-1);text-align:center;cursor:pointer;color:inherit}
 .speaker-caption{display:grid;align-content:start;gap:var(--space-1);padding:var(--space-2);line-height:1.25;overflow-wrap:anywhere}
@@ -329,6 +331,13 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .ann-controls{gap:var(--space-2)}
 .ann-controls button:first-child{min-height:48px;font-size:1.0625rem}
 .ann-controls button.event-details-link{font-weight:700}
+.ann-controls--lecture{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+.ann-controls--lecture button{padding-inline:var(--space-2)}
+.ann-controls--lecture button.event-details-link{font-size:var(--size-caption);inline-size:auto}
+@media(max-width:360px){
+ .ann-controls--lecture button:first-child{font-size:var(--size-body)}
+ .ann-controls--lecture .event-details-link span{display:none}
+}
 .stage-demo{margin-inline-start:auto;font-size:.75rem;color:var(--m)}
 .speaker-notes{margin-block:var(--space-4) var(--space-5)}
 .speaker-notes h2{margin:0 0 var(--space-2)}
@@ -341,13 +350,21 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .speaker-stage h1{font-size:var(--size-title)}
 .speaker-stage p{margin:6px 0 0}
 :is(#sh,.sheet-mist-source) > .back{min-height:44px;background:none;border:0;color:var(--gold);padding-inline:0}
-.next-section h2{font-size:1.4375rem;margin-top:17px;margin-bottom:8px}
-.next-event{gap:14px}
-.next-event time,.next-event strong{font-size:1.0625rem}
 .demo-notice{margin-top:16px;background:transparent;padding:4px 16px 8px;color:var(--m);font-size:.75rem}
 .app-scroll{padding-top:env(safe-area-inset-top)}
 .now-date{white-space:nowrap}
 .now-title-subject{display:block}
+@media(max-height:480px) and (orientation:landscape){
+ .hero{padding-block:6px}
+ .now-intro,.ann{margin-block:8px}
+ .now-intro h1{font-size:1.6rem}
+ .ann > .event-ticket{padding-block:12px}
+ .ann h2{margin-block:8px 12px;font-size:1.45rem}
+ .now-title-subject{display:inline}
+ .ann .event-cue{padding-block:4px 8px}
+ .ann .event-cue time{font-size:1.5rem}
+ .next-event{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--space-3);margin-block-start:6px;padding-block-start:6px}
+}
 
 .install-view{background:#050407;--install-top:env(safe-area-inset-top,0px)}
 .install-screen{
@@ -456,7 +473,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v79</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v81</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -676,7 +693,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v79 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v81 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -699,11 +716,14 @@ const navButtons=Array.from(document.querySelectorAll?.("#nv [data-view]")||[]);
 const navMarker=$("#nv .nav-marker");
 const ICON={star:'<path d="m12 2 3.1 6.4 7.1 1-5.1 5 .9 7.1-6-3.3-6 3.3.9-7.1-5.1-5 7.1-1z"/>'};
 const icon=(name,filled=false)=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"${filled?' style="fill:currentColor"':''}>${ICON[name]}</svg>`;
-let D={events:[],speakers:[],links:[],dealers:[]},S=IFM.state(L('s')),fav=IFM.record(L('fav'),v=>typeof v==='boolean'),notes=IFM.record(L('notes'),v=>typeof v==='string'),tab='home',noteView='notes',day=0,seen=Number(L('seen'))||0,adm=0,tp=0,tt,launchOffline=navigator.onLine===false;
+let D={events:[],speakers:[],links:[],dealers:[]},S=IFM.state(L('s')),fav=IFM.record(L('fav'),v=>typeof v==='boolean'),notes=IFM.record(L('notes'),v=>typeof v==='string'),tab='home',noteView='notes',day,seen=Number(L('seen'))||0,adm=0,tp=0,tt,launchOffline=navigator.onLine===false;
 const moscowTime=new Intl.DateTimeFormat("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
 const moscowDate=new Intl.DateTimeFormat("ru",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
 const moscowWeekday=new Intl.DateTimeFormat("ru",{weekday:"long",timeZone:"Europe/Moscow"});
 const forumDays=[0,1,2].map(index=>T0+index*864e5);
+const currentForumDay=(now=forumNow())=>Math.max(0,Math.min(forumDays.length-1,Math.floor((now-T0)/864e5)));
+const activeScheduleDay=now=>day ?? currentForumDay(now);
+let notesDay,noteSearch='';
 const tm=t=>moscowTime.format(t);
 const plural=(n,a,b,c)=>{const m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c};
 /* Пересчёт дня: плановая пауза между событиями сохраняется, отметки администратора (S.live) сдвигают остаток дня. */
@@ -736,13 +756,17 @@ function build(state,now=forumNow()){
  return list;
 }
 const EV=()=>build(S);
-const etaText=e=>S.off[e.id]||e.over||e.live?'':e.unknown?'Начало задерживается. Время уточняется':e.eta==='moved'?'Начало перенесено на '+tm(e.ts):e.eta==='estimate'?'Начало ориентировочно в '+tm(e.ts):'';
+const etaText=e=>S.off[e.id]||e.over||e.live?'':e.unknown?'Начало задерживается. '+eventStartLabel(e):e.eta==='moved'?'Начало перенесено на '+tm(e.ts):e.eta==='estimate'?'Начало '+eventStartLabel(e).toLowerCase():'';
+function eventStartLabel(event){
+ if(event.unknown)return 'Время уточняется';
+ return event.eta==='estimate'&&!event.live&&!event.over ? 'Ориентировочно в '+tm(event.ts) : tm(event.ts);
+}
 const nextEvent=(list,now)=>list.find(e=>!S.off[e.id]&&!e.over&&!e.live&&(e.ts>now||e.unknown));
 const isFree=id=>/^free-/.test(id);
 let notemeta=IFM.record(L('notemeta'),v=>v&&typeof v==='object'&&typeof v.title==='string');
 let resumeOffer=null,openEventId='',admEvent='';
 const TABS=['home','sp','prog','notes','news'];
-function saveResume(){if(previewLecture)return;L('resume',{tab,day,ev:openEventId,at:Date.now()})}
+function saveResume(){if(previewLecture)return;L('resume',{tab,day:activeScheduleDay(),ev:openEventId,at:Date.now()})}
 function demoEvent(schedule){
  if(Date.now()>=T0 || !D.showcaseEvent)return;
  return schedule.find(event=>event.id===D.showcaseEvent && !S.off[event.id]);
@@ -816,7 +840,14 @@ function favouriteButton(event){
  const saved=!!fav[event.id];
  return `<button type="button" class="st ${saved?'on':''}" data-event-id="${event.id}" aria-label="${saved?'Удалить из моего расписания':'Добавить в моё расписание'}: ${esc(event.title)}" aria-pressed="${saved}" onclick="star('${event.id}')">${icon('star',saved)}</button>`;
 }
-function card(e){const s=SP(e.sp),off=S.off[e.id];return `<div class="cd ev ${off?'off':''}"><button class="event-open" data-open-event="${e.id}" aria-label="${esc(e.title)}; ${tm(e.ts)}" onclick="openEv('${e.id}')"><span class="tm">${tm(e.ts)}<small>${e.d}&nbsp;мин</small></span><i class="dot ${e.type}" aria-hidden="true"></i><span class="b"><b>${esc(e.title)}</b><br><small>${off?'Отменено':TY[e.type]}${s&&!off?' · '+esc(s.name):''}</small>${etaText(e)?`<br><small class="eta">${esc(etaText(e))}</small>`:''}</span></button>${favouriteButton(e)}</div>`}
+function card(e){
+ const speaker=SP(e.sp), cancelled=S.off[e.id], change=etaText(e);
+ const time=e.unknown?'—':`${tm(e.ts)}<small>${e.d}&nbsp;мин</small>`;
+ return `<div class="cd ev ${cancelled?'off':''}"><button class="event-open" data-open-event="${e.id}" aria-label="${esc(e.title)}; ${eventStartLabel(e)}" onclick="openEv('${e.id}')">
+  <span class="tm">${time}</span><i class="dot ${e.type}" aria-hidden="true"></i>
+  <span class="b"><b>${esc(e.title)}</b><br><small>${cancelled?'Отменено':TY[e.type]}${speaker&&!cancelled?' · '+esc(speaker.name):''}</small>${change?`<br><small class="eta">${esc(change)}</small>`:''}</span>
+ </button>${favouriteButton(e)}</div>`;
+}
 function scheduleEntry(event){
  const cancelled=!!S.off[event.id], speaker=SP(event.sp), change=etaText(event);
  const time=event.unknown?'<span>—</span>':`<time datetime="${new Date(event.ts).toISOString()}">${tm(event.ts)}</time><small>до <time datetime="${new Date(event.end).toISOString()}">${tm(event.end)}</time></small>`;
@@ -833,21 +864,92 @@ function scheduleEntry(event){
  </li>`;
 }
 function scheduleContent(){
- const all=EV(), events=all.filter(event=>event.day===day);
+ const selected=activeScheduleDay();
+ const all=EV(), events=all.filter(event=>event.day===selected);
  const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
  return count?`<div class="schedule-legend"><span>Время · МСК</span><span>${countLabel}</span></div>
-     <ol class="schedule-list" role="list" aria-label="События · ${moscowDate.format(forumDays[day])}">${events.map(scheduleEntry).join('')}</ol>`
+     <ol class="schedule-list" role="list" aria-label="События · ${moscowDate.format(forumDays[selected])}">${events.map(scheduleEntry).join('')}</ol>`
     :`<p class="schedule-empty">${all.length?'На этот день пока нет событий.':'Расписание пока не опубликовано.'}</p>`;
 }
 function eventCue(event){
  const room=typeof event.room==="string" && event.room.trim() ? event.room.trim()
   : ["lec","con","show"].includes(event.type) ? "Главный зал" : "";
- return `<div class="event-cue"><time>${tm(event.ts)}–${tm(event.end??event.ts+event.d*60000)}</time>${room ? `<span>${esc(room)}</span>` : ""}</div>`;
+ const clock=event.unknown ? `<span class="event-time-unknown">${eventStartLabel(event)}</span>` : `<time>${tm(event.ts)}–${tm(event.end)}</time>`;
+ const change=event.unknown?'':etaText(event);
+ return `<div class="event-cue">${clock}${room ? `<span>${esc(room)}</span>` : ""}</div>${change?`<p class="eta">${esc(change)}</p>`:''}`;
 }
 function nowTitle(event){
  const separator=event.title.indexOf(': ');
  if(event.type!=='lec' || separator<0 || separator>23)return esc(event.title);
- return `${esc(event.title.slice(0,separator+1))}<span class="now-title-subject">${esc(event.title.slice(separator+2))}</span>`;
+ return `${esc(event.title.slice(0,separator+1))} <span class="now-title-subject">${esc(event.title.slice(separator+2))}</span>`;
+}
+function nextEventButton(event){
+ const label=eventStartLabel(event);
+ const time=label===tm(event.ts) ? `<time datetime="${new Date(event.ts).toISOString()}">${label}</time>` : `<span>${label}</span>`;
+ return `<button type="button" class="next-event" onclick="openEv('${event.id}')">
+  <span class="next-event-meta"><span>Дальше</span>${time}</span><strong>${esc(event.title)}</strong>
+ </button>`;
+}
+function forumDayPicker(selected, isNotes=false){
+ const key=isNotes?'note-day':'day';
+ const select=isNotes?'selectNotesDay':'selectDay';
+ const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index})"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
+ return `<div class="schedule-picker"><div class="schedule-days" role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
+}
+const byNoteRecency=(a,b)=>b.updatedAt-a.updatedAt||b.ts-a.ts;
+function activeNotesDay(entries){
+ const now=forumNow();
+ const current=currentForumDay(now);
+ if(notesDay!==undefined || (now>=T0 && now<T0+forumDays.length*864e5))return notesDay??current;
+ return entries.filter(note=>note.kind!=='free').sort(byNoteRecency)[0]?.day ?? current;
+}
+function noteCover(note,featured){
+ const speaker=SP(note.speakerId) || (note.sp&&D.speakers.find(item=>speakerName(item)===note.sp));
+ const photo=speakerPhoto(speaker);
+ return `<span class="note-cover" aria-hidden="true">
+  <svg viewBox="0 0 24 24" focusable="false"><path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/></svg>
+  ${photo?`<img src="${esc(photo)}" alt="" width="88" height="88" decoding="async"${featured?'':' loading="lazy"'} onerror="this.remove()">`:''}
+ </span>`;
+}
+function notePreview(note,featured=false){
+ const open=note.kind==='event'?'openEv':'openNote';
+ const kind=note.kind==='event'?note.sp:note.kind==='orphan'?'Событие снято с программы':'Свободная запись';
+ const date=note.kind==='free'?'':moscowDate.format(forumDays[note.day]);
+ const caption=[kind,date].filter(Boolean).join(' · ');
+ return `<button type="button" class="note-preview ${featured?'note-feature':'note-row'}" data-open-note="${esc(note.id)}" onclick="${open}('${note.id}')">
+  ${featured?'':noteCover(note,false)}
+  <span class="note-preview-copy">
+   ${featured?'<span class="note-feature-label">Последняя запись</span>':''}
+   <strong dir="auto">${esc(note.title)}</strong>
+   <small dir="auto">${esc(caption)}</small>
+  </span>
+  ${featured?noteCover(note,true):'<svg class="note-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>'}
+ </button>`;
+}
+const normalizeNoteSearch=text=>text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е');
+function buildNotesCatalog(){
+ const entries=noteEntries();
+ const day=activeNotesDay(entries);
+ const terms=normalizeNoteSearch(noteSearch).trim().split(/\s+/).filter(Boolean);
+ const searching=terms.length>0;
+ const matches=searching ? entries.filter(note=>{
+  const text=normalizeNoteSearch([note.title,note.sp,note.text].join(' '));
+  return terms.every(term=>text.includes(term));
+ }) : entries.filter(note=>note.day===day||note.kind==='free');
+ const last=searching?null:[...matches].sort(byNoteRecency)[0];
+ const remaining=matches.filter(note=>note!==last);
+ const rows=notes=>`<ul class="notes-list">${notes.map(note=>`<li>${notePreview(note)}</li>`).join('')}</ul>`;
+ const free=remaining.filter(note=>note.kind==='free').sort(byNoteRecency);
+ const programme=remaining.filter(note=>note.kind!=='free');
+ const status=searching?`По всем дням · ${matches.length} ${plural(matches.length,'запись','записи','записей')}`:'';
+ let markup=last?notePreview(last,true):'';
+ if(searching&&matches.length)markup=rows(matches.sort(byNoteRecency));
+ else if(!searching){
+  if(programme.length)markup+=rows(programme);
+  if(free.length)markup+=`<section class="notes-free"><h2>Свободные записи</h2>${rows(free)}</section>`;
+ }
+ if(!matches.length)markup=`<p class="notes-empty">${searching?'Совпадений нет. Попробуй другое слово.':`Записей за ${moscowDate.format(forumDays[day])} пока нет.`}</p>`;
+ return {day,searching,status,markup,hasNotes:entries.length>0};
 }
 const V={
  home(){
@@ -859,12 +961,12 @@ const V={
  const next = nextEvent(all, showcase ? showcase.ts : now);
  const featured = current || next;
  const speaker = featured && SP(featured.sp);
+ const canTakeNote = current && featured.type === 'lec';
  const latestNews = S.news[0];
  const date=time=>moscowDate.format(time);
  const status = current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
  const empty = schedule.length ? 'Форум завершён' : D.events.length || S.add.length ? 'Нет доступных событий' : 'Программа скоро появится';
  const days = Math.ceil((T0 - now) / 864e5);
- const cue = featured ? etaText(featured) : '';
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
  return `<div class="hero"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
@@ -872,16 +974,15 @@ const V={
    <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
    <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
    ${featured ? eventCue(featured) : ""}
-   ${cue ? `<p class="eta">${esc(cue)}</p>` : ""}
   ${featured ? `<h2>${nowTitle(featured)}</h2>
   ${speaker ? nowSpeaker(speaker) : ''}
-  <div class="ann-controls">
-   <button type="button" onclick="openEv('${featured.id}'${current && featured.type === 'lec' ? ',true' : ''})">${current && featured.type === 'lec' ? 'Записать заметку' : 'О событии'}</button>
-   ${current && featured.type === 'lec' ? `<button class="event-details-link" type="button" onclick="openEv('${featured.id}')">О событии <span aria-hidden="true">→</span></button>` : `<button type="button" data-event-id="${featured.id}" onclick="star('${featured.id}')" aria-pressed="${!!fav[featured.id]}">${fav[featured.id] ? 'В расписании' : 'В моё расписание'}</button>`}
-  </div>` : `<h2>${empty}</h2>`}
+  <div class="ann-controls${canTakeNote?' ann-controls--lecture':''}">
+   <button type="button" onclick="openEv('${featured.id}'${canTakeNote ? ',true' : ''})">${canTakeNote ? 'Записать заметку' : 'О событии'}</button>
+   ${canTakeNote ? `<button class="event-details-link" type="button" onclick="openEv('${featured.id}')">О событии <span aria-hidden="true">→</span></button>` : `<button type="button" data-event-id="${featured.id}" onclick="star('${featured.id}')" aria-pressed="${!!fav[featured.id]}">${fav[featured.id] ? 'В расписании' : 'В моё расписание'}</button>`}
+  </div>
+  ${current && next ? nextEventButton(next) : ''}` : `<h2>${empty}</h2>`}
  </div></section>
  ${soon.length ? `<section><h2>Скоро в вашем расписании</h2>${soon.map(e => `<button type="button" class="cd reminder" onclick="openEv('${e.id}')"><small>Через ${Math.max(1, Math.ceil((e.ts - now) / 6e4))} мин · ${tm(e.ts)}</small><br><strong>${esc(e.title)}</strong></button>`).join('')}</section>` : ''}
- ${current && next ? `<section class="next-section"><h2>Дальше</h2><div class="pad"><button type="button" class="next-event" onclick="openEv('${next.id}')"><time>${tm(next.ts)}</time><strong>${esc(next.title)}</strong></button>${etaText(next) ? `<p class="eta">${esc(etaText(next))}</p>` : ''}</div></section>` : ''}
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  <details class="forum-links"><summary>О форуме</summary>
   <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
@@ -890,9 +991,9 @@ const V={
  </details>`;
  },
  prog(contents=scheduleContent()){
-  const days=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${day===index}" data-filter-key="day-${index}" onclick="selectDay(${index})"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
+  const selected=activeScheduleDay();
   return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title">Расписание</h1>
-   <div class="schedule-picker"><div class="schedule-days" role="group" aria-label="День форума"><span class="schedule-day-marker" style="--schedule-day:${day}" aria-hidden="true"></span>${days}</div></div>
+   ${forumDayPicker(selected)}
    <div class="schedule-content">${contents}
    </div>
   </section>`;
@@ -906,7 +1007,7 @@ const V={
   }).join('');
   return `<h1 class="tab-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
  },
- notes(){
+ notes(catalog){
  const saved = noteView === 'saved';
  const controls = `<div class="pad subview" role="group" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this)">Моё расписание</button></div>`;
  const heading = `<section class="utility-view notes-view"><h1 class="tab-title">Заметки</h1>${controls}<div class="note-content">`;
@@ -914,45 +1015,74 @@ const V={
   const events = EV().filter(event => fav[event.id]);
   return `${heading}<p class="m pad">Напоминание за 15 минут появляется на экране «Сейчас», пока приложение открыто.</p>${events.map(card).join('') || '<div class="cd m">Сохраните событие звёздочкой в расписании, и оно появится здесь.</div>'}</div></section>`;
  }
- const entries = noteEntries();
- const label = x => x.kind === 'event' ? `${19+x.day}&nbsp;янв, ${tm(x.ts)}` : x.kind === 'orphan' ? 'Событие снято с программы' : 'Свободная запись';
- const list = entries.map(x => `<button class="cd note-preview" type="button" onclick="${x.kind === 'event' ? `openEv('${x.id}')` : `openNote('${x.id}')`}"><strong>${esc(x.title)}</strong><br><small>${label(x)}</small><span>${esc(x.text.slice(0,160))}</span></button>`).join('') || '<div class="cd m">Откройте событие в расписании и запишите заметку. Записи хранятся на этом устройстве.</div>';
- return `${heading}<div class="pad note-actions"><button class="btn" type="button" onclick="newNote()">Новая запись</button></div>${list}<details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions">${entries.length ? '<button class="btn g" onclick="exp()">Выгрузить все заметки</button><button class="btn g" onclick="copyAll()">Скопировать всё</button>' : ''}<button class="btn g" onclick="backupSave()">Сохранить резервную копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
+ const result=catalog??buildNotesCatalog();
+ const exportHidden=result.hasNotes?'':' hidden';
+ return `${heading}<div class="pad notes-catalog">
+  <div class="notes-toolbar">
+   <label for="note-search">Поиск по записям</label>
+   <button class="btn g notes-new" type="button" onclick="newNote()"><span aria-hidden="true">+</span> Новая запись</button>
+  </div>
+  <div class="notes-search">
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+   <input id="note-search" type="search" autocomplete="off" value="${esc(noteSearch)}" placeholder="Текст, лекция или спикер" oninput="searchNotes(this.value)">
+  </div>
+  ${forumDayPicker(result.searching?undefined:result.day,true)}
+  <p class="notes-search-status" role="status">${esc(result.status)}</p>
+  <div class="notes-results">${result.markup}</div>
+ </div>
+ <details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions"><button class="btn g" data-note-export${exportHidden} onclick="exp()">Выгрузить все заметки</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать всё</button><button class="btn g" onclick="backupSave()">Сохранить резервную копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
  },
  news(){return `<section class="utility-view news-view"><h1 class="tab-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
-function updateScheduleDay(marker){
+function updateForumDay(marker,index){
  const picker=marker.parentElement;
- const selected=picker.querySelector(`[data-filter-key="day-${day}"]`);
- if(selected?.getAttribute('aria-pressed')==='true')return;
- picker.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
- selected?.setAttribute('aria-pressed','true');
- marker.style.setProperty('--schedule-day',day);
+ const buttons=picker.querySelectorAll('.schedule-day');
+ picker.toggleAttribute('data-all-days',index===undefined);
+ buttons.forEach((button,day)=>button.setAttribute('aria-pressed',String(day===index)));
+ if(index!==undefined)marker.style.setProperty('--schedule-day',index);
+}
+function animateDayChange(content,marker,direction){
+ if(!direction || !content?.animate || reduceMotion())return;
+ const easing=getComputedStyle(marker).getPropertyValue('--nav-ease').trim();
+ content.getAnimations().forEach(animation=>animation.cancel());
+ content.animate(
+  [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
+  {duration:230,easing}
+ );
 }
 function selectDay(index){
- if(index===day || !forumDays[index])return;
- const direction=Math.sign(index-day);
+ if(!Number.isInteger(index) || !forumDays[index])return;
+ const direction=Math.sign(index-activeScheduleDay());
+ day=index;
+ if(!direction)return;
  const marker=$('#v .schedule-day-marker');
  const content=marker&&$('#v .schedule-content');
- const animate=content?.animate&&!reduceMotion();
- const easing=animate?getComputedStyle(marker).getPropertyValue('--nav-ease').trim():null;
- day=index;
  if(content){
   const markup=scheduleContent();
-  updateScheduleDay(marker);
+  updateForumDay(marker,index);
   content.innerHTML=markup;
   lastViewMarkup=V.prog(markup);
   $('#v').dispatchEvent(new Event('ifm:day-change'));
-  if(animate){
-   content.getAnimations().forEach(animation=>animation.cancel());
-   content.animate(
-    [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
-    {duration:230,easing}
-   );
-  }
+  animateDayChange(content,marker,direction);
  }else render();
  saveResume();
  $('#app-scroll').scrollTop=0;
+}
+function selectNotesDay(index){
+ if(!Number.isInteger(index) || !forumDays[index])return;
+ const direction=Math.sign(index-activeNotesDay(noteEntries()));
+ notesDay=index;
+ if(!direction&&!noteSearch)return;
+ noteSearch='';
+ render();
+ const content=$('#v .notes-results');
+ const marker=$('#v .notes-catalog .schedule-day-marker');
+ if(marker)animateDayChange(content,marker,direction);
+}
+function searchNotes(value){
+ if(noteSearch===value)return;
+ noteSearch=value;
+ render();
 }
 function updateNav(){
  navButtons.forEach((button,index)=>{
@@ -972,7 +1102,7 @@ function refreshSchedule(content,markup,active){
  const top=key ? active.getBoundingClientRect().top : 0;
  content.innerHTML=markup;
  const marker=$('#v .schedule-day-marker');
- updateScheduleDay(marker);
+ updateForumDay(marker,activeScheduleDay());
  if(key){
   const replacement=content.querySelector(`[${key}=${JSON.stringify(active.getAttribute(key))}]`);
   if(replacement){
@@ -984,17 +1114,35 @@ function refreshSchedule(content,markup,active){
  }
  $('#v').dispatchEvent(new Event('ifm:schedule-refresh'));
 }
+function refreshNotesCatalog(view,content,catalog,active){
+ const focused=content.contains(active)?active.dataset.openNote:null;
+ if(content.innerHTML!==catalog.markup){
+  content.innerHTML=catalog.markup;
+  if(focused){
+   const row=content.querySelector(`[data-open-note=${JSON.stringify(focused)}]`);
+   (row||view.querySelector('#note-search'))?.focus({preventScroll:true});
+  }
+ }
+ const input=view.querySelector('#note-search');
+ if(input.value!==noteSearch)input.value=noteSearch;
+ const status=view.querySelector('.notes-search-status');
+ if(status.textContent!==catalog.status)status.textContent=catalog.status;
+ updateForumDay(view.querySelector('.notes-catalog .schedule-day-marker'),catalog.searching?undefined:catalog.day);
+ for(const button of view.querySelectorAll('[data-note-export]'))button.hidden=!catalog.hasNotes;
+}
 let lastViewMarkup;
 function render(prepared){
  const active=document.activeElement;
  const filterKey=active?.dataset?.filterKey;
  if(tab==='news'){seen=S.news[0]?.ts||0;L('seen',seen)}
- const markup=tab==='prog'?scheduleContent():undefined;
+ const markup=tab==='prog'?scheduleContent():tab==='notes'&&noteView==='notes'?buildNotesCatalog():undefined;
  const html=V[tab](markup);
  if(html!==lastViewMarkup){
   const view=$("#v");
   const content=tab==='prog'&&view.querySelector?.('.schedule-content');
+  const noteResults=tab==='notes'&&noteView==='notes'&&view.querySelector?.('.notes-results');
   if(content)refreshSchedule(content,markup,active);
+  else if(noteResults)refreshNotesCatalog(view,noteResults,markup,active);
   else{
    if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
    else view.innerHTML=html;
@@ -1057,8 +1205,8 @@ function lockSheet(){
  const scroller=$('#app-scroll');
  sheetScrollY=scroller.scrollTop;
  const data=focusBeforeSheet?.dataset;
- const key=data?.openEvent?'data-open-event':data?.openSpeaker?'data-open-speaker':'';
- sheetAnchor=key&&{selector:`[${key}="${data.openEvent||data.openSpeaker}"]`,top:focusBeforeSheet.getBoundingClientRect().top};
+ const key=data?.openEvent?'data-open-event':data?.openSpeaker?'data-open-speaker':data?.openNote?'data-open-note':'';
+ sheetAnchor=key&&{selector:`[${key}="${data.openEvent||data.openSpeaker||data.openNote}"]`,top:focusBeforeSheet.getBoundingClientRect().top};
  scroller.style.overflowY='hidden';
  scroller.toggleAttribute?.('inert',true);
  $('#nv').toggleAttribute?.('inert',true);
@@ -1181,6 +1329,7 @@ function restorePreviousDetail(){
  sheet.scrollTop=previous.scroll;
  previous.trigger?.focus({preventScroll:true});
  openEventId=previous.eventId;
+ refreshEventDetail();
  saveResume();
 }
 function dismissSheet(){
@@ -1471,16 +1620,34 @@ function speakerNotes(events){
  }).join("");
  return `<section class="speaker-notes" aria-labelledby="speaker-notes-heading"><h2 id="speaker-notes-heading">Мои заметки</h2>${fields}</section>`;
 }
+function eventDetailTiming(event){
+ const live=!!event.live || event.id===demoEvent([event])?.id;
+ const status=S.off[event.id] ? "Событие отменено" : live ? "Идёт сейчас" : TY[event.type];
+ return `<div class="event-detail-meta"><span class="event-status ${live ? "ann-live" : "m"}">${status}</span><time class="event-date">${moscowDate.format(event.ts)}</time></div>
+ ${eventCue(event)}`;
+}
+function refreshEventDetail(){
+ if(!openEventId)return;
+ const sheet=$('#sh');
+ const timing=sheet.querySelector?.('.event-detail-timing');
+ const event=timing&&EV().find(item=>item.id===openEventId);
+ if(!event)return;
+ const markup=eventDetailTiming(event);
+ if(timing.innerHTML===markup)return;
+ const note=sheet.querySelector('#event-note');
+ const top=note&&note.getBoundingClientRect().top;
+ timing.innerHTML=markup;
+ if(note&&top<sheet.getBoundingClientRect().bottom){
+  sheet.scrollTop+=note.getBoundingClientRect().top-top;
+ }
+}
 function openEv(id,focusNote=false){
  const event=EV().find(item=>item.id===id);
  if(!event) return toast("Событие не найдено");
  const speaker=SP(event.sp);
- const live=!!event.live || event.id===demoEvent([event])?.id;
- const date=new Date(event.ts).toLocaleDateString("ru",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
- const status=S.off[id] ? "Событие отменено" : live ? "Идёт сейчас" : TY[event.type];
+ const timing=eventDetailTiming(event);
  sh(`<div class="pad"><article class="event-ticket" aria-label="Событие">
-  <div class="event-detail-meta"><span class="event-status ${live ? "ann-live" : "m"}">${status}</span><time class="event-date">${date}</time></div>
-  ${eventCue(event)}${etaText(event) ? `<p class="eta">${esc(etaText(event))}</p>` : ""}<h1>${esc(event.title)}</h1>
+  <div class="event-detail-timing">${timing}</div><h1>${esc(event.title)}</h1>
   ${speaker ? `<button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${stagePortrait(speaker,'thumb')}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
   <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>
  </article>
@@ -1514,20 +1681,28 @@ function saveNote(id,value){
  notes[id]=value;
  if(!value.trim()&&isFree(id))delete notes[id];
  L('notes',notes);
- const e=EV().find(x=>x.id===id);
- if(e){notemeta[id]={title:e.title,day:e.day,ts:e.plan,sp:e.sp&&SP(e.sp)?speakerName(SP(e.sp)):''};L('notemeta',notemeta)}
- else if(isFree(id)&&value.trim()&&!notemeta[id]){notemeta[id]={title:'',day:-1,ts:Number(id.slice(5))||Date.now(),sp:''};L('notemeta',notemeta)}
+ const event=EV().find(item=>item.id===id),now=Date.now();
+ if(event){
+  const speaker=SP(event.sp);
+  notemeta[id]={title:event.title,day:event.day,ts:event.plan,sp:speaker?speakerName(speaker):'',speakerId:speaker?.id,updatedAt:now};
+  L('notemeta',notemeta);
+ }else if(value.trim()&&(isFree(id)||notemeta[id])){
+  const metadata=notemeta[id]??{title:'',day:-1,ts:Number(id.slice(5))||now,sp:''};
+  notemeta[id]={...metadata,updatedAt:now};
+  L('notemeta',notemeta);
+ }
  pendingViewRefresh=true;
 }
 function noteEntries(){
  const known=new Map(EV().map(e=>[e.id,e])),out=[];
  for(const [id,raw] of Object.entries(notes)){
   const text=String(raw||'');if(!text.trim())continue;
-  const e=known.get(id),m=notemeta[id];
-  if(e)out.push({id,kind:'event',title:e.title,day:e.day,ts:e.ts,end:e.end,sp:e.sp&&SP(e.sp)?speakerName(SP(e.sp)):'',text});
-  else if(isFree(id))out.push({id,kind:'free',title:text.trim().split('\n')[0].slice(0,80),ts:m?.ts||Number(id.slice(5))||0,text});
-  else if(m&&Number.isInteger(m.day)&&m.day>=0&&m.day<=2)out.push({id,kind:'orphan',title:m.title||'Запись к снятому событию',day:m.day,ts:m.ts||0,sp:m.sp||'',text});
-  else out.push({id,kind:'free',title:m?.title||'Запись к снятому событию',ts:m?.ts||0,text});
+  const event=known.get(id),metadata=notemeta[id];
+  const entry={id,text,updatedAt:Number.isFinite(metadata?.updatedAt)?metadata.updatedAt:0};
+  if(event)out.push({...entry,kind:'event',title:event.title,day:event.day,ts:event.ts,end:event.end,sp:event.sp&&SP(event.sp)?speakerName(SP(event.sp)):'',speakerId:event.sp});
+  else if(isFree(id))out.push({...entry,kind:'free',title:text.trim().split('\n')[0].slice(0,80),ts:metadata?.ts||Number(id.slice(5))||0});
+  else if(metadata&&Number.isInteger(metadata.day)&&metadata.day>=0&&metadata.day<forumDays.length)out.push({...entry,kind:'orphan',title:metadata.title||'Запись к снятому событию',day:metadata.day,ts:metadata.ts||0,sp:metadata.sp||'',speakerId:metadata.speakerId});
+  else out.push({...entry,kind:'free',title:metadata?.title||'Запись к снятому событию',ts:metadata?.ts||0});
  }
  return out.sort((a,b)=>a.ts-b.ts);
 }
@@ -1636,7 +1811,7 @@ function resumeDismiss(event){
 function resumeGo(){
  const r=resumeOffer;resumeOffer=null;if(!r)return;
  tab=TABS.includes(r.tab)?r.tab:'home';
- day=Number.isInteger(r.day)&&r.day>=0&&r.day<=2?r.day:0;
+ day=Number.isInteger(r.day)&&forumDays[r.day]?r.day:undefined;
  render();$('#app-scroll').scrollTop=0;
  $('#v').focus?.({preventScroll:true});
  sheetTrigger=undefined;
@@ -1646,12 +1821,12 @@ function resumeGo(){
 function tickKey(){
  const now=forumNow(),all=EV(),cur=all.find(e=>e.live),nxt=nextEvent(all,now);
  const soon=all.filter(e=>!S.off[e.id]&&fav[e.id]&&!e.over&&!e.live&&e.ts>now&&e.ts-now<=9e5).map(e=>e.id+':'+Math.ceil((e.ts-now)/6e4));
- return [cur?.id,nxt?.id,nxt?.unknown,soon.join()].join('|');
+ return [activeScheduleDay(now),cur?.id,nxt?.id,all.filter(e=>e.unknown).map(e=>e.id).join(','),soon.join()].join('|');
 }
 let lastTick='';
 function tick(){
  if(adm&&adminTab==='live'){refreshLiveOverview();return}
- if((tab!=="home" && tab!=="prog") || document.hidden || document.body.classList.contains("install-view"))return;
+ if((tab!=="home" && tab!=="prog" && !openEventId) || document.hidden || document.body.classList.contains("install-view"))return;
  const key=tickKey();
  if(key!==lastTick){lastTick=key;refreshVisitorView()}
 }
@@ -1659,21 +1834,29 @@ function tick(){
 function sec(){clearTimeout(tt);if(++tp>=6){tp=0;if(!REMOTE.ready)return toast('Общие правки пока не подключены');sh('<div class="pad"><h1>Вход организатора</h1><form onsubmit="event.preventDefault();signIn()"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Войти</button></form></div>')}tt=setTimeout(()=>tp=0,2500)}
 async function signIn(){
  try{
-  await REMOTE.login($('#email').value,$('#password').value);
+  const owner=await REMOTE.login($('#email').value,$('#password').value);
   await sync();
   if($('#sh').style.display!=='block')return;
+  if(owner!==adminOwner){
+   adminOwner=owner;
+   adminNewsDraft={title:'',text:''};
+  }
   adm=1;
   admPanel('live');
  }catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}
 }
 const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа'};
 let adminTab='live';
+let adminOwner;
+let adminNewsDraft={title:'',text:''};
 function adminScreen(){
  if(adminTab==='live')return admLive();
  if(adminTab==='props')return admProd();
- if(adminTab==='news')return `<form class="admin-group" onsubmit="event.preventDefault();pub()"><h2>Новость для участников</h2>
-  <label>Заголовок<input id="nt" required></label><label>Текст<textarea id="nx" rows="4"></textarea></label>
-  <button class="btn" type="submit">Опубликовать новость</button></form>`;
+ if(adminTab==='news')return `<form class="admin-group" oninput="keepNewsDraft()" onsubmit="event.preventDefault();pub()"><h2>Новость для участников</h2>
+  <label>Заголовок<input id="nt" required value="${esc(adminNewsDraft.title)}"></label><label>Текст<textarea id="nx" rows="4">
+${esc(adminNewsDraft.text)}</textarea></label>
+  <button class="btn" type="submit">Опубликовать новость</button>
+  <button id="clear-news-draft" class="btn g" type="button" onclick="if(confirm('Очистить черновик новости?'))clearNewsDraft(true)"${adminNewsDraft.title||adminNewsDraft.text?'':' disabled'}>Очистить черновик</button></form>`;
  return `<form class="admin-group" onsubmit="event.preventDefault();addE()"><h2>Добавить событие</h2>
   <label>Название<input id="at" required></label><div class="admin-fields admin-pair">
   <label>День<select id="ad"><option value="0">19 января</option><option value="1">20 января</option><option value="2">21 января</option></select></label>
@@ -1734,8 +1917,8 @@ function adminEvent(id){
 function liveOverview(list,e){
  const next=list.slice(list.indexOf(e)+1).find(x=>x.day===e.day&&!S.off[x.id]);
  const status=e.live?'Идёт сейчас':e.over?'Завершилось':e.unknown?'Время уточняется':'По расписанию';
- return `<strong>${esc(e.title)}</strong><div class="admin-timing"><p><small>${status}</small><time>${tm(e.ts)} – ${tm(e.end)}</time></p>
- ${next?`<p><small>Дальше${next.est?' · ориентир':''}</small><time>${next.unknown?'Время уточняется':tm(next.ts)}</time></p>`:''}</div>`;
+ return `<strong>${esc(e.title)}</strong><div class="admin-timing"><p><small>${status}</small>${e.unknown?'':`<time>${tm(e.ts)} – ${tm(e.end)}</time>`}</p>
+ ${next?`<p><small>Дальше</small><span>${eventStartLabel(next)}</span></p>`:''}</div>`;
 }
 function refreshLiveOverview(){
  const overview=$('#admin-overview'),list=EV().filter(e=>!S.off[e.id]),e=list.find(x=>x.id===admEvent);
@@ -1820,8 +2003,9 @@ function updateLivePreview(animate=false){
  const list=build(state,now).filter(e=>!state.off[e.id]),e=list.find(x=>x.id===admEvent);
  const next=list[list.indexOf(e)+1];
  const limited=kind==='time'&&tm(e.ts)!==value;
- const forecast=next?.day===e.day?` Следующее — ${tm(next.ts)}${next.est?' ориентировочно':''}.`:'';
- $('#lv-preview').textContent=(limited?`Ближайшее возможное начало — ${tm(e.ts)}. Предыдущее событие ещё занимает это время.`:`Событие ${tm(e.ts)} – ${tm(e.end)}.`)+forecast;
+ const forecast=next?.day===e.day?` Следующее: ${eventStartLabel(next).toLowerCase()}.`:'';
+ const eventTime=e.unknown ? 'Время начала уточняется.' : `Событие ${tm(e.ts)} – ${tm(e.end)}.`;
+ $('#lv-preview').textContent=(limited?`Ближайшее возможное начало — ${tm(e.ts)}. Предыдущее событие ещё занимает это время.`:eventTime)+forecast;
 }
 function liveSet(kind){
  const id=admEvent,value=liveChoice(kind),now=forumNow();
@@ -1833,7 +2017,7 @@ function liveSet(kind){
   const next=after.slice(after.indexOf(changed)+1).find(e=>e.day===changed.day&&!state.off[e.id]&&e.ts!==before.find(old=>old.id===e.id)?.ts);
   if(next||changed.ts!==previous.ts||changed.end!==previous.end||changed.live!==previous.live||changed.over!==previous.over){
    const headline=next||changed;
-   const time=headline.est?'ориентировочно в '+tm(headline.ts):tm(headline.ts);
+   const time=eventStartLabel(headline).toLowerCase();
    const text=next||!headline.over?`«${headline.title}» · ${time}.`:`«${headline.title}» завершилось в ${tm(headline.end)}.`;
    state.news.unshift({t:'Расписание изменено',x:text,ts:Date.now()});
   }
@@ -1860,7 +2044,27 @@ function addProd(){
  save('Ссылка добавлена',s=>{s.prod.push(p);if(after===null)s.news.unshift({t:'Ссылка на реквизит',x:`${speakerName(SP(sp))}: ${n}.`,ts:Date.now()})});
 }
 function shift(k){const n=+$('#n').value;if(!Number.isInteger(n)||n<1||n>720||Math.abs(S.shift+k*n)>1440)return toast('Введите от 1 до 720 минут. Общий сдвиг — не больше суток.');save('Расписание сдвинуто',s=>{if(Math.abs(s.shift+k*n)>1440)throw Error('Слишком большой сдвиг');s.shift+=k*n;s.news.unshift({t:'Расписание изменено',x:'Все события ' + (k>0?'сдвинуты на '+n+' минут позже':'начинаются на '+n+' минут раньше') + '.',ts:Date.now()})})}
-function pub(){const t=$('#nt').value.trim(),x=$('#nx').value;if(!t)return toast('Введите заголовок');save('Новость опубликована',s=>{s.news.unshift({t,x,ts:Date.now()})})}
+function keepNewsDraft(){
+ adminNewsDraft={title:$('#nt').value,text:$('#nx').value};
+ $('#clear-news-draft').disabled=!adminNewsDraft.title&&!adminNewsDraft.text;
+}
+function clearNewsDraft(focusTitle=false){
+ adminNewsDraft={title:'',text:''};
+ const title=$('#nt');
+ if(!title)return;
+ title.value='';
+ $('#nx').value='';
+ $('#clear-news-draft').disabled=true;
+ if(focusTitle)title.focus({preventScroll:true});
+}
+async function pub(){
+ if(saving)return;
+ keepNewsDraft();
+ const draft=adminNewsDraft,t=draft.title.trim();
+ if(!t)return toast('Введите заголовок');
+ const published=await save('Новость опубликована',s=>{s.news.unshift({t,x:draft.text,ts:Date.now()})});
+ if(published&&adminNewsDraft===draft)clearNewsDraft();
+}
 function addE(){const t=$('#at').value.trim();if(!t)return toast('Введите название');const e={id:'x'+Date.now()+'_'+Math.random().toString(36).slice(2,7),day:+$('#ad').value,t:$('#ah').value,d:+$('#am').value,type:$('#ay').value,title:t};if(!IFM.validEvent(e))return toast('Проверьте время и длительность: от 1 до 1440 минут.');save('Событие добавлено',s=>{s.add.push(e)})}
 class AdminEditError extends Error {}
 let saving=false,stateGeneration=0;
@@ -1892,6 +2096,7 @@ async function save(message,change){
   if(updated&&submitted&&submitted===$('#admin-pane')?.firstElementChild)renderAdminSection();
   else if(adm&&adminTab==='live')refreshLiveOverview();
  }
+ return updated;
 }
 let lastSync=Number(L('program-sync-at')) || 0;
 let statusVisible=false;
@@ -1940,7 +2145,10 @@ function hideProgramStatus(){
  if(status)animateProgramStatus(status,false);
 }
 function refreshVisitorView(){
- if($('#sh').style.display==='block') pendingViewRefresh=true;
+ if($('#sh').style.display==='block'){
+  pendingViewRefresh=true;
+  refreshEventDetail();
+ }
  else if(!adm) render();
 }
 function sync({initial=false}={}){

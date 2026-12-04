@@ -231,12 +231,19 @@ test('delay keeps planned pauses, finishing recalculates from the actual end',as
 });
 test('expired forecast shows uncertainty and keeps previous event current',async()=>{
  const a=await live({live:{a5:{started:Date.parse('2027-01-19T13:30:00+03:00'),delay:30}}});
+ vm.runInContext(at('2027-01-19T16:10:00')+';go("home")',a.ctx);
+ assert.match(a.elements['#v'].innerHTML,/Ориентировочно в 16:15/);
  vm.runInContext(at('2027-01-19T16:30:00'),a.ctx);
- vm.runInContext('S=S',a.ctx);
  assert.equal(vm.runInContext('EV().find(e=>e.id==="a5").live',a.ctx),true);
  assert.equal(vm.runInContext('EV().find(e=>e.id==="a6").unknown',a.ctx),true);
- vm.runInContext('go("home")',a.ctx);
- assert.match(a.elements['#v'].innerHTML,/Начало задерживается\. Время уточняется/);
+ vm.runInContext('go("home");openEv("a6")',a.ctx);
+ assert.match(a.elements['#v'].innerHTML,/Время уточняется/);
+ assert.doesNotMatch(a.elements['#v'].innerHTML,/16:15/);
+ assert.match(a.elements['#sh'].innerHTML,/Время уточняется/);
+ assert.doesNotMatch(a.elements['#sh'].innerHTML,/16:15/);
+ const scheduleRow=vm.runInContext('scheduleEntry(EV().find(e=>e.id==="a6"))',a.ctx);
+ assert.match(scheduleRow,/Время уточняется/);
+ assert.doesNotMatch(scheduleRow,/16:15/);
 });
 test('export groups notes by day with speaker, keeps free and orphaned notes',async()=>{
  const a=await live({});
@@ -247,7 +254,7 @@ test('export groups notes by day with speaker, keeps free and orphaned notes',as
  assert.ok(out.indexOf('19 января')<out.indexOf('20 января'));
  assert.ok(out.indexOf('20 января')<out.indexOf('Свободные записи'));
  assert.match(out,/Свободная мысль/);
- vm.runInContext('go("notes")',a.ctx);assert.match(a.elements['#v'].innerHTML,/Событие снято с программы/);
+ vm.runInContext('go("notes");selectNotesDay(0)',a.ctx);assert.match(a.elements['#v'].innerHTML,/Событие снято с программы/);
 });
 test('prop links appear after the lecture ends and are validated',async()=>{
  const prod={id:'p1',sp:'umid',n:'Колода',shop:{n:'Магазин',u:'https://example.com'},after:60,ts:1};
@@ -285,7 +292,37 @@ test('open schedule advances the live event without changing the selected day',a
  vm.runInContext(at('2027-01-19T11:10:00')+";tick()",a.ctx);
  const found=[...a.elements['#v'].innerHTML.matchAll(/aria-current="true">\s*<button[^>]+data-open-event="([^"]+)"/g)];
  assert.deepEqual(found.map(m=>m[1]),['a3']);
- assert.equal(vm.runInContext('day',a.ctx),0);
+ assert.equal(vm.runInContext('activeScheduleDay()',a.ctx),0);
+});
+
+test('schedule opens on the current Moscow day and retains an explicit choice',async()=>{
+ const a=await live({});
+ vm.runInContext(at('2027-01-20T00:05:00')+';go("prog")',a.ctx);
+ assert.match(a.elements['#v'].innerHTML,/aria-pressed="true" data-filter-key="day-1"/);
+ vm.runInContext('selectDay(0);go("home");go("prog")',a.ctx);
+ assert.match(a.elements['#v'].innerHTML,/aria-pressed="true" data-filter-key="day-0"/);
+});
+
+test('note catalog filters forum days, retains free notes and searches across dates',async()=>{
+ const a=await live({});
+ const {ctx,elements}=a;
+ vm.runInContext(at('2027-01-20T17:10:00')+`;saveNote('a3','Записал про паузу');saveNote('b2','Визитка');
+  saveNote('b5','Способ перемешивания');saveNote('free-1700000000000','После форума');go('notes')`,ctx);
+ const current=elements['#v'].innerHTML;
+ assert.match(current,/aria-pressed="true" data-filter-key="note-day-1"/);
+ assert.match(current,/note-feature" data-open-note="b5"/);
+ assert.match(current,/note-row" data-open-note="b2"[\s\S]*assets\/participants\/duo\.webp/);
+ assert.match(current,/После форума/);
+ assert.doesNotMatch(current,/data-open-note="a3"/);
+ vm.runInContext("searchNotes('Умид паузу')",ctx);
+ assert.match(elements['#v'].innerHTML,/По всем дням · 1 запись/);
+ assert.match(elements['#v'].innerHTML,/data-open-note="a3"/);
+ assert.doesNotMatch(elements['#v'].innerHTML,/data-open-note="b5"/);
+ vm.runInContext("selectNotesDay(2)",ctx);
+ assert.match(elements['#v'].innerHTML,/aria-pressed="true" data-filter-key="note-day-2"/);
+ assert.match(elements['#v'].innerHTML,/После форума/);
+ assert.equal(vm.runInContext("activeScheduleDay()",ctx),1);
+ assert.equal(vm.runInContext("noteSearch",ctx),'');
 });
 
 test('closing a card keeps the final rendered frame until the sheet is hidden',async()=>{
@@ -317,7 +354,7 @@ test('installed demo presents the agreed lecture and reuses its photograph in th
  const {ctx,elements}=app({ok:true,json:async()=>data},{},undefined,{navigator:{standalone:true}});
  await flush();
  assert.match(elements['#v'].innerHTML,/Демо форума/);
- assert.match(elements['#v'].innerHTML,/Идёт сейчас[\s\S]*Asi Wind[\s\S]*Записать заметку/);
+ assert.match(elements['#v'].innerHTML,/Идёт сейчас[\s\S]*Asi Wind[\s\S]*Записать заметку[\s\S]*О событии/);
  vm.runInContext("openSp('asi')",ctx);
  assert.match(elements['#sh'].innerHTML,/speaker-portrait--detail[\s\S]*<h1 dir="auto">Asi Wind<\/h1>/);
  assert.equal((elements['#sh'].innerHTML.match(/<img\b/g)||[]).length,1);
