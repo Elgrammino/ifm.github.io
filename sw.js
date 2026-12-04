@@ -1,9 +1,10 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-81';
+const CACHE = PREFIX + 'app-82';
 const ASSETS = [
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css',
+ './assets/games/catoff.html','./assets/games/myra.html',
  './assets/install/particles.js',
  './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/transitions.js',
  './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js',

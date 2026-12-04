@@ -39,6 +39,7 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;
 @keyframes mark-sparks{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ifm-mark::after{animation:none}}
 .ifm-mark img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+.hero .ifm-mark{border:0;padding:0;background:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
 
 .pad{padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}h1,h2{margin:0;font-family:var(--font-heading);font-weight:var(--weight-heading);letter-spacing:.01em;overflow-wrap:anywhere;text-wrap:balance}h1{font-size:26px;line-height:1.1}h2{font-size:20px;margin:22px calc(16px + env(safe-area-inset-right)) var(--space-3) calc(16px + env(safe-area-inset-left))}
@@ -416,6 +417,48 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .install-revealed .install-preview{animation:install-copy-in var(--motion-slide) var(--ease-out) 300ms both}
 .install-welcome{position:fixed;z-index:25;pointer-events:none;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border-radius:14px;padding:13px 19px;text-align:center;color:#f8e8c9;background:#21142e;border:1px solid #8f6aaf;box-shadow:0 8px 45px #09050e88;font:650 1rem/1.35 var(--font-heading);animation:install-greeting 2600ms ease both}
 .install-welcome[hidden]{display:none}
+
+/* Games easter egg overlay */
+#games-overlay{
+ --games-top:calc(env(safe-area-inset-top) + 68px);
+ position:fixed;inset:0;margin:0;padding:0;border:0;
+ width:100%;max-width:none;height:100%;height:100dvh;max-height:none;
+ overflow:hidden;background:rgba(10,5,16,.97);color:var(--color-text);
+}
+#games-overlay:not([open]),#games-menu[hidden]{display:none}
+#games-overlay::backdrop{background:rgba(10,5,16,.72)}
+body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
+#games-close{
+ position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);z-index:2;
+ width:48px;height:48px;padding:0;display:grid;place-items:center;cursor:pointer;
+ border:1px solid var(--color-control-border);border-radius:50%;background:var(--surface);
+ color:var(--color-text);font-size:24px;font-weight:800;line-height:1;
+}
+#games-frame{
+ position:absolute;top:var(--games-top);left:0;width:100%;
+ height:calc(100% - var(--games-top) - env(safe-area-inset-bottom));
+ border:0;background:#0a0510;
+}
+#games-menu{
+ position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+ gap:16px;overflow:auto;overscroll-behavior:contain;
+ padding:var(--games-top) max(24px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
+}
+#games-menu h2{
+ font-family:var(--font-heading);font-size:clamp(1.5rem,6vw,2.2rem);
+ color:var(--color-action);margin:0 0 8px;text-align:center;letter-spacing:.02em;
+}
+#games-menu p{margin:0;color:var(--color-text-muted);font-size:14px;text-align:center;max-width:340px}
+.game-tile{
+ width:min(100%,340px);min-height:44px;padding:18px 22px;border-radius:20px;
+ border:1px solid var(--color-control-border);background:var(--surface);color:var(--color-text);
+ text-align:start;display:grid;gap:6px;cursor:pointer;font:inherit;
+}
+.game-tile:active{transform:scale(.98)}
+.game-tile:disabled{opacity:.65;cursor:wait}
+.game-tile strong{font-family:var(--font-heading);font-size:22px;color:var(--color-action);letter-spacing:.02em}
+.game-tile small{color:var(--color-text-muted);font-size:13px}
+@media(prefers-reduced-motion:reduce){.game-tile:active{transform:none}}
 @keyframes install-rise{from{transform:translateY(70%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes install-copy-in{from{opacity:0}to{opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
@@ -473,7 +516,7 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v81</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v82</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -499,6 +542,21 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  </aside>
  <aside class="app-update" id="app-update" aria-label="Обновление приложения" hidden><span role="status"></span><button class="btn" type="button">Обновить</button></aside>
 </div>
+<dialog id="games-overlay" aria-label="Мини-игры МФИ">
+ <button id="games-close" type="button" aria-label="Закрыть аркады">×</button>
+ <div id="games-menu">
+  <h2>Аркады МФИ</h2>
+  <p id="games-hint" role="status">Пасхалка. Пять быстрых тапов по логотипу — и ты здесь.</p>
+  <button class="game-tile" type="button" data-game="catoff">
+   <strong>CatOFF</strong>
+   <small>Кот ловит бабочек. Три раунда по 30 секунд.</small>
+  </button>
+  <button class="game-tile" type="button" data-game="myra">
+   <strong>MYR.ataeff</strong>
+   <small>Напёрстки с шипом. Четыре раунда, лапку не поранить.</small>
+  </button>
+ </div>
+</dialog>
 <script src="assets/js/storage.js"></script>
 <script src="assets/js/firebase-config.js"></script>
 <script src="assets/js/remote.js"></script>
@@ -693,7 +751,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v81 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v82 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -968,7 +1026,7 @@ const V={
  const empty = schedule.length ? 'Форум завершён' : D.events.length || S.add.length ? 'Нет доступных событий' : 'Программа скоро появится';
  const days = Math.ceil((T0 - now) / 864e5);
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
- return `<div class="hero"><span class="ifm-mark"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
+ return `<div class="hero"><button type="button" class="ifm-mark" aria-label="Логотип МФИ. Пять быстрых нажатий открывают мини-игры"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></button><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
    <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
@@ -2363,4 +2421,111 @@ async function registerAppWorker() {
 if ('serviceWorker' in navigator) {
  registerAppWorker().catch(() => toast('Офлайн-режим недоступен. Приложение продолжит работать с интернетом.'));
 }
+
+/* Games easter egg: five taps on the home logo within 1.5 seconds. */
+(()=>{
+ const overlay=$('#games-overlay');
+ if(!overlay?.showModal)return;
+ const menu=$('#games-menu'),closeButton=$('#games-close');
+ const hint=$('#games-hint'),intro=hint.textContent;
+ const tiles=menu.querySelectorAll('[data-game]');
+ const games={
+  catoff:{title:'CatOFF',url:'assets/games/catoff.html'},
+  myra:{title:'MYR.ataeff',url:'assets/games/myra.html'}
+ };
+ const logoSelector='#v .hero .ifm-mark';
+ const canOpen=()=>tab==='home'&&document.body.classList.contains('app-ready')&&
+  !document.body.matches('.install-view,.sheet-open,.tab-moving');
+ let frame,gameLoad,taps=0,firstTap=0;
+
+ function setLoading(loading){
+  for(const tile of tiles)tile.disabled=loading;
+ }
+
+ function openMenu(){
+  if(overlay.open||!canOpen())return;
+  if(!history.state?.ifmArcades)history.pushState({...history.state,ifmArcades:true},'');
+  overlay.showModal();
+  menu.querySelector('.game-tile').focus({preventScroll:true});
+ }
+
+ function closeOverlay(){
+  if(!overlay.open)return;
+  gameLoad?.abort();
+  gameLoad=undefined;
+  setLoading(false);
+  hint.textContent=intro;
+  frame?.remove();
+  frame=undefined;
+  menu.hidden=false;
+  overlay.close();
+  taps=0;
+  $(logoSelector)?.focus({preventScroll:true});
+ }
+
+ function dismiss(){
+  closeOverlay();
+  if(history.state?.ifmArcades)history.back();
+ }
+
+ document.addEventListener('click',event=>{
+  if(overlay.open)return;
+  if(!canOpen()||!event.target.closest?.(logoSelector)){taps=0;return;}
+  const now=performance.now();
+  if(!taps||now-firstTap>1500){
+   firstTap=now;
+   taps=0;
+  }
+  if(++taps===5){
+   taps=0;
+   openMenu();
+  }
+ });
+ menu.addEventListener('click',async event=>{
+  const tile=event.target.closest?.('[data-game]');
+  const key=tile?.dataset.game;
+  if(frame||gameLoad||!Object.hasOwn(games,key))return;
+  const game=games[key];
+  const request=new AbortController();
+  gameLoad=request;
+  setLoading(true);
+  hint.textContent='Загружаем '+game.title+'…';
+  try{
+   // The app reads its own cache before passing the self-contained game to an opaque-origin frame.
+   const response=await fetch(game.url,{signal:request.signal});
+   if(!response.ok)throw Error('Game unavailable');
+   const html=await response.text();
+   if(gameLoad!==request)return;
+   frame=document.createElement('iframe');
+   frame.id='games-frame';
+   frame.title=game.title;
+   frame.setAttribute('sandbox','allow-scripts');
+   frame.allow='autoplay';
+   frame.srcdoc=html;
+   overlay.append(frame);
+   menu.hidden=true;
+   closeButton.focus({preventScroll:true});
+  }catch{
+   if(gameLoad===request)hint.textContent='Игра не загрузилась. Нажми на неё ещё раз.';
+  }finally{
+   if(gameLoad===request){
+    gameLoad=undefined;
+    setLoading(false);
+    if(!frame)tile.focus({preventScroll:true});
+   }
+  }
+ });
+ closeButton.addEventListener('click',dismiss);
+ overlay.addEventListener('cancel',event=>{
+  event.preventDefault();
+  dismiss();
+ });
+ window.addEventListener('message',event=>{
+  if(frame && event.source===frame.contentWindow && event.data==='ifm:arcades:close')dismiss();
+ });
+ window.addEventListener('popstate',event=>{
+  if(event.state?.ifmArcades)openMenu();
+  else closeOverlay();
+ });
+})();
 </script><script src="motion.js"></script><script src="assets/js/transitions.js"></script><script src="assets/install/mist.js" defer></script></body></html>

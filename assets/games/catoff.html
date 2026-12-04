@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0d3e">
+<title>CatOFF</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0a0510;font-family:ui-sans-serif,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  body{display:flex;align-items:center;justify-content:center}
+  #game{position:relative;width:100%;height:100%;max-width:480px;max-height:720px;background:#0d0618;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:none}
+  #ui{position:absolute;inset:0;pointer-events:none;font-family:'Courier New',ui-monospace,monospace}
+  .hud{position:absolute;top:0;left:0;right:0;padding:10px;display:flex;justify-content:space-between;color:#f7dcb1;font-size:12px;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 0 #0d0618;z-index:2}
+  .hud>div{background:rgba(20,10,40,.78);padding:6px 10px;border-radius:6px;border:1px solid #6a3190}
+  .hud span{color:#ffd84d}
+  #start,#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,5,16,.94);color:#f7dcb1;pointer-events:auto;padding:24px;text-align:center;z-index:5}
+  #start h1,#end h1{font-size:clamp(32px,11vw,52px);font-family:'Courier New',ui-monospace,monospace;letter-spacing:.15em;font-weight:800;color:#f7dcb1;text-shadow:3px 3px 0 #6a3190,6px 6px 0 #1a0d3e}
+  #start p,#end p{font-size:13px;line-height:1.65;color:#c5b6ce;max-width:280px;white-space:pre-line}
+  #start button,#end button{padding:14px 28px;font-size:15px;font-weight:800;background:#f7dcb1;color:#20100a;border:0;border-radius:10px;cursor:pointer;font-family:inherit;letter-spacing:.08em;box-shadow:0 4px 0 #6a3190;transition:transform 80ms;touch-action:manipulation}
+  #start button:active,#end button:active{transform:translateY(2px);box-shadow:0 2px 0 #6a3190}
+  #end{display:none}
+  #end.show{display:flex}
+  #start.hide{display:none}
+  @media(orientation:landscape) and (max-height:500px){
+    #game{width:min(100%,480px,calc(100dvh * 2 / 3))}
+    #start,#end{gap:8px;padding:12px;overflow:auto;justify-content:safe center}
+    #start h1,#end h1{font-size:clamp(20px,8dvh,34px)}
+    .hud{padding:5px;font-size:10px}.hud>div{padding:4px 6px}
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="c" width="320" height="480"></canvas>
+  <div id="ui">
+    <div class="hud">
+      <div>СЧЁТ <span id="score">0</span></div>
+      <div>ВРЕМЯ <span id="time">30</span></div>
+    </div>
+    <div id="start">
+      <h1>CatOFF</h1>
+      <p>Кот охотится на бабочек. Тапай по ним, чтобы поймать. Три раунда по 30 секунд.</p>
+      <button id="play">ИГРАТЬ</button>
+    </div>
+    <div id="end">
+      <h1 id="endTitle">Раунд!</h1>
+      <p id="endText"></p>
+      <button id="next">ДАЛЬШЕ</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+window.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&window.parent!==window){
+  event.preventDefault();
+  window.parent.postMessage('ifm:arcades:close','*');
+ }
+});
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=320,H=480;
+const PAL={skyTop:'#1a0d3e',skyMid:'#4a1d5c',skyLow:'#b34d7c',skyHorizon:'#f7a155',sunCore:'#ffe87a',mtFar:'#2d1147',mtNear:'#1a0d2e',tree:'#0f0821',grassLight:'#5a9c4e',grassMid:'#3a7c32',grassDark:'#1f4a1a',grassDeep:'#132e10',flowerPink:'#ff6ba8',flowerYellow:'#ffd84d',flowerCyan:'#5ce1e6',flowerCenter:'#ffb84d',cloud:'#4a3d6e',cloudLight:'#6b5a8c',outline:'#0d0618',paw:'#f7dcb1',spark:'#fff5cd'};
+const BUTTERFLY_COLORS=[{wing:'#5ce1e6',hi:'#b8f4f7',pts:100},{wing:'#ff5fa8',hi:'#ffb0d0',pts:100},{wing:'#d5ff72',hi:'#eaffb3',pts:150},{wing:'#ffb84d',hi:'#ffe0a8',pts:100},{wing:'#b777f0',hi:'#dcc0f7',pts:150}];
+const BT_UP=['.LL...LL.','LWWL.LWWL','LWHW.WHWL','.LWWWWWL.','..LWWWL..','...LWL...','....L....'];
+const BT_DOWN=['.........','..L...L..','.LWL.LWL.','.LWWWWWL.','..LWWWL..','...LWL...','....L....'];
+const PAW=['.L.L.L.','.L.L.L.','.......','.LLLLL.','LPPPPPL','LPPPPPL','.LLLLL.'];
+function bakeBackground(){const bg=document.createElement('canvas');bg.width=W;bg.height=H;const g=bg.getContext('2d');g.imageSmoothingEnabled=false;const sky=g.createLinearGradient(0,0,0,H*0.72);sky.addColorStop(0,PAL.skyTop);sky.addColorStop(0.35,PAL.skyMid);sky.addColorStop(0.7,PAL.skyLow);sky.addColorStop(1,PAL.skyHorizon);g.fillStyle=sky;g.fillRect(0,0,W,H);const sx=W*0.72,sy=H*0.38;for(let r=28;r>0;r-=2){g.fillStyle='rgba(255,232,122,'+(0.05+(28-r)*0.005)+')';g.beginPath();g.arc(sx,sy,r,0,Math.PI*2);g.fill()}g.fillStyle=PAL.sunCore;g.beginPath();g.arc(sx,sy,14,0,Math.PI*2);g.fill();drawCloud(g,40,H*0.14,1.0);drawCloud(g,W-80,H*0.20,0.8);drawCloud(g,W*0.45,H*0.10,1.2);g.fillStyle=PAL.mtFar;g.beginPath();g.moveTo(0,H*0.64);for(let x=0;x<=W;x+=3)g.lineTo(x,H*0.64+Math.sin(x*0.035)*22+Math.sin(x*0.09+2)*8);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();g.fillStyle=PAL.mtNear;g.beginPath();g.moveTo(0,H*0.70);for(let x=0;x<=W;x+=3)g.lineTo(x,H*0.70+Math.sin(x*0.055+1)*14);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();const trees=[{x:20,h:22,w:16},{x:55,h:16,w:12},{x:100,h:24,w:18},{x:175,h:18,w:14},{x:240,h:22,w:16},{x:295,h:16,w:12}];g.fillStyle=PAL.tree;trees.forEach(function(t){g.beginPath();g.moveTo(t.x,H*0.72-t.h);g.lineTo(t.x-t.w/2,H*0.74);g.lineTo(t.x+t.w/2,H*0.74);g.closePath();g.fill()});const grass=g.createLinearGradient(0,H*0.70,0,H);grass.addColorStop(0,PAL.grassLight);grass.addColorStop(0.4,PAL.grassMid);grass.addColorStop(1,PAL.grassDark);g.fillStyle=grass;g.beginPath();g.moveTo(0,H*0.74);for(let x=0;x<=W;x+=3)g.lineTo(x,H*0.74+Math.sin(x*0.09)*6+Math.sin(x*0.18)*3);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();for(let i=0;i<400;i++){const gx=Math.random()*W,gy=H*0.76+Math.random()*H*0.22,shade=Math.random();g.fillStyle=shade>0.65?PAL.grassLight:shade>0.3?PAL.grassMid:PAL.grassDeep;g.fillRect(Math.floor(gx),Math.floor(gy),1,1+Math.floor(Math.random()*2))}const fc=[PAL.flowerPink,PAL.flowerYellow,PAL.flowerCyan];for(let i=0;i<20;i++){const fx=8+Math.random()*(W-16),fy=H*0.78+Math.random()*H*0.19;drawFlower(g,Math.floor(fx),Math.floor(fy),fc[i%3])}return bg}
+function drawCloud(g,x,y,s){const sc=Math.max(1,Math.round(s*2)),w=24*s,h=8*s;g.fillStyle=PAL.cloud;g.fillRect(x,y,w,h);g.fillRect(x+3*s,y-3*s,w*0.6,h);g.fillStyle=PAL.cloudLight;g.fillRect(x+2*s,y,w*0.5,2*s)}
+function drawFlower(g,x,y,c){g.fillStyle=PAL.flowerCenter;g.fillRect(x,y,1,1);g.fillStyle=c;g.fillRect(x-1,y,1,1);g.fillRect(x+1,y,1,1);g.fillRect(x,y-1,1,1);g.fillRect(x,y+1,1,1)}
+const bg=bakeBackground();
+let audioCtx=null;
+function initAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){audioCtx=null}}
+function tone(freq,dur,type,vol,delay){if(!audioCtx)return;type=type||'square';vol=vol||0.05;delay=delay||0;const t=audioCtx.currentTime+delay;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.005);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur)}
+function sfxCatch(){tone(880,0.06,'square',0.05);tone(1320,0.08,'square',0.04,0.04);tone(1760,0.10,'square',0.03,0.09)}
+function sfxMiss(){tone(180,0.12,'sawtooth',0.03)}
+function sfxRoundEnd(){tone(440,0.12,'triangle',0.05);tone(550,0.12,'triangle',0.05,0.13);tone(660,0.25,'triangle',0.05,0.26)}
+function sfxStart(){tone(330,0.08,'square',0.04);tone(440,0.08,'square',0.04,0.09);tone(550,0.12,'square',0.04,0.18)}
+function hexToRgba(hex,a){const m=hex.match(/^#([0-9a-f]{6})$/i);if(!m)return'rgba(255,255,255,'+a+')';const n=parseInt(m[1],16);return'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
+class Butterfly{constructor(x,y,c){this.x=x;this.y=y;this.colorDef=c;this.vx=(Math.random()-0.5)*0.4;this.vy=-(0.9+Math.random()*0.5);this.wingPhase=0;this.wingTimer=0;this.alive=true;this.wobble=Math.random()*Math.PI*2;this.wobbleSpeed=3+Math.random()*2}update(dt){this.wobble+=this.wobbleSpeed*dt;this.x+=this.vx+Math.sin(this.wobble)*0.5;this.y+=this.vy;this.wingTimer+=dt;if(this.wingTimer>0.07){this.wingTimer=0;this.wingPhase=1-this.wingPhase}if(this.y<-20||this.x<-20||this.x>W+20)this.alive=false}draw(g){const f=this.wingPhase?BT_UP:BT_DOWN,cx=Math.floor(this.x)-4,cy=Math.floor(this.y)-3;for(let r=0;r<f.length;r++)for(let c=0;c<f[r].length;c++){const ch=f[r][c];if(ch==='.')continue;if(ch==='L')g.fillStyle=PAL.outline;else if(ch==='W')g.fillStyle=this.colorDef.wing;else if(ch==='H')g.fillStyle=this.colorDef.hi;else continue;g.fillRect(cx+c,cy+r,1,1)}}get points(){return this.colorDef.pts}}
+class Particle{constructor(x,y,vx,vy,color,life){this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.color=color;this.life=life;this.maxLife=life}update(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;this.vy+=180*dt;this.life-=dt}draw(g){const a=Math.max(0,this.life/this.maxLife);g.fillStyle=hexToRgba(this.color,a);g.fillRect(Math.floor(this.x),Math.floor(this.y),1,1)}}
+const ff=[];for(let i=0;i<10;i++)ff.push({x:Math.random()*W,y:H*0.74+Math.random()*H*0.22,phase:Math.random()*Math.PI*2,speed:0.3+Math.random()*0.6});
+function drawFireflies(t){for(const f of ff){const fx=f.x+Math.sin(t*0.001*f.speed+f.phase)*15,fy=f.y+Math.cos(t*0.0007*f.speed+f.phase)*8,glow=0.4+0.6*Math.abs(Math.sin(t*0.002*f.speed+f.phase));ctx.fillStyle='rgba(255,245,205,'+(glow*0.65)+')';ctx.fillRect(Math.floor(fx),Math.floor(fy),1,1);if(glow>0.75){ctx.fillStyle='rgba(255,232,122,'+(glow*0.35)+')';ctx.fillRect(Math.floor(fx)-1,Math.floor(fy),1,1);ctx.fillRect(Math.floor(fx)+1,Math.floor(fy),1,1);ctx.fillRect(Math.floor(fx),Math.floor(fy)-1,1,1);ctx.fillRect(Math.floor(fx),Math.floor(fy)+1,1,1)}}}
+const state={score:0,round:0,timeLeft:30,running:false,caught:0};
+const butterflies=[],particles=[];
+let spawnTimer=0,spawnInterval=1.4;
+const pointer={x:0,y:0,active:false};
+function getCanvasPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*(W/r.width),y:(e.clientY-r.top)*(H/r.height)}}
+canvas.addEventListener('pointermove',e=>{const p=getCanvasPos(e);pointer.x=p.x;pointer.y=p.y;pointer.active=true});
+canvas.addEventListener('pointerleave',()=>{pointer.active=false});
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(!state.running)return;const p=getCanvasPos(e);pointer.x=p.x;pointer.y=p.y;pointer.active=true;tryCatch(p.x,p.y)});
+function tryCatch(x,y){const R=16,R2=R*R;let hits=0,points=0;for(const b of butterflies){if(!b.alive)continue;const dx=b.x-x,dy=b.y-y;if(dx*dx+dy*dy<R2){b.alive=false;hits++;points+=b.points;spawnBurst(b.x,b.y,b.colorDef.wing,10)}}if(hits>0){state.score+=points;state.caught+=hits;sfxCatch()}else{sfxMiss();spawnBurst(x,y,'#c5b6ce',4)}}
+function spawnBurst(x,y,color,count){for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,sp=40+Math.random()*80,life=0.5+Math.random()*0.4;particles.push(new Particle(x,y,Math.cos(a)*sp,Math.sin(a)*sp-40,color,life))}}
+function spawnButterfly(){const c=BUTTERFLY_COLORS[Math.floor(Math.random()*BUTTERFLY_COLORS.length)];const x=20+Math.random()*(W-40),y=H*0.78+Math.random()*H*0.15;butterflies.push(new Butterfly(x,y,c));for(let i=0;i<4;i++)particles.push(new Particle(x,y,(Math.random()-0.5)*20,-8-Math.random()*15,PAL.spark,0.25+Math.random()*0.2))}
+function nextRound(){state.round++;if(state.round>3){endGame();return}butterflies.length=0;particles.length=0;state.timeLeft=30;state.running=true;spawnInterval=Math.max(0.7,1.4-(state.round-1)*0.35);spawnTimer=0.4;hideEnd();document.getElementById('start').classList.add('hide');updateHud();sfxStart()}
+function roundOver(){state.running=false;sfxRoundEnd();if(state.round>=3)endGame();else showEnd('Раунд '+state.round,'Счёт: '+state.score,'ДАЛЬШЕ',false)}
+function endGame(){state.running=false;showEnd('Игра окончена','Итоговый счёт: '+state.score+'\nПоймано бабочек: '+state.caught,'ИГРАТЬ СНОВА',true)}
+function showEnd(title,text,btnText,isFinal){document.getElementById('endTitle').textContent=title;document.getElementById('endText').textContent=text;const btn=document.getElementById('next');btn.textContent=btnText;btn.dataset.final=isFinal?'1':'0';document.getElementById('end').classList.add('show')}
+function hideEnd(){document.getElementById('end').classList.remove('show')}
+const scoreEl=document.getElementById('score'),timeEl=document.getElementById('time');
+function updateHud(){scoreEl.textContent=state.score;timeEl.textContent=Math.max(0,Math.ceil(state.timeLeft))}
+function render(t){ctx.drawImage(bg,0,0);drawFireflies(t);for(const b of butterflies)b.draw(ctx);for(const p of particles)p.draw(ctx);if(pointer.active&&state.running){const px=Math.floor(pointer.x)-3,py=Math.floor(pointer.y)-3;for(let r=0;r<PAW.length;r++)for(let c=0;c<PAW[r].length;c++){const ch=PAW[r][c];if(ch==='.')continue;ctx.fillStyle=ch==='L'?PAL.outline:PAL.paw;ctx.fillRect(px+c,py+r,1,1)}}}
+let lastTime=0;
+function loop(t){if(!lastTime)lastTime=t;const dt=Math.min(0.05,(t-lastTime)/1000);lastTime=t;if(state.running){state.timeLeft-=dt;spawnTimer-=dt;if(spawnTimer<=0){spawnButterfly();spawnTimer=spawnInterval*(0.7+Math.random()*0.6)}if(state.timeLeft<=0){state.timeLeft=0;roundOver()}updateHud()}for(const b of butterflies)b.update(dt);for(let i=butterflies.length-1;i>=0;i--)if(!butterflies[i].alive)butterflies.splice(i,1);for(const p of particles)p.update(dt);for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);render(t);requestAnimationFrame(loop)}
+document.getElementById('play').addEventListener('click',()=>{initAudio();state.score=0;state.round=0;state.caught=0;butterflies.length=0;particles.length=0;nextRound()});
+document.getElementById('next').addEventListener('click',()=>{initAudio();const isFinal=document.getElementById('next').dataset.final==='1';hideEnd();if(isFinal){state.score=0;state.round=0;state.caught=0;butterflies.length=0;particles.length=0}nextRound()});
+requestAnimationFrame(loop);updateHud();
+})();
+</script>
+</body>
+</html>
