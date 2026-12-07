@@ -514,3 +514,18 @@
 @media(max-width:359px) { .admin { padding-inline:16px; } .admin-group { padding:16px; } }
 @media(prefers-reduced-motion:reduce) { .admin button { transition:none; } }
 @media(max-width:359px) { .admin-pair { grid-template-columns:minmax(0,1fr); } }
+
+/* Additional motion from ifm-delight-v75, scoped to uncovered interactions. */
+#v summary,#sh summary { transform-origin:center; }
+#event-note { transition:border-color 240ms var(--ease-out); }
+@supports(interpolate-size:allow-keywords) {
+  #v .note-tools { interpolate-size:allow-keywords; }
+  #v .note-tools::details-content {
+    block-size:0; overflow:clip;
+    transition:block-size 320ms var(--ease-out),content-visibility 320ms allow-discrete;
+  }
+  #v .note-tools[open]::details-content { block-size:auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #event-note,#v .note-tools::details-content { transition:none; }
+}
