@@ -600,3 +600,92 @@
   .notes-toolbar .notes-new { padding-inline:8px; }
   .notes-view .note-feature { grid-template-columns:minmax(0,1fr) 56px; }
 }
+/* IFM content spacing contract — 8 / 16 / 24 px.
+   Safe-area insets are added to the shared 16 px page margin.
+   Navigation geometry and portal coordinates have their own measured layout. */
+#v .hero { padding-block:16px; gap:8px; }
+#v .now-intro { margin-block:24px; }
+#v .tab-title { margin-block:24px; }
+#v h2 { margin-block:24px 8px; }
+#v .cd { margin-block:8px; padding:16px; }
+#v .row,#sh .row { gap:8px; }
+#v .speaker-grid { gap:8px; margin-block:24px; }
+#v button.speaker-card { margin:0; padding:8px; }
+#v .speaker-caption { padding:8px; gap:8px; }
+#v .ann > .event-ticket { padding:16px; }
+#v .ann .event-cue { gap:8px; padding-block:8px; }
+#v .ann h2 { margin-block:16px; }
+#v .now-speaker { gap:8px; margin-bottom:16px; }
+#v .ann-speaker { gap:8px; margin-bottom:16px; }
+#v .next-event { gap:8px; margin-top:16px; padding-top:16px; }
+#v .next-event-meta,#v .event-detail-meta { gap:8px; }
+#v .schedule-picker { --space-1:8px; padding-block:0 8px; }
+#v .schedule-day { min-height:48px; gap:8px; padding:8px; }
+#v .schedule-legend { padding:8px 0; }
+#v .schedule-event { padding:16px 8px 16px 0; }
+#v .schedule-time,#v .schedule-event-copy { gap:8px; }
+#v .schedule-row .st { width:48px; height:48px; }
+#v .notes-view .subview { margin-bottom:24px; }
+#v .notes-view :is(.btn,summary),#v .notes-search input { min-height:48px; }
+#v .notes-new { padding:8px 16px; }
+#v .notes-search { padding-inline:16px; margin-bottom:24px; }
+#v .notes-catalog .schedule-picker { margin-bottom:24px; }
+#v .notes-view .note-preview { column-gap:8px; }
+#v .notes-view .note-feature { padding:16px; margin-bottom:8px; }
+#v .notes-view .note-row { padding-block:16px; }
+#v .notes-view :is(.notes-free,.saved-day) h2 { margin-block:24px 8px; }
+#v .note-actions,#sh .note-actions { gap:8px; margin-block:16px; }
+#v .news-item { padding:16px; gap:8px; }
+#v .news-item h2,#v .news-item p { margin:0; }
+#v .news-list { display:grid; gap:8px; }
+#v .news-list .cd { margin-block:0; }
+#v .news-list { margin-bottom:24px; }
+#v .ev,#sh .ev { padding:16px; gap:8px; }
+#v .btn,#sh .btn { padding:8px 16px; }
+#v button:not(.ifm-mark),#sh button { min-height:48px; }
+#v :is(input,textarea,select),#sh :is(input,textarea,select) { padding:8px; }
+#v .notes-search input { padding:8px 0; }
+#v .forum-links summary,#sh .speaker-note summary { min-height:48px; padding-block:8px; }
+#sh .back { min-height:48px; }
+#sh .speaker-stage { margin-bottom:24px; }
+#sh .speaker-stage p { margin-top:8px; }
+#sh .speaker-notes { margin-block:24px; }
+#sh .speaker-notes h2 { margin:0 0 8px; }
+#sh .cd { padding:16px; margin-block:8px; }
+#sh .event-note { margin-block:24px; }
+#sh .event-note label { margin-block:0 8px; }
+#sh .event-note textarea { margin-block:0 8px; }
+#sh .admin { padding:16px calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left)); gap:24px; }
+#sh .admin :is(.admin-heading,.admin-group,.admin-fields,.admin-timing,.admin-tools) { gap:8px; }
+#sh .admin :is(.admin-group,.admin-schedule) { padding:16px; }
+#sh .admin-switch { padding:8px; gap:8px; }
+#sh .admin-switch button { min-height:48px; padding:8px; }
+#sh .admin-schedule,#sh .admin-list .pr { gap:8px; }
+#sh .admin .btn { padding:8px 16px; }
+#sh .admin-preview,#sh .admin-tools>summary { padding-block:8px; }
+#sh .pr { padding-top:8px; margin-top:8px; }
+.app-update,.program-status { padding:16px; gap:8px; }
+.toast { padding:16px; }
+.launch-skip { min-height:48px; padding-inline:16px; }
+.install-header { gap:8px; margin-bottom:24px; }
+.install-preview { gap:8px; padding-top:8px; }
+.game-tile { min-height:48px; padding:16px; }
+@media(max-width:359px) {
+  #v .schedule-day { padding-inline:0; }
+}
+
+/* Nested surfaces: 16 px shells, 8 px inset controls.
+   Keep the sticky picker transparent: its square backdrop used to extend
+   beyond the rounded day selector in Notes and Schedule. */
+#v .schedule-picker { background:transparent; border-radius:var(--radius-card); }
+#v .schedule-days { background:var(--color-field); border-radius:var(--radius-card); }
+#v .schedule-day,#v .schedule-day-marker { border-radius:var(--radius-control); }
+#sh .admin-switch { border-radius:var(--radius-card); }
+#sh .admin-switch button { border-radius:var(--radius-control); }
+#v .ann > .event-ticket { border-radius:var(--radius-card); }
+#v .notes-view :is(.note-feature,.note-tools,.notes-empty,.ev) { border-radius:var(--radius-card); }
+#v .note-row,#v .schedule-row { border-radius:var(--radius-control); }
+#v .speaker-card .speaker-portrait { border-radius:var(--radius-control); }
+#sh .admin-group label:has(select) { overflow:visible; }
+.toast,.install-welcome,.game-tile { border-radius:var(--radius-card); }
+.launch-skip { border-radius:var(--radius-control); }
