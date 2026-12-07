@@ -529,3 +529,74 @@
 @media(prefers-reduced-motion:reduce) {
   #event-note,#v .note-tools::details-content { transition:none; }
 }
+
+/* Notes polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
+   https://github.com/heydamir/unslop */
+.notes-view {
+  --notes-surface:var(--color-field);
+  --notes-rule:color-mix(in srgb,var(--color-text) 14%,transparent);
+  --notes-hover:color-mix(in srgb,var(--color-text) 6%,transparent);
+  --weight-action:600;
+}
+.notes-view .tab-title { font-weight:600; }
+.notes-view .subview { gap:8px; margin-bottom:16px; }
+.notes-view .subview .btn {
+  min-height:44px; border-radius:8px; font-size:14px; font-weight:500;
+  background:transparent; color:var(--color-text-muted); border-color:var(--notes-rule);
+}
+.notes-view .subview .btn[aria-pressed=true] {
+  background:var(--surface); color:var(--color-text); border-color:var(--color-control-border);
+}
+.notes-toolbar { margin-bottom:8px; gap:8px; }
+.notes-toolbar label { font-weight:400; }
+.notes-toolbar .notes-new {
+  min-height:44px; padding:8px 12px; border-radius:8px;
+  background:var(--color-action); color:var(--color-on-action);
+  border-color:var(--color-action); font-weight:600;
+}
+.notes-search { border-color:var(--notes-rule); border-radius:8px; }
+.notes-search input { font-weight:400; font-size:16px; }
+.notes-search:focus-within { outline-color:var(--color-action); }
+.notes-view .schedule-days { background:transparent; border-radius:8px; }
+.notes-view .schedule-day { min-height:56px; padding:8px; }
+.notes-view .schedule-day strong { font-weight:500; }
+.notes-view .schedule-day small { font-size:12px; font-weight:400; }
+.notes-view .schedule-day-marker { border-radius:8px; }
+.notes-view .note-preview { column-gap:12px; }
+.notes-view .note-feature {
+  grid-template-columns:minmax(0,1fr) 64px; padding:16px;
+  border-radius:16px; border-color:var(--notes-rule); background:var(--notes-surface);
+}
+.notes-view .note-feature strong {
+  font:500 20px/1.3 var(--font-body);
+}
+.notes-view .note-feature-label { color:var(--color-text-muted); font-weight:400; }
+.notes-view .note-preview-copy { gap:8px; }
+.notes-view .note-preview small { font-size:14px; font-weight:400; line-height:1.45; }
+.notes-view .note-excerpt { color:var(--color-text); font-size:14px; line-height:1.5; font-weight:400; }
+.notes-view .note-row { min-height:80px; padding-block:16px; border-color:var(--notes-rule); }
+.notes-view .note-row strong { font-weight:600; font-size:16px; }
+.notes-view .note-chevron { color:var(--color-text-muted); }
+.notes-view .note-cover { border-color:var(--notes-rule); border-radius:8px; }
+.notes-view .notes-free h2,.notes-view .saved-day h2 {
+  font-family:var(--font-body); font-weight:500; font-size:18px; line-height:1.4;
+  margin-top:24px;
+}
+.notes-view .note-tools { border-radius:12px; border-color:var(--notes-rule); background:var(--notes-surface); }
+.notes-view .note-tools summary { font-weight:500; font-size:14px; padding-block:12px; }
+.notes-view .note-actions .btn { font-weight:500; font-size:14px; border-radius:8px; }
+.notes-view .notes-empty { border-color:var(--notes-rule); border-radius:12px; font-weight:400; }
+.notes-view .event-open b { font-weight:600; }
+.notes-view .ev { border-color:var(--notes-rule); border-radius:16px; background:var(--notes-surface); }
+.notes-view .event-open small { font-weight:400; }
+.notes-view :is(.note-preview,.btn,.schedule-day):focus-visible {
+  outline:2px solid var(--color-action); outline-offset:2px;
+}
+@media(hover:hover) {
+  .notes-view .note-row:hover { background:var(--notes-hover); }
+}
+@media(max-width:359px) {
+  .notes-toolbar { align-items:center; }
+  .notes-toolbar .notes-new { padding-inline:8px; }
+  .notes-view .note-feature { grid-template-columns:minmax(0,1fr) 56px; }
+}
