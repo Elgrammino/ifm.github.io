@@ -431,3 +431,86 @@
   .ifm-atmosphere::before, .ifm-atmosphere::after { animation: none; transition: none; }
   .ifm-atmosphere canvas { transition: none; }
 }
+
+/* Hallmark · notes polish · app scope · IFM brand */
+.notes-view .saved-day h2 { margin:var(--space-4) var(--space-4) var(--space-2); font-size:var(--size-subheading); }
+.note-excerpt { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--size-caption); line-height:var(--leading-body); font-weight:400; }
+.note-feature .note-excerpt { grid-column:1 / -1; }
+.notes-view .note-preview:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+
+/* Admin polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
+   https://github.com/heydamir/unslop */
+.admin {
+  --surface:#19181d;
+  --color-field:#111015;
+  --ln:#ffffff18;
+  --color-control-border:#ffffff30;
+  --m:#bdb7c4;
+  --radius-card:16px;
+  --radius-control:8px;
+  gap:24px;
+  padding-inline:24px;
+  padding-block:16px 24px;
+  font-weight:400;
+}
+.admin h1,.admin h2,.admin h3 {
+  font-family:var(--font-body);
+  font-weight:600;
+  line-height:1.3;
+  letter-spacing:0;
+}
+.admin h1 { font-size:24px; margin:0; }
+.admin h2 { font-size:20px; margin:0; }
+.admin h3 { font-size:16px; }
+.admin-heading { gap:16px; }
+.admin-switch {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+  padding:4px;
+  border-radius:12px;
+}
+.admin-switch button {
+  min-height:44px;
+  font-size:14px;
+  font-weight:500;
+  padding:8px 12px;
+  color:var(--m);
+}
+.admin-switch [aria-pressed="true"] {
+  background:var(--surface);
+  border-color:var(--ln);
+  color:var(--color-action);
+}
+.admin-pane { gap:24px; }
+.admin-group { gap:16px; padding:20px; }
+.admin-group label { gap:8px; font-weight:500; }
+.admin-group :is(input,select,textarea) {
+  font-family:var(--font-body);
+  font-size:16px;
+  font-weight:400;
+  border-radius:8px;
+}
+.admin-group :is(input[type="number"],input[type="time"]) { inline-size:100%; }
+.admin-fields { gap:16px; }
+.admin-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.admin-group .btn,.admin>.btn { min-height:48px; font-size:14px; font-weight:600; padding:12px; }
+.admin-group .btn.g,.admin>.btn { color:var(--color-text); background:transparent; border-color:var(--ln); }
+.admin-schedule { gap:12px; padding:16px; }
+.admin-schedule strong { font-weight:600; line-height:1.4; }
+.admin-timing { gap:16px; font-variant-numeric:tabular-nums; }
+.admin-timing time { color:var(--color-action); font-weight:500; }
+.admin :is(small,.admin-preview) { font-size:14px; line-height:1.5; }
+.admin-preview { margin:0; padding-block:4px; }
+.admin-list .pr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; }
+.admin-list .b { min-width:0; }
+.admin-list b { font-weight:500; }
+.admin-tools>summary { padding-block:4px; font-size:16px; font-weight:500; }
+.admin-tools[open]>summary { margin-bottom:0; padding-bottom:16px; border-bottom:1px solid var(--ln); }
+.admin .admin-danger { color:var(--color-action); margin-top:8px; }
+.admin :is(button,input,select,textarea):focus-visible { outline:2px solid var(--color-action); outline-offset:2px; }
+.admin button { transition:background-color 120ms var(--ease-out),border-color 120ms var(--ease-out),opacity 120ms var(--ease-out); }
+@media(hover:hover) { .admin button:not(:disabled):hover { border-color:var(--color-control-border); } }
+@media(min-width:560px) { .admin-switch { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:359px) { .admin { padding-inline:16px; } .admin-group { padding:16px; } }
+@media(prefers-reduced-motion:reduce) { .admin button { transition:none; } }
+@media(max-width:359px) { .admin-pair { grid-template-columns:minmax(0,1fr); } }

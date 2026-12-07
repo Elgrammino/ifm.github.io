@@ -512,7 +512,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v85</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v87</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -746,7 +746,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v85 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v87 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -969,12 +969,13 @@ function notePreview(note,featured=false){
  const kind=note.kind==='event'?note.sp:note.kind==='orphan'?'Событие снято с программы':'Свободная запись';
  const date=note.kind==='free'?'':moscowDate.format(forumDays[note.day]);
  const caption=[kind,date].filter(Boolean).join(' · ');
- return `<button type="button" class="note-preview ${featured?'note-feature':'note-row'}" data-open-note="${esc(note.id)}" onclick="${open}('${note.id}')">
+ return `<button type="button" class="note-preview ${featured?'note-feature':'note-row'}" data-open-note="${esc(note.id)}" onclick="${open}('${note.id}'${note.kind==='event'?',true':''})">
   ${featured?'':noteCover(note,false)}
   <span class="note-preview-copy">
-   ${featured?'<span class="note-feature-label">Последняя запись</span>':''}
+   ${featured?'<span class="note-feature-label">'+(note.kind==='free'?'Последняя свободная запись':'Последняя за этот день')+'</span>':''}
    <strong dir="auto">${esc(note.title)}</strong>
    <small dir="auto">${esc(caption)}</small>
+   <span class="note-excerpt" dir="auto">${esc(note.text.trim().replace(/\s+/g,' ').slice(0,240))}</span>
   </span>
   ${featured?noteCover(note,true):'<svg class="note-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>'}
  </button>`;
@@ -1067,7 +1068,11 @@ const V={
  const heading = `<section class="utility-view notes-view"><h1 class="tab-title">Заметки</h1>${controls}<div class="note-content">`;
  if (saved) {
   const events = EV().filter(event => fav[event.id]);
-  return `${heading}<p class="m pad">Напоминание за 15 минут появляется на экране «Сейчас», пока приложение открыто.</p>${events.map(card).join('') || '<div class="cd m">Сохраните событие звёздочкой в расписании, и оно появится здесь.</div>'}</div></section>`;
+  const groups=forumDays.map((time,index)=>{
+   const items=events.filter(event=>event.day===index);
+   return items.length?'<section class="saved-day" aria-labelledby="saved-day-'+index+'"><h2 id="saved-day-'+index+'">'+moscowDate.format(time)+'</h2>'+items.map(card).join('')+'</section>':'';
+  }).join('');
+  return `${heading}<p class="m pad">Напоминание за 15 минут появляется на экране «Сейчас», пока приложение открыто.</p>${groups || '<div class="cd m">Сохраните событие звёздочкой в расписании, и оно появится здесь.</div>'}</div></section>`;
  }
  const result=catalog??buildNotesCatalog();
  const exportHidden=result.hasNotes?'':' hidden';
@@ -1084,7 +1089,7 @@ const V={
   <p class="notes-search-status" role="status">${esc(result.status)}</p>
   <div class="notes-results">${result.markup}</div>
  </div>
- <details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions"><button class="btn g" data-note-export${exportHidden} onclick="exp()">Выгрузить все заметки</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать всё</button><button class="btn g" onclick="backupSave()">Сохранить резервную копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
+ <details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions"><button class="btn g" data-note-export${exportHidden} onclick="exp()">Выгрузить все заметки</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать всё</button><button class="btn g" onclick="backupSave()">Скачать копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
  },
  news(){return `<section class="utility-view news-view"><h1 class="tab-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
@@ -1700,13 +1705,13 @@ function openEv(id,focusNote=false){
  if(!event) return toast("Событие не найдено");
  const speaker=SP(event.sp);
  const timing=eventDetailTiming(event);
- sh(`<div class="pad"><article class="event-ticket" aria-label="Событие">
+ sh(`<div class="pad">${focusNote?eventNote(event):''}<article class="event-ticket" aria-label="Событие">
   <div class="event-detail-timing">${timing}</div><h1>${esc(event.title)}</h1>
   ${speaker ? `<button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${stagePortrait(speaker,'thumb')}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
   <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>
  </article>
  ${event.desc ? `<p>${esc(event.desc)}</p>` : ""}
- ${eventNote(event)}${prods(speaker)}</div>`,focusNote,id);
+ ${focusNote?'':eventNote(event)}${prods(speaker)}</div>`,focusNote,id);
  if(focusNote) $("#event-note")?.focus();
 }
 function prodRevealed(p,now=forumNow()){
