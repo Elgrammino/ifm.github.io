@@ -512,10 +512,11 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v93</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v95</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
+<div class="program-status-slot" id="program-status-slot"><aside id="program-status" class="program-status" hidden><details id="program-status-details"><summary onclick="if(this.parentElement.open)holdProgramStatusSpace()"><span role="status">Сохранённая программа</span></summary><div class="program-status-body"><p id="program-status-text"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></div></details></aside></div>
 <nav id="nv" aria-label="Основная навигация">
  <span class="nav-glass" aria-hidden="true"></span>
  <div class="nav-track">
@@ -531,7 +532,6 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
  </div>
 </nav>
 <div class="app-notices">
- <aside id="program-status" class="program-status" hidden><p id="program-status-text" role="status"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></aside>
  <aside class="resume" id="resume-offer" aria-label="Продолжить" hidden>
   <button type="button" class="resume-go" onclick="resumeGo()"><small>Вернуться, где остановился</small><strong id="resume-label" dir="auto"></strong></button>
   <button type="button" class="resume-x" aria-label="Скрыть предложение продолжить" onclick="resumeDismiss(event)">×</button>
@@ -746,7 +746,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v93 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v95 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1047,7 +1047,7 @@ const V={
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
-  return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title">Расписание</h1>
+  return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title view-title">Расписание</h1>
    ${forumDayPicker(selected)}
    <div class="schedule-content">${contents}
    </div>
@@ -1060,12 +1060,12 @@ const V={
     <span class="speaker-caption"><b dir="auto">${esc(speakerCardName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
    </button>`;
   }).join('');
-  return `<h1 class="tab-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
+  return `<h1 class="tab-title view-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
  },
  notes(catalog){
  const saved = noteView === 'saved';
  const controls = `<div class="pad subview" role="group" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this)">Моё расписание</button></div>`;
- const heading = `<section class="utility-view notes-view"><h1 class="tab-title">Заметки</h1>${controls}<div class="note-content">`;
+ const heading = `<section class="utility-view notes-view"><h1 class="tab-title view-title">Заметки</h1>${controls}<div class="note-content">`;
  if (saved) {
   const events = EV().filter(event => fav[event.id]);
   const groups=forumDays.map((time,index)=>{
@@ -1091,7 +1091,7 @@ const V={
  </div>
  <details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions"><button class="btn g" data-note-export${exportHidden} onclick="exp()">Выгрузить все заметки</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать всё</button><button class="btn g" onclick="backupSave()">Скачать копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
  },
- news(){return `<section class="utility-view news-view"><h1 class="tab-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
+ news(){return `<section class="utility-view news-view"><h1 class="tab-title view-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
 function updateForumDay(marker,index){
  const picker=marker.parentElement;
@@ -1982,7 +1982,7 @@ ${esc(adminNewsDraft.text)}</textarea></label>
  <details class="admin-group admin-tools"><summary>Отмена событий</summary><div class="admin-list">${EV().map(e=>`<div class="row pr"><div class="b"><b>${esc(e.title)}</b><br><small>${19+e.day}&nbsp;янв, ${tm(e.ts)}</small></div><button class="btn g" onclick="save('Статус события обновлён',s=>{s.off['${e.id}']=!s.off['${e.id}']})">${S.off[e.id]?'Вернуть':'Отменить'}</button></div>`).join('')}</div></details>
  <details class="admin-group admin-tools"><summary>Общий сдвиг и сброс</summary>
   <div class="admin-fields"><p class="m">Общий сдвиг расписания ${S.shift} мин</p><label>Минуты сдвига<input id="n" type="number" min="1" max="720" value="10" inputmode="numeric"></label>
-  <div class="admin-fields admin-pair"><button class="btn g" onclick="shift(-1)">Сдвинуть раньше</button><button class="btn g" onclick="shift(1)">Сдвинуть позже</button></div>
+  <div class="admin-fields admin-pair admin-shift-actions"><button class="btn g" onclick="shift(-1)">Сдвинуть раньше</button><button class="btn g" onclick="shift(1)">Сдвинуть позже</button></div>
   <button class="btn g admin-danger" onclick="if(confirm('Сбросить общие изменения программы, новости и ссылки?'))save('Общие изменения сброшены',()=>IFM.state(null))">Сбросить общие изменения</button></div></details>`;
 }
 function admPanel(section=adminTab){
@@ -2216,8 +2216,32 @@ async function save(message,change){
 let lastSync=Number(L('program-sync-at')) || 0;
 let statusVisible=false;
 let programStatusMotion;
+function holdProgramStatusSpace(){
+ const scroller=$('#app-scroll'),slot=$('#program-status-slot');
+ if(slot&&scroller?.scrollTop>0){
+  const previous=parseFloat(scroller.style.getPropertyValue('--status-scroll-reserve'))||0;
+  scroller.style.setProperty('--status-scroll-reserve',Math.max(previous,slot.getBoundingClientRect().height)+'px');
+ }
+}
+// Floating notices reserve scroll space without moving existing page content.
+// Keep the reserve while scrolled so dismissing a notice cannot clamp scrollTop.
+(function observeNoticeSpace(){
+ const notices=$('.app-notices'),scroller=$('#app-scroll');
+ if(!notices||!scroller||!window.ResizeObserver)return;
+ let reserved=0;
+ const measure=()=>{
+  const height=Math.ceil(notices.getBoundingClientRect().height);
+  const next=scroller.scrollTop>0?Math.max(reserved,height):height;
+  if(next===reserved)return;
+  reserved=next;
+  scroller.style.setProperty('--notice-clearance',reserved?reserved+8+'px':'0px');
+ };
+ new ResizeObserver(measure).observe(notices);
+ scroller.addEventListener('scroll',()=>{if(scroller.scrollTop===0){measure();scroller.style.removeProperty('--status-scroll-reserve')}},{passive:true});
+})();
 let syncInFlight;
 function animateProgramStatus(status,visible){
+ if(!visible)holdProgramStatusSpace();
  const move=status.animate&&!document.body.matches('.loading,.sheet-open,.install-view');
  const current=move&&programStatusMotion?getComputedStyle(status):null;
  const reduced=reduceMotion();
@@ -2251,7 +2275,7 @@ function showProgramStatus(){
  const message=$('#program-status-text');
  const text='Показана сохранённая программа.'+(when?' Последняя проверка: '+when+'.':'')+' Подключитесь к интернету, чтобы проверить изменения.';
  if(message.textContent!==text)message.textContent=text;
- if(changed)animateProgramStatus(status,true);
+ if(changed){const details=$('#program-status-details');if(details)details.open=false;animateProgramStatus(status,true);}
 }
 function hideProgramStatus(){
  if(!statusVisible)return;
@@ -2612,4 +2636,4 @@ if ('serviceWorker' in navigator) {
   else closeOverlay();
  });
 })();
-</script><script src="motion.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/delight.js"></script><script src="assets/install/mist.js" defer></script></body></html>
+</script><script src="motion.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/delight.js"></script><script src="assets/js/card-surfaces.js"></script><script src="assets/install/mist.js" defer></script></body></html>

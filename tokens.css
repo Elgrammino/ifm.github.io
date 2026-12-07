@@ -2,6 +2,9 @@
 :root {
   --color-background: #110b19;
   --color-surface: #241731;
+  --card-background: linear-gradient(155deg,#241435,#20122f 64%,#251637);
+  --card-rim-gradient: conic-gradient(rgb(255 255 255 / .06) 0 55%,rgb(247 220 177 / .9) 78%,rgb(163 92 255 / .95) 90%,rgb(255 255 255 / .06) 100%);
+  --card-rim-duration: 14s;
   --color-text: #f7f2fb;
   --color-text-muted: #c5b6ce;
   --color-action: #f7dcb1;
@@ -9,6 +12,7 @@
   --color-live: #d5ff72;
   --color-border: #54415c;
   --color-control-border: #8d7998;
+  --color-field-border: #8d7998;
   --color-field: #150e1d;
   --color-glow: #6a3190;
 

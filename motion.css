@@ -273,7 +273,7 @@
     rgb(255 255 255 / .06) 100%);
   animation: ticket-turn 14s linear infinite;
 }
-.ann:has(.ann-live) .ticket-rim::before { animation-duration: 6s; }
+
 @keyframes ticket-turn {
   from { transform:translate(-50%,-50%) rotate(0turn); }
   to { transform:translate(-50%,-50%) rotate(1turn); }
@@ -710,7 +710,7 @@
   font-weight:400;
 }
 :is(#v,.app-view) .home-view .ann > .event-ticket {
-  background:var(--surface); border:1px solid var(--ln);
+  background:var(--card-background); border:1px solid var(--ln);
 }
 .home-view .ann-live { color:var(--color-text); }
 .home-view .event-cue time { color:var(--color-text); }
@@ -751,7 +751,7 @@
 .home-view .ann-controls { align-items:stretch; }
 .home-view .event-cue { align-items:baseline; }
 /* 7. Details: quiet outline; an 8 px inner control within a 16 px card. */
-.home-view .ann .ticket-rim { display:none; }
+.home-view .ann .ticket-rim { display:block; }
 .home-view .ann > .event-ticket { box-shadow:none; }
 .home-view .ann-controls button { border-radius:8px; }
 .home-view .ann-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
@@ -773,4 +773,75 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .home-view :is(.cd,.next-event),.home-view .ann > .event-ticket,.home-view .ann-controls button { transition:none; }
+}
+
+/* H001: compact offline disclosure with safe scroll reach below floating notices. */
+.app-scroll {
+  padding-bottom:calc(var(--notice-clearance,0px) + var(--status-scroll-reserve,0px) + var(--space-2));
+  scroll-padding-bottom:calc(var(--notice-clearance,0px) + var(--space-4));
+}
+.program-status { justify-self:end; inline-size:min(100%,19rem); padding:0; }
+.program-status summary {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);
+  min-height:48px; padding:var(--space-2) var(--space-4); cursor:pointer; list-style:none;
+  border-radius:var(--radius-card); font-weight:500;
+}
+.program-status summary::-webkit-details-marker { display:none; }
+.program-status summary::after {
+  content:''; flex:none; width:8px; height:8px; border-right:1.5px solid; border-bottom:1.5px solid;
+  transform:rotate(45deg);
+}
+.program-status details[open] summary::after { transform:rotate(225deg); }
+.program-status summary:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.program-status-body { padding:0 var(--space-4) var(--space-4); }
+.program-status-body .btn { inline-size:100%; min-height:48px; }
+
+/* H002: functional field edges use their own contrast token, not a hairline. */
+.admin-group :is(input,select,textarea),.notes-search { border-color:var(--color-field-border); }
+
+/* H003: reserve label width and stack scheduling actions before they wrap. */
+.notes-view .subview .btn,.admin-shift-actions .btn { white-space:nowrap; }
+.admin .admin-shift-actions { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); }
+@media(max-width:359px) {
+  .notes-view .subview { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
+}
+
+/* Offline state owns a dock row, so it cannot cover a card or its actions. */
+.program-status-slot { flex:none; display:grid; min-width:0; }
+.program-status-slot:has(>.program-status:not([hidden])) {
+  padding:var(--space-2) calc(var(--space-4) + env(safe-area-inset-right))
+    var(--space-6) calc(var(--space-4) + env(safe-area-inset-left));
+}
+.loading .program-status-slot,.install-view .program-status-slot,.sheet-open .program-status-slot { display:none; }
+
+/* One IFM surface and one light treatment across live views and transition copies. */
+:is(#v,.app-view,#sh,.sheet-mist-source,.program-status-slot,#games-menu,.app-notices)
+  :is(.cd,.event-ticket,.note-feature,.notes-empty,.admin-group,.admin-schedule,.game-tile,.resume,.app-update,.program-status) {
+  background:var(--card-background);
+}
+.ifm-card { position:relative; isolation:isolate; }
+.ifm-card > .ticket-rim { display:block; border-radius:inherit; }
+.ifm-card > .ticket-rim::before {
+  width:var(--card-rim-size,200%); height:var(--card-rim-size,200%);
+  background:var(--card-rim-gradient);
+  animation:ticket-turn var(--card-rim-duration) linear infinite;
+  animation-play-state:paused;
+}
+html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
+  .ifm-card[data-rim-visible=true] > .ticket-rim::before { animation-play-state:running; }
+.sheet-open :is(#v,.app-view) .ifm-card > .ticket-rim::before { animation-play-state:paused; }
+.ifm-card .speaker-portrait .portrait-shine { display:none; }
+/* The five destinations remain available to assistive technology through their h1. */
+.app-view { position:relative; }
+.view-title,:is(#v,.app-view) .now-intro > h1 {
+  position:absolute!important; inline-size:1px!important; block-size:1px!important;
+  margin:-1px!important; padding:0!important; border:0!important;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+:is(#v,.app-view) .home-view .now-intro:not(:has(p)) { margin:0; padding:0; }
+:is(#v,.app-view) .home-view .ann { margin-block-start:24px; }
+.schedule-view,.notes-view,.news-view { padding-block-start:24px; }
+:is(#v,.app-view) > .view-title + .cd { margin-block-start:24px; }
+@media(prefers-reduced-motion:reduce) {
+  .ifm-card > .ticket-rim::before { animation:none; transform:translate(-50%,-50%); }
 }
