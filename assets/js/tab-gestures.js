@@ -22,6 +22,8 @@
 
     function buildPage(target, markup) {
       const content = document.createElement('div');
+      // Preview and live view must share layout before the DOM handoff.
+      content.className = 'app-view';
       content.innerHTML = markup;
       fit(content);
       return { target, markup, content };
