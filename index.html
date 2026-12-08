@@ -461,7 +461,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 @media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
 @media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}#install-portal{display:none}}
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
-</style><link rel="stylesheet" href="motion.css"></head><body class="loading">
+</style><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="assets/css/components.css"></head><body class="loading">
 <div class="ifm-atmosphere tw:fixed tw:inset-0 tw:-z-10 tw:overflow-hidden tw:pointer-events-none" aria-hidden="true">
  <canvas id="ifm-mist" class="tw:block tw:size-full"></canvas>
 </div>
@@ -512,7 +512,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v95</span></div></div></div>
+ <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v96</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -746,7 +746,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v95 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v96 · отдельные заметки';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -980,6 +980,19 @@ function notePreview(note,featured=false){
   ${featured?noteCover(note,true):'<svg class="note-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>'}
  </button>`;
 }
+// Existing navigation glyphs, reused for honest empty states.
+Object.assign(ICON,{
+ emptyNote:'<path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/>',
+ emptyNews:'<rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h8m-8 3.5h8m-8 3.5h5"/>'
+});
+function emptyState(kind,title,body='',actions=''){
+ const classes=kind==='news'?'cd news-item empty-state':'notes-empty empty-state';
+ return `<section class="${classes}" aria-label="${esc(title)}"><span class="empty-state-visual" aria-hidden="true">${icon(kind==='news'?'emptyNews':'emptyNote')}</span><h2>${esc(title)}</h2>${body?`<p>${esc(body)}</p>`:''}${actions?`<div class="empty-state-actions">${actions}</div>`:''}</section>`;
+}
+function emptyNotes(day){
+ return emptyState('notes',`Записей за ${moscowDate.format(forumDays[day])} пока нет`,'',`<button class="btn" type="button" onclick="newNote()">Новая запись</button><button class="btn g" type="button" onclick="$('#import-file').click()">Загрузить копию</button>`);
+}
+
 const normalizeNoteSearch=text=>text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е');
 function buildNotesCatalog(){
  const entries=noteEntries();
@@ -1002,8 +1015,8 @@ function buildNotesCatalog(){
   if(programme.length)markup+=rows(programme);
   if(free.length)markup+=`<section class="notes-free"><h2>Свободные записи</h2>${rows(free)}</section>`;
  }
- if(!matches.length)markup=`<p class="notes-empty">${searching?'Совпадений нет. Попробуй другое слово.':`Записей за ${moscowDate.format(forumDays[day])} пока нет.`}</p>`;
- return {day,searching,status,markup,hasNotes:entries.length>0};
+ if(!matches.length)markup=searching?'<p class="notes-empty">Совпадений нет. Попробуй другое слово.</p>':emptyNotes(day);
+ return {day,searching,status,markup,hasNotes:entries.length>0,empty:!matches.length&&!searching};
 }
 const V={
  home(){
@@ -1079,7 +1092,7 @@ const V={
  return `${heading}<div class="pad notes-catalog">
   <div class="notes-toolbar">
    <label for="note-search">Поиск по записям</label>
-   <button class="btn g notes-new" type="button" onclick="newNote()"><span aria-hidden="true">+</span> Новая запись</button>
+   <button class="btn g notes-new" type="button" onclick="newNote()"${result.empty?' hidden':''}><span aria-hidden="true">+</span> Новая запись</button>
   </div>
   <div class="notes-search">
    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
@@ -1089,9 +1102,19 @@ const V={
   <p class="notes-search-status" role="status">${esc(result.status)}</p>
   <div class="notes-results">${result.markup}</div>
  </div>
- <details class="cd note-tools"><summary>Экспорт и резервная копия</summary><div class="note-actions"><button class="btn g" data-note-export${exportHidden} onclick="exp()">Выгрузить все заметки</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать всё</button><button class="btn g" onclick="backupSave()">Скачать копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''"></div></details></div></section>`;
+ <details class="cd note-tools"><summary>Экспорт и резервная копия</summary>
+  <section class="export-group" data-note-export-group${exportHidden} aria-label="Текст заметок">
+   <h3>Текст заметок <span class="file-kind">.txt</span></h3><p class="export-description">Для чтения и отправки</p>
+   <div class="note-actions export-controls"><button class="btn" data-note-export${exportHidden} onclick="exp()">Скачать текст</button><button class="btn g" data-note-export${exportHidden} onclick="copyAll()">Скопировать</button></div>
+  </section>
+  <section class="export-group" aria-label="Резервная копия">
+   <h3>Резервная копия <span class="file-kind">.json</span></h3><p class="export-description">Для восстановления записей и избранного</p>
+   <div class="note-actions export-controls"><button class="btn g" onclick="backupSave()">Скачать копию</button><button class="btn g" onclick="$('#import-file').click()">Загрузить копию</button></div>
+  </section>
+  <input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''">
+ </details></div></section>`;
  },
- news(){return `<section class="utility-view news-view"><h1 class="tab-title view-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||'<div class="cd news-item"><h2>Новостей пока нет</h2><p>Здесь организаторы сообщат об изменениях в программе.</p></div>'}</div></section>`}};
+ news(){return `<section class="utility-view news-view"><h1 class="tab-title view-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||emptyState('news','Новостей пока нет','Здесь организаторы сообщат об изменениях в программе')}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
 function updateForumDay(marker,index){
  const picker=marker.parentElement;
@@ -1182,12 +1205,14 @@ function refreshNotesCatalog(view,content,catalog,active){
    (row||view.querySelector('#note-search'))?.focus({preventScroll:true});
   }
  }
+ const newButton=view.querySelector('.notes-new');
+ if(newButton)newButton.hidden=!!catalog.empty;
  const input=view.querySelector('#note-search');
  if(input.value!==noteSearch)input.value=noteSearch;
  const status=view.querySelector('.notes-search-status');
  if(status.textContent!==catalog.status)status.textContent=catalog.status;
  updateForumDay(view.querySelector('.notes-catalog .schedule-day-marker'),catalog.searching?undefined:catalog.day);
- for(const button of view.querySelectorAll('[data-note-export]'))button.hidden=!catalog.hasNotes;
+ for(const button of view.querySelectorAll('[data-note-export],[data-note-export-group]'))button.hidden=!catalog.hasNotes;
 }
 let lastViewMarkup;
 function render(prepared){
@@ -1672,7 +1697,7 @@ function eventNote(event,fieldId="event-note",label=event.type==="lec"?"Заме
 function speakerNotes(events){
  if(!events.length)return '';
  const fields=events.map(event=>{
-  const label=(event.type==="lec"?"Заметка к лекции «":"Заметка к событию «")+event.title+"»";
+  const label=event.title;
   const field=eventNote(event,"speaker-note-"+event.id,events.length===1?label:undefined);
   return events.length===1?field:
    `<details class="speaker-note"><summary>${esc(event.title)}</summary>${field}</details>`;
@@ -1705,13 +1730,12 @@ function openEv(id,focusNote=false){
  if(!event) return toast("Событие не найдено");
  const speaker=SP(event.sp);
  const timing=eventDetailTiming(event);
- sh(`<div class="pad">${focusNote?eventNote(event):''}<article class="event-ticket" aria-label="Событие">
+ sh(`<div class="pad detail-view event-detail">${focusNote?eventNote(event):''}<article class="event-ticket" aria-label="Событие">
   <div class="event-detail-timing">${timing}</div><h1>${esc(event.title)}</h1>
-  ${speaker ? `<button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${stagePortrait(speaker,'thumb')}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
-  <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>
- </article>
+  ${speaker ? `<div class="event-speaker-actions"><button type="button" class="ann-speaker" onclick="openSp('${speaker.id}')">${stagePortrait(speaker,'thumb')}<span dir="auto">${esc(speakerName(speaker))}</span></button>` : ""}
+  <button type="button" class="btn g event-detail-save" aria-pressed="${!!fav[id]}" onclick="toggleEventFavourite('${id}',this)">${fav[id] ? "В расписании" : "В моё расписание"}</button>${speaker?'</div>':''}
  ${event.desc ? `<p>${esc(event.desc)}</p>` : ""}
- ${focusNote?'':eventNote(event)}${prods(speaker)}</div>`,focusNote,id);
+ ${focusNote?'':eventNote(event)}${prods(speaker)}</article></div>`,focusNote,id);
  if(focusNote) $("#event-note")?.focus();
 }
 function prodRevealed(p,now=forumNow()){
@@ -1725,16 +1749,16 @@ function prods(s){
  const own=Array.isArray(s?.products)?s.products:[];
  const added=s?S.prod.filter(p=>p.sp===s.id).map(p=>{const ok=prodRevealed(p);return {n:p.n,d:p.d,shops:ok?[p.shop]:[],wait:!ok}}):[];
  const list=[...own,...added];
- return list.length?`<h2 style="margin:24px 0 8px">Реквизит спикера</h2>`+list.filter(p=>p&&typeof p==='object').map(p=>{const shops=Array.isArray(p.shops)?p.shops.filter(h=>h&&typeof h.n==='string'&&/^https:\/\//.test(h.u)):[];return `<div class="cd" style="margin:8px 0"><b>${esc(p.n||'Реквизит')}</b>${p.d?`<p class="m" style="margin:8px 0">${esc(p.d)}</p>`:''}${shops.length?'Где купить: '+shops.map(h=>`<a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.n)}</a>`).join(' · '):`<span class="m">${p.wait?'Ссылка появится после лекции.':'Ссылка появится позже.'}</span>`}</div>`}).join(''):'';
+ return list.length?`<h2 style="margin:24px 0 8px">Реквизит спикера</h2>`+list.filter(p=>p&&typeof p==='object').map(p=>{const shops=Array.isArray(p.shops)?p.shops.filter(h=>h&&typeof h.n==='string'&&/^https:\/\//.test(h.u)):[];return `<div class="cd product-card" style="margin:8px 0"><b>${esc(p.n||'Реквизит')}</b>${p.d?`<p class="m" style="margin:8px 0">${esc(p.d)}</p>`:''}${shops.length?'Где купить: '+shops.map(h=>`<a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.n)}</a>`).join(' · '):`<span class="m">${p.wait?'Ссылка появится после лекции.':'Ссылка появится позже.'}</span>`}</div>`}).join(''):'';
 }
 function openSp(id){
  const s=SP(id);
  if(!s)return toast('Спикер не найден');
  const ls=EV().filter(e=>e.sp===id);
  const subtitle=speakerMembers(s)||speakerRole(s);
- sh(`<div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
+ sh(`<article class="detail-view speaker-detail"><div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
  <div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:24px 0 0">Выступления</h2></div>
- ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}`,false,'');
+ ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}</article>`,false,'');
 }
 function saveNote(id,value){
  notes[id]=value;
@@ -1890,7 +1914,11 @@ function tick(){
  if(key!==lastTick){lastTick=key;refreshVisitorView()}
 }
 /* ===== скрытая админка: 6 касаний по фото организаторов ===== */
-function sec(){clearTimeout(tt);if(++tp>=6){tp=0;if(!REMOTE.ready)return toast('Общие правки пока не подключены');sh('<div class="pad"><h1>Вход организатора</h1><form onsubmit="event.preventDefault();signIn()"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Войти</button></form></div>')}tt=setTimeout(()=>tp=0,2500)}
+function organizerLogin(){
+ return `<div class="pad admin organizer-login"><header class="login-brand"><span class="ifm-mark" aria-hidden="true"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></span><span>МФИ 2027</span></header><form class="admin-group login-form" aria-labelledby="organizer-login-title" onsubmit="event.preventDefault();signIn()"><h1 id="organizer-login-title">Вход организатора</h1><label for="email">Электронная почта<input id="email" type="email" autocomplete="username" required></label><label for="password">Пароль<input id="password" type="password" autocomplete="current-password" required></label><button class="btn" type="submit">Войти</button></form></div>`;
+}
+
+function sec(){clearTimeout(tt);if(++tp>=6){tp=0;if(!REMOTE.ready)return toast('Общие правки пока не подключены');sh(organizerLogin())}tt=setTimeout(()=>tp=0,2500)}
 async function signIn(){
  try{
   const owner=await REMOTE.login($('#email').value,$('#password').value);
@@ -2119,8 +2147,9 @@ function updateLivePreview(animate=false){
  const next=list[list.indexOf(e)+1];
  const limited=kind==='time'&&tm(e.ts)!==value;
  const forecast=next?.day===e.day?` Следующее: ${eventStartLabel(next).toLowerCase()}.`:'';
- const eventTime=e.unknown ? 'Время начала уточняется.' : `Событие ${tm(e.ts)} – ${tm(e.end)}.`;
- $('#lv-preview').textContent=(limited?`Ближайшее возможное начало — ${tm(e.ts)}. Предыдущее событие ещё занимает это время.`:eventTime)+forecast;
+ const preview=$('#lv-preview');
+ const timingText=e.unknown?'Время начала уточняется':`${tm(e.ts)}–${tm(e.end)}`;
+ preview.innerHTML=`<span class="admin-preview-label">Предпросмотр</span><strong class="admin-preview-time">${esc(timingText)}</strong>${limited?`<span>${esc(`Ближайшее возможное начало — ${tm(e.ts)}. Предыдущее событие ещё занимает это время.`)}</span>`:''}${forecast?`<span>${esc(forecast.trim())}</span>`:''}`;
 }
 function liveSet(kind){
  const id=admEvent,value=liveChoice(kind),now=forumNow();
