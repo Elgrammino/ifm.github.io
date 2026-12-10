@@ -312,3 +312,8 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .detail-view .event-speaker-actions .speaker-portrait--thumb { inline-size:64px; block-size:64px; }
 .event-speaker-actions .event-detail-save { white-space:nowrap; }
 .organizer-login .login-form label { font-size:var(--size-body); }
+
+.admin-news-list { display:grid; gap:24px; min-width:0; }
+.admin-news-item { display:grid; gap:8px; min-width:0; border-top:1px solid var(--ln); padding-top:16px; }
+.admin-news-item :is(h3,p) { margin:0; overflow-wrap:anywhere; }
+.admin-news-item .btn { justify-self:start; }

@@ -512,7 +512,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 </div>
 <div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice">Демонстрационная версия · программа предварительная <span class="demo-build">· v96</span></div></div></div>
+ <div class="demo-notice" id="demo-notice"><span class="demo-build">v97</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -746,7 +746,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='Предпросмотр · 20 января, 17:10 · v96 · отдельные заметки';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='v97';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1999,7 +1999,7 @@ function adminScreen(){
   <label>Заголовок<input id="nt" required value="${esc(adminNewsDraft.title)}"></label><label>Текст<textarea id="nx" rows="4">
 ${esc(adminNewsDraft.text)}</textarea></label>
   <button class="btn" type="submit">Опубликовать новость</button>
-  <button id="clear-news-draft" class="btn g" type="button" onclick="if(confirm('Очистить черновик новости?'))clearNewsDraft(true)"${adminNewsDraft.title||adminNewsDraft.text?'':' disabled'}>Очистить черновик</button></form>`;
+  <button id="clear-news-draft" class="btn g" type="button" onclick="if(confirm('Очистить черновик новости?'))clearNewsDraft(true)"${adminNewsDraft.title||adminNewsDraft.text?'':' disabled'}>Очистить черновик</button></form>${adminPublishedNews()}`;
  return `<form class="admin-group" onsubmit="event.preventDefault();addE()"><h2>Добавить событие</h2>
   <label>Название<input id="at" required></label><div class="admin-fields admin-pair">
   <label>День<select id="ad"><option value="0">19 января</option><option value="1">20 января</option><option value="2">21 января</option></select></label>
@@ -2200,6 +2200,17 @@ function clearNewsDraft(focusTitle=false){
  $('#nx').value='';
  $('#clear-news-draft').disabled=true;
  if(focusTitle)title.focus({preventScroll:true});
+}
+function adminPublishedNews(){
+ return '<section class="admin-group"><h2>Опубликованные новости</h2><div class="admin-news-list">'+(S.news.map(n=>'<article class="admin-news-item"><small>'+new Date(n.ts).toLocaleString('ru',{timeZone:'Europe/Moscow'})+'</small><h3>'+esc(n.t)+'</h3>'+(n.x?'<p>'+esc(n.x)+'</p>':'')+'<button type="button" class="btn g" onclick="removeNews('+n.ts+')">Снять с публикации</button></article>').join('')||'<p class="m">Опубликованных новостей нет.</p>')+'</div></section>';
+}
+async function removeNews(timestamp){
+ if(saving||!confirm('Снять эту новость с публикации?'))return;
+ await save('Новость снята с публикации',state=>{
+  const index=state.news.findIndex(news=>news.ts===timestamp);
+  if(index<0)throw new AdminEditError('Новость уже снята. Обновите список.');
+  state.news.splice(index,1);
+ });
 }
 async function pub(){
  if(saving)return;

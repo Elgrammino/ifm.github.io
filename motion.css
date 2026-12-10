@@ -81,7 +81,7 @@
   position:sticky; top:env(safe-area-inset-top); z-index:2;
   padding-block:var(--space-1) var(--space-2); background:var(--bg);
 }
-.tab-moving .schedule-picker { position:static; }
+/* Keep the day picker anchored during tab gestures to avoid a position jump. */
 .schedule-days {
   position:relative; isolation:isolate;
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-1);
