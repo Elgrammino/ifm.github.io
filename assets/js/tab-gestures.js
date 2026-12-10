@@ -3,7 +3,6 @@
     const scroller = document.querySelector('#app-scroll');
     const stage = document.querySelector('#tab-frame');
     const current = document.querySelector('#tab-current');
-    const footer = document.querySelector('#demo-notice');
     const marker = document.querySelector('.nav-marker');
     const navTabs = [...document.querySelectorAll('#nv [data-view]')];
     const overlay = document.querySelector('#tab-preview');
@@ -59,11 +58,9 @@
       const ready = prepared.get(target);
       shown = ready?.markup === markup ? ready : buildPage(target, markup);
       prepared.delete(target);
-      const notice = footer.cloneNode(true);
-      notice.removeAttribute('id');
       adjacent.style.paddingTop = top + 'px';
       overlay.style.width = width + 'px';
-      adjacent.replaceChildren(shown.content, notice);
+      adjacent.replaceChildren(shown.content);
     }
 
     function wraps(index, direction) {
@@ -165,7 +162,7 @@
       const options = { easing: settleCurve, fill: 'both' };
       const animations = [
         // Warp Dialog's depth, stretch and soft landing applied to the live tab.
-        current.animate([
+        (target === 'prog' ? current.querySelector('.schedule-content') : current).animate([
           { transform: depth(rise, -4, direction * -1.15, .84, 1.14), opacity: .18, easing: 'cubic-bezier(.59,0,.35,1)' },
           { transform: depth(5, -1, 0, .965, 1.025), opacity: 1, offset: .49, easing: settleCurve },
           { transform: depth(-1.5, 0, 0, 1, 1), opacity: 1, offset: .78, easing: settleCurve },

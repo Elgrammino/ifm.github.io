@@ -317,3 +317,5 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .admin-news-item { display:grid; gap:8px; min-width:0; border-top:1px solid var(--ln); padding-top:16px; }
 .admin-news-item :is(h3,p) { margin:0; overflow-wrap:anywhere; }
 .admin-news-item .btn { justify-self:start; }
+
+.app-version { margin:24px 0 8px; text-align:center; font-size:.75rem; color:var(--m); }
