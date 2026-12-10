@@ -196,7 +196,7 @@
   grid-template-columns:minmax(0,1fr) clamp(56px,19vw,82px); padding:var(--space-4);
   margin-block-end:var(--space-2); min-height:112px;
   border:1px solid var(--ln); border-radius:var(--radius-card);
-  background:linear-gradient(150deg,var(--surface),var(--surface-strong));
+
 }
 .note-feature .note-cover { width:100%; border-radius:var(--radius-control); }
 .note-feature strong {
@@ -289,7 +289,7 @@
   position:relative;
   transition: transform 520ms var(--ease-spring);
 }
-.ann > .event-ticket { background-image:linear-gradient(155deg,#241435,#20122f 64%,#251637); }
+
 .card-touch-light {
   position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none;
   opacity:0; transition:opacity 240ms ease;
@@ -441,11 +441,6 @@
 /* Admin polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
    https://github.com/heydamir/unslop */
 .admin {
-  --surface:#19181d;
-  --color-field:#111015;
-  --ln:#ffffff18;
-  --color-control-border:#ffffff30;
-  --m:#bdb7c4;
   --radius-card:16px;
   --radius-control:8px;
   gap:24px;
@@ -516,24 +511,23 @@
 @media(max-width:359px) { .admin-pair { grid-template-columns:minmax(0,1fr); } }
 
 /* Additional motion from ifm-delight-v75, scoped to uncovered interactions. */
-#v summary,#sh summary { transform-origin:center; }
+:is(#v,.app-view) summary,:is(#sh,.sheet-mist-source) summary { transform-origin:center; }
 #event-note { transition:border-color 240ms var(--ease-out); }
 @supports(interpolate-size:allow-keywords) {
-  #v .note-tools { interpolate-size:allow-keywords; }
-  #v .note-tools::details-content {
+  :is(#v,.app-view) .note-tools { interpolate-size:allow-keywords; }
+  :is(#v,.app-view) .note-tools::details-content {
     block-size:0; overflow:clip;
     transition:block-size 320ms var(--ease-out),content-visibility 320ms allow-discrete;
   }
-  #v .note-tools[open]::details-content { block-size:auto; }
+  :is(#v,.app-view) .note-tools[open]::details-content { block-size:auto; }
 }
 @media(prefers-reduced-motion:reduce) {
-  #event-note,#v .note-tools::details-content { transition:none; }
+  #event-note,:is(#v,.app-view) .note-tools::details-content { transition:none; }
 }
 
 /* Notes polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
    https://github.com/heydamir/unslop */
 .notes-view {
-  --notes-surface:var(--color-field);
   --notes-rule:color-mix(in srgb,var(--color-text) 14%,transparent);
   --notes-hover:color-mix(in srgb,var(--color-text) 6%,transparent);
   --weight-action:600;
@@ -565,7 +559,7 @@
 .notes-view .note-preview { column-gap:12px; }
 .notes-view .note-feature {
   grid-template-columns:minmax(0,1fr) 64px; padding:16px;
-  border-radius:16px; border-color:var(--notes-rule); background:var(--notes-surface);
+  border-radius:var(--radius-card); border-color:var(--notes-rule);
 }
 .notes-view .note-feature strong {
   font:500 20px/1.3 var(--font-body);
@@ -582,12 +576,12 @@
   font-family:var(--font-body); font-weight:500; font-size:18px; line-height:1.4;
   margin-top:24px;
 }
-.notes-view .note-tools { border-radius:12px; border-color:var(--notes-rule); background:var(--notes-surface); }
+.notes-view .note-tools { border-color:var(--notes-rule); }
 .notes-view .note-tools summary { font-weight:500; font-size:14px; padding-block:12px; }
 .notes-view .note-actions .btn { font-weight:500; font-size:14px; border-radius:8px; }
-.notes-view .notes-empty { border-color:var(--notes-rule); border-radius:12px; font-weight:400; }
+.notes-view .notes-empty { border-color:var(--notes-rule); font-weight:400; }
 .notes-view .event-open b { font-weight:600; }
-.notes-view .ev { border-color:var(--notes-rule); border-radius:16px; background:var(--notes-surface); }
+.notes-view .ev { border-color:var(--notes-rule); border-radius:var(--radius-card); }
 .notes-view .event-open small { font-weight:400; }
 .notes-view :is(.note-preview,.btn,.schedule-day):focus-visible {
   outline:2px solid var(--color-action); outline-offset:2px;
@@ -599,249 +593,4 @@
   .notes-toolbar { align-items:center; }
   .notes-toolbar .notes-new { padding-inline:8px; }
   .notes-view .note-feature { grid-template-columns:minmax(0,1fr) 56px; }
-}
-/* IFM content spacing contract — 8 / 16 / 24 px.
-   Safe-area insets are added to the shared 16 px page margin.
-   Navigation geometry and portal coordinates have their own measured layout. */
-:is(#v,.app-view) .hero { padding-block:16px; gap:8px; }
-:is(#v,.app-view) .now-intro { margin-block:24px; }
-:is(#v,.app-view) .tab-title { margin-block:24px; }
-:is(#v,.app-view) h2 { margin-block:24px 8px; }
-:is(#v,.app-view) .cd { margin-block:8px; padding:16px; }
-:is(#v,.app-view) .row,:is(#sh,.sheet-mist-source) .row { gap:8px; }
-:is(#v,.app-view) .speaker-grid { gap:8px; margin-block:24px; }
-:is(#v,.app-view) button.speaker-card { margin:0; padding:8px; }
-:is(#v,.app-view) .speaker-caption { padding:8px; gap:8px; }
-:is(#v,.app-view) .ann > .event-ticket { padding:16px; }
-:is(#v,.app-view) .ann .event-cue { gap:8px; padding-block:8px; }
-:is(#v,.app-view) .ann h2 { margin-block:16px; }
-:is(#v,.app-view) .now-speaker { gap:8px; margin-bottom:16px; }
-:is(#v,.app-view) .ann-speaker { gap:8px; margin-bottom:16px; }
-:is(#v,.app-view) .next-event { gap:8px; margin-top:16px; padding-top:16px; }
-:is(#v,.app-view) .next-event-meta,:is(#v,.app-view) .event-detail-meta { gap:8px; }
-:is(#v,.app-view) .schedule-picker { --space-1:8px; padding-block:0 8px; }
-:is(#v,.app-view) .schedule-day { min-height:48px; gap:8px; padding:8px; }
-:is(#v,.app-view) .schedule-legend { padding:8px 0; }
-:is(#v,.app-view) .schedule-event { padding:16px 8px 16px 0; }
-:is(#v,.app-view) .schedule-time,:is(#v,.app-view) .schedule-event-copy { gap:8px; }
-:is(#v,.app-view) .schedule-row .st { width:48px; height:48px; }
-:is(#v,.app-view) .notes-view .subview { margin-bottom:24px; }
-:is(#v,.app-view) .notes-view :is(.btn,summary),:is(#v,.app-view) .notes-search input { min-height:48px; }
-:is(#v,.app-view) .notes-new { padding:8px 16px; }
-:is(#v,.app-view) .notes-search { padding-inline:16px; margin-bottom:24px; }
-:is(#v,.app-view) .notes-catalog .schedule-picker { margin-bottom:24px; }
-:is(#v,.app-view) .notes-view .note-preview { column-gap:8px; }
-:is(#v,.app-view) .notes-view .note-feature { padding:16px; margin-bottom:8px; }
-:is(#v,.app-view) .notes-view .note-row { padding-block:16px; }
-:is(#v,.app-view) .notes-view :is(.notes-free,.saved-day) h2 { margin-block:24px 8px; }
-:is(#v,.app-view) .note-actions,:is(#sh,.sheet-mist-source) .note-actions { gap:8px; margin-block:16px; }
-:is(#v,.app-view) .news-item { padding:16px; gap:8px; }
-:is(#v,.app-view) .news-item h2,:is(#v,.app-view) .news-item p { margin:0; }
-:is(#v,.app-view) .news-list { display:grid; gap:8px; }
-:is(#v,.app-view) .news-list .cd { margin-block:0; }
-:is(#v,.app-view) .news-list { margin-bottom:24px; }
-:is(#v,.app-view) .ev,:is(#sh,.sheet-mist-source) .ev { padding:16px; gap:8px; }
-:is(#v,.app-view) .btn,:is(#sh,.sheet-mist-source) .btn { padding:8px 16px; }
-:is(#v,.app-view) button:not(.ifm-mark),:is(#sh,.sheet-mist-source) button { min-height:48px; }
-:is(#v,.app-view) :is(input,textarea,select),:is(#sh,.sheet-mist-source) :is(input,textarea,select) { padding:8px; }
-:is(#v,.app-view) .notes-search input { padding:8px 0; }
-:is(#v,.app-view) .forum-links summary,:is(#sh,.sheet-mist-source) .speaker-note summary { min-height:48px; padding-block:8px; }
-:is(#sh,.sheet-mist-source) .back { min-height:48px; }
-:is(#sh,.sheet-mist-source) .speaker-stage { margin-bottom:24px; }
-:is(#sh,.sheet-mist-source) .speaker-stage p { margin-top:8px; }
-:is(#sh,.sheet-mist-source) .speaker-notes { margin-block:24px; }
-:is(#sh,.sheet-mist-source) .speaker-notes h2 { margin:0 0 8px; }
-:is(#sh,.sheet-mist-source) .cd { padding:16px; margin-block:8px; }
-:is(#sh,.sheet-mist-source) .event-note { margin-block:24px; }
-:is(#sh,.sheet-mist-source) .event-note label { margin-block:0 8px; }
-:is(#sh,.sheet-mist-source) .event-note textarea { margin-block:0 8px; }
-:is(#sh,.sheet-mist-source) .admin { padding:16px calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left)); gap:24px; }
-:is(#sh,.sheet-mist-source) .admin :is(.admin-heading,.admin-group,.admin-fields,.admin-timing,.admin-tools) { gap:8px; }
-:is(#sh,.sheet-mist-source) .admin :is(.admin-group,.admin-schedule) { padding:16px; }
-:is(#sh,.sheet-mist-source) .admin-switch { padding:8px; gap:8px; }
-:is(#sh,.sheet-mist-source) .admin-switch button { min-height:48px; padding:8px; }
-:is(#sh,.sheet-mist-source) .admin-schedule,:is(#sh,.sheet-mist-source) .admin-list .pr { gap:8px; }
-:is(#sh,.sheet-mist-source) .admin .btn { padding:8px 16px; }
-:is(#sh,.sheet-mist-source) .admin-preview,:is(#sh,.sheet-mist-source) .admin-tools>summary { padding-block:8px; }
-:is(#sh,.sheet-mist-source) .pr { padding-top:8px; margin-top:8px; }
-.app-update,.program-status { padding:16px; gap:8px; }
-.toast { padding:16px; }
-.launch-skip { min-height:48px; padding-inline:16px; }
-.install-header { gap:8px; margin-bottom:24px; }
-.install-preview { gap:8px; padding-top:8px; }
-.game-tile { min-height:48px; padding:16px; }
-@media(max-width:359px) {
-  :is(#v,.app-view) .schedule-day { padding-inline:0; }
-}
-
-/* Nested surfaces: 16 px shells, 8 px inset controls.
-   Keep the sticky picker transparent: its square backdrop used to extend
-   beyond the rounded day selector in Notes and Schedule. */
-:is(#v,.app-view) .schedule-picker { background:transparent; border-radius:var(--radius-card); }
-:is(#v,.app-view) .schedule-days { background:var(--color-field); border-radius:var(--radius-card); }
-:is(#v,.app-view) .schedule-day,:is(#v,.app-view) .schedule-day-marker { border-radius:var(--radius-control); }
-:is(#sh,.sheet-mist-source) .admin-switch { border-radius:var(--radius-card); }
-:is(#sh,.sheet-mist-source) .admin-switch button { border-radius:var(--radius-control); }
-:is(#v,.app-view) .ann > .event-ticket { border-radius:var(--radius-card); }
-:is(#v,.app-view) .notes-view :is(.note-feature,.note-tools,.notes-empty,.ev) { border-radius:var(--radius-card); }
-:is(#v,.app-view) .note-row,:is(#v,.app-view) .schedule-row { border-radius:var(--radius-control); }
-:is(#v,.app-view) .speaker-card .speaker-portrait { border-radius:var(--radius-control); }
-:is(#sh,.sheet-mist-source) .admin-group label:has(select) { overflow:visible; }
-.toast,.install-welcome,.game-tile { border-radius:var(--radius-card); }
-.launch-skip { border-radius:var(--radius-control); }
-
-/* Home polish — Unslop by Damir Sokolovsky, CC BY 4.0.
-   https://github.com/heydamir/unslop
-   Direction: a forum programme on a dark stage; the speaker is the visual moment.
-   The approved IFM portal and portrait artwork remain brand material. */
-/* 1. Spacing: retain IFM's 8 / 16 / 24 rhythm and 48 px touch targets. */
-.home-view { display:flow-root; }
-:is(#v,.app-view) .home-view .hero { padding-block:16px; }
-:is(#v,.app-view) .home-view .now-intro { margin-block:24px 16px; }
-:is(#v,.app-view) .home-view .ann { margin-block:0 24px; }
-:is(#v,.app-view) .home-view .ann h2 { margin-block:16px; }
-/* 2. Color: neutral stage surfaces, three text roles, gold for the main action. */
-.home-view {
-  --surface:#19171e;
-  --surface-strong:#211f27;
-  --ln:rgb(247 242 251 / .10);
-  --m:#b8b2bf;
-  --color-control-border:rgb(247 242 251 / .24);
-  font-weight:400;
-}
-:is(#v,.app-view) .home-view .ann > .event-ticket {
-  background:var(--card-background); border:1px solid var(--ln);
-}
-.home-view .ann-live { color:var(--color-text); }
-.home-view .event-cue time { color:var(--color-text); }
-.home-view .ann-controls button.event-details-link { color:var(--m); }
-.home-view .hero time { color:var(--m); }
-/* 3. Icons: retain the existing line icons and a single semantic live dot. */
-.home-view .ann-live::before { width:8px; height:8px; background:var(--lime); }
-.home-view .ann-live::after { display:none; }
-/* 4. Copy: existing event titles, places and action labels are already specific.
-   The demo notice stays visible so demonstration data cannot read as a live fact. */
-/* 5. Type: size and text role establish hierarchy; two weights plus rare 600. */
-.home-view .hero { font-weight:600; }
-.home-view .hero time { font-size:14px; font-weight:400; }
-:is(#v,.app-view) .home-view .now-intro h1 {
-  font-size:28px; line-height:1.2; font-weight:600; letter-spacing:0;
-}
-.home-view .ann-head,.home-view .ann-live { font-size:14px; font-weight:500; }
-.home-view .stage-demo { font-size:12px; font-weight:400; color:var(--m); }
-.home-view .ann .event-cue { line-height:1.4; }
-.home-view .ann .event-cue time {
-  font-size:28px; line-height:1.2; font-weight:500; letter-spacing:0;
-}
-.home-view .ann .event-cue span { font-size:14px; font-weight:400; color:var(--m); }
-.home-view .ann h2 {
-  font-size:clamp(24px,6.6vw,28px); line-height:1.2;
-  font-weight:600; letter-spacing:0;
-}
-.home-view .now-speaker { font-size:16px; font-weight:500; }
-.home-view .ann-controls button { font-size:14px; font-weight:500; }
-.home-view .ann-controls button:first-child { font-size:16px; font-weight:600; }
-.home-view .next-event { font-weight:400; }
-.home-view .next-event strong { font-weight:500; }
-.home-view .next-event time { color:var(--m); font-weight:500; }
-.home-view .forum-links summary { font-size:14px; font-weight:500; }
-.home-view .forum-links h2 { font:500 18px/1.4 var(--font-body); }
-.home-view .forum-links :is(strong,b) { font-weight:500; }
-/* 6. Layout: preserve section order and both actions below the real portrait. */
-.home-view .ann-controls { align-items:stretch; }
-.home-view .event-cue { align-items:baseline; }
-/* 7. Details: quiet outline; an 8 px inner control within a 16 px card. */
-.home-view .ann .ticket-rim { display:block; }
-.home-view .ann > .event-ticket { box-shadow:none; }
-.home-view .ann-controls button { border-radius:8px; }
-.home-view .ann-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-/* 8. Visuals: real speaker portrait and layered name supply the colour and detail.
-   Existing portal and restrained smoke are approved IFM brand assets. */
-/* 9. Motion: interaction feedback only on the card's chrome. */
-.home-view :is(.cd,.next-event),.home-view .ann > .event-ticket {
-  transition:transform 160ms cubic-bezier(.22,1,.36,1),opacity 160ms cubic-bezier(.22,1,.36,1);
-}
-.home-view .ann-controls button {
-  transition:background-color 160ms cubic-bezier(.22,1,.36,1),opacity 160ms cubic-bezier(.22,1,.36,1);
-}
-@media(hover:hover) and (pointer:fine) {
-  .home-view .event-details-link:hover { background:var(--surface-strong); color:var(--color-text); }
-}
-@media(max-width:359px) {
-  .home-view .ann .event-cue time { font-size:24px; }
-  .home-view .ann-controls--lecture { grid-template-columns:minmax(0,1fr); }
-}
-@media(prefers-reduced-motion:reduce) {
-  .home-view :is(.cd,.next-event),.home-view .ann > .event-ticket,.home-view .ann-controls button { transition:none; }
-}
-
-/* H001: compact offline disclosure with safe scroll reach below floating notices. */
-.app-scroll {
-  padding-bottom:calc(var(--notice-clearance,0px) + var(--status-scroll-reserve,0px) + var(--space-2));
-  scroll-padding-bottom:calc(var(--notice-clearance,0px) + var(--space-4));
-}
-.program-status { justify-self:end; inline-size:min(100%,19rem); padding:0; }
-.program-status summary {
-  display:flex; align-items:center; justify-content:space-between; gap:var(--space-2);
-  min-height:48px; padding:var(--space-2) var(--space-4); cursor:pointer; list-style:none;
-  border-radius:var(--radius-card); font-weight:500;
-}
-.program-status summary::-webkit-details-marker { display:none; }
-.program-status summary::after {
-  content:''; flex:none; width:8px; height:8px; border-right:1.5px solid; border-bottom:1.5px solid;
-  transform:rotate(45deg);
-}
-.program-status details[open] summary::after { transform:rotate(225deg); }
-.program-status summary:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-.program-status-body { padding:0 var(--space-4) var(--space-4); }
-.program-status-body .btn { inline-size:100%; min-height:48px; }
-
-/* H002: functional field edges use their own contrast token, not a hairline. */
-.admin-group :is(input,select,textarea),.notes-search { border-color:var(--color-field-border); }
-
-/* H003: reserve label width and stack scheduling actions before they wrap. */
-.notes-view .subview .btn,.admin-shift-actions .btn { white-space:nowrap; }
-.admin .admin-shift-actions { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); }
-@media(max-width:359px) {
-  .notes-view .subview { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
-}
-
-/* Offline state owns a dock row, so it cannot cover a card or its actions. */
-.program-status-slot { flex:none; display:grid; min-width:0; }
-.program-status-slot:has(>.program-status:not([hidden])) {
-  padding:var(--space-2) calc(var(--space-4) + env(safe-area-inset-right))
-    var(--space-6) calc(var(--space-4) + env(safe-area-inset-left));
-}
-.loading .program-status-slot,.install-view .program-status-slot,.sheet-open .program-status-slot { display:none; }
-
-/* One IFM surface and one light treatment across live views and transition copies. */
-:is(#v,.app-view,#sh,.sheet-mist-source,.program-status-slot,#games-menu,.app-notices)
-  :is(.cd,.event-ticket,.note-feature,.notes-empty,.admin-group,.admin-schedule,.game-tile,.resume,.app-update,.program-status) {
-  background:var(--card-background);
-}
-.ifm-card { position:relative; isolation:isolate; }
-.ifm-card > .ticket-rim { display:block; border-radius:inherit; }
-.ifm-card > .ticket-rim::before {
-  width:var(--card-rim-size,200%); height:var(--card-rim-size,200%);
-  background:var(--card-rim-gradient);
-  animation:ticket-turn var(--card-rim-duration) linear infinite;
-  animation-play-state:paused;
-}
-html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
-  .ifm-card[data-rim-visible=true] > .ticket-rim::before { animation-play-state:running; }
-.sheet-open :is(#v,.app-view) .ifm-card > .ticket-rim::before { animation-play-state:paused; }
-.ifm-card .speaker-portrait .portrait-shine { display:none; }
-/* The five destinations remain available to assistive technology through their h1. */
-.app-view { position:relative; }
-.view-title,:is(#v,.app-view) .now-intro > h1 {
-  position:absolute!important; inline-size:1px!important; block-size:1px!important;
-  margin:-1px!important; padding:0!important; border:0!important;
-  overflow:hidden; clip-path:inset(50%); white-space:nowrap;
-}
-:is(#v,.app-view) .home-view .now-intro:not(:has(p)) { margin:0; padding:0; }
-:is(#v,.app-view) .home-view .ann { margin-block-start:24px; }
-.schedule-view,.notes-view,.news-view { padding-block-start:24px; }
-:is(#v,.app-view) > .view-title + .cd { margin-block-start:24px; }
-@media(prefers-reduced-motion:reduce) {
-  .ifm-card > .ticket-rim::before { animation:none; transform:translate(-50%,-50%); }
 }
