@@ -553,7 +553,6 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/push.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
-<script defer src="assets/vendor/html2canvas-pro/html2canvas-pro.min.js"></script><script defer src="assets/js/cloth-close.js"></script>
 <script src="assets/js/launch.js"></script>
 <script>
 const params=new URL(location.href).searchParams;
@@ -1057,7 +1056,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${D.links.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v103</p></details></section>`;
+ <p class="app-version">v104</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1354,7 +1353,6 @@ function snapshotSheet(sheet){
  return snapshot;
 }
 function sh(h,instant=false,detail){
- window.IFMCloth?.cancel();
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
  if(first)window.IFMTransitions?.reset();
@@ -1469,29 +1467,23 @@ function closeSh(animate=true,updateHistory=true){
  const from={opacity:Number(current.opacity)};
  cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
- if(reduceMotion()){
+ if(reduceMotion() || triggerFromKeyboard){
   window.IFMTransitions?.cancel();
   animateSheet(sheet,[from,{opacity:0}],110,finish);
  }else{
-  window.IFMTransitions?.cancel();
-  const fallback=()=>{
-  // The lifted edge sags briefly before the whole sheet drops away.
-  const flat='polygon(0 0,25% 0,50% 0,75% 0,100% 0,100% 100%,0 100%)';
-  const fold='polygon(0 0,25% 1.4%,50% 2.4%,75% 1.8%,100% .6%,100% 100%,0 100%)';
-  const transform=current.transform==='none'?'translateY(0)':current.transform;
-  animateSheet(sheet,[
-   {transform,clipPath:flat,opacity:from.opacity},
-   {offset:.24,transform:'translate(0,5%)',clipPath:fold,opacity:1},
-   {transform:'translate(0,102%)',clipPath:flat,opacity:1}
-  ],430,finish,{easing:'cubic-bezier(.42,0,.68,1)'});
-  };
-  if(window.IFMCloth)window.IFMCloth.play(sheet,finish,fallback);else fallback();
+  const mist=sheetMist('out',undefined,{keepOpen:nested});
+  const timing=window.IFMMist?.timings;
+   const reversePortrait=mist&&!nested&&window.IFMTransitions?.close(timing);
+   if(!mist||nested)window.IFMTransitions?.cancel();
+  animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
+    delay:timing.duration-timing.revealDelay-timing.revealDuration,
+    endDelay:reversePortrait?timing.revealDelay:0,easing:timing.returnEase
+  }:undefined);
  }
 }
 window.addEventListener('popstate',event=>{
  if($('#sh').style.display!=='block')return;
  const depth=event?.state?.detailDepth||0;
- if(depth<detailTrail.length+1)window.IFMCloth?.cancel();
  if(!depth){dismissSheet();return}
  while(detailTrail.length&&depth<detailTrail.length+1)restorePreviousDetail();
 });
@@ -1548,7 +1540,7 @@ function settleSwipe(position,velocity,width,dismiss,veilPoint){
   resetBackdrop();
  };
  if(!window.requestAnimationFrame || reduceMotion()){finish();return}
- // The interactive horizontal swipe finishes along the finger's path.
+ if(dismiss && veilPoint)sheetMist('out',veilPoint,{keepOpen:detailTrail.length>0,offset:position});
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
