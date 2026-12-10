@@ -1,12 +1,12 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-97';
+const CACHE = PREFIX + 'app-100';
 const ASSETS = [
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css','./assets/css/components.css',
  './assets/games/catoff.html','./assets/games/myra.html',
  './assets/install/particles.js',
- './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/transitions.js','./assets/js/delight.js','./assets/js/card-surfaces.js',
+ './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/cloth-close.js','./assets/vendor/html2canvas-pro/html2canvas-pro.min.js','./assets/js/transitions.js','./assets/js/delight.js','./assets/js/card-surfaces.js',
  './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js','./assets/js/push-config.js','./assets/js/push.js',
  './assets/icons/icon-180.png','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/install/ifm-logo.svg','./assets/install/ifm-ring.svg','./assets/install/mist.js',
  './assets/fonts/ifm-fonts.css','./assets/fonts/literata-cyrillic.woff2','./assets/fonts/literata-latin.woff2',

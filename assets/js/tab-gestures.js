@@ -176,9 +176,9 @@
           { transform: `${translate(0, top - 8)} scale(.985)`, opacity: 0 }
         ], { ...options, duration: 120 }),
         light.animate([
-          { transform: 'translateY(12%) scale(.66)', opacity: 0, easing: settleCurve },
-          { transform: 'translateY(0) scale(1)', opacity: 1, offset: .34 },
-          { transform: 'translateY(-5%) scale(1.13)', opacity: 0 }
+          { opacity: 0, easing: settleCurve },
+          { opacity: 1, offset: .34 },
+          { opacity: 0 }
         ], { duration: 300, fill: 'both' })
       ];
       playback = animations;

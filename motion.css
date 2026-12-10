@@ -54,10 +54,10 @@
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
 
 /* Tap-only tab reveal. The gradient is painted once and moves as a single layer. */
-.tab-warping .tab-viewport { isolation:isolate; }
+.tab-warping .tab-viewport { isolation:isolate; z-index:1; }
 .tab-warping #tab-current,.tab-warping #tab-preview-page > div { transform-origin:50% 0; }
 .tab-warp-light {
-  position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:0;
+  position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0;
   transform-origin:var(--tab-light-x,50%) 85%;
   background:
     radial-gradient(ellipse at var(--tab-light-x,50%) 84%,color-mix(in srgb,var(--gold) 19%,transparent),transparent 40%),

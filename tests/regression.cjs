@@ -343,7 +343,8 @@ test('closing a card keeps the final rendered frame until the sheet is hidden',a
  vm.runInContext('closeSh()',ctx);
  const close=animationRuns[1];
  assert.equal(close.frames[0].opacity,0.8);
- assert.equal(close.frames[1].opacity,0);
+ assert.equal(close.frames.at(-1).transform,'translate(0,102%)');
+ assert.equal(close.frames.at(-1).opacity,1);
  assert.equal(sheet.style.display,'block');
  close.finish();await flush();
  assert.equal(sheet.style.display,'none');

@@ -510,9 +510,9 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
  <p class="launch-status" role="status">Загружаем программу</p>
  <button class="launch-skip" type="button" hidden>Пропустить заставку</button>
 </div>
-<div class="tab-viewport"><div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div id="app-scroll" class="app-scroll">
+<div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
- <div class="demo-notice" id="demo-notice"><span class="demo-build">v97</span></div></div></div>
+ <div class="demo-notice" id="demo-notice"><span class="demo-build">v100</span></div></div></div>
 </div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
@@ -553,6 +553,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/push.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
+<script defer src="assets/vendor/html2canvas-pro/html2canvas-pro.min.js"></script><script defer src="assets/js/cloth-close.js"></script>
 <script src="assets/js/launch.js"></script>
 <script>
 const params=new URL(location.href).searchParams;
@@ -746,7 +747,7 @@ function finishLoading(ready=false){
 let backend;try{backend=localStorage}catch{backend={getItem(){return null},setItem(){throw Error('Storage unavailable')}}}
 const storageScope=location.pathname.replace(/index\.html$/,'')+(previewLecture?'lecture-preview/':'');
 const installScreen=$('#install');
-if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='v97';
+if(previewLecture && $('#demo-notice')) $('#demo-notice').textContent='v100';
 const installed=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
 if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
@@ -1353,6 +1354,7 @@ function snapshotSheet(sheet){
  return snapshot;
 }
 function sh(h,instant=false,detail){
+ window.IFMCloth?.cancel();
  const sheet=$('#sh');
  const first=sheet.style.display!=='block';
  if(first)window.IFMTransitions?.reset();
@@ -1467,23 +1469,29 @@ function closeSh(animate=true,updateHistory=true){
  const from={opacity:Number(current.opacity)};
  cancelSwipeMotion();
  sheet.toggleAttribute('inert',true);
- if(reduceMotion() || triggerFromKeyboard){
+ if(reduceMotion()){
   window.IFMTransitions?.cancel();
   animateSheet(sheet,[from,{opacity:0}],110,finish);
  }else{
-  const mist=sheetMist('out',undefined,{keepOpen:nested});
-  const timing=window.IFMMist?.timings;
-   const reversePortrait=mist&&!nested&&window.IFMTransitions?.close(timing);
-   if(!mist||nested)window.IFMTransitions?.cancel();
-  animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
-    delay:timing.duration-timing.revealDelay-timing.revealDuration,
-    endDelay:reversePortrait?timing.revealDelay:0,easing:timing.returnEase
-  }:undefined);
+  window.IFMTransitions?.cancel();
+  const fallback=()=>{
+  // The lifted edge sags briefly before the whole sheet drops away.
+  const flat='polygon(0 0,25% 0,50% 0,75% 0,100% 0,100% 100%,0 100%)';
+  const fold='polygon(0 0,25% 1.4%,50% 2.4%,75% 1.8%,100% .6%,100% 100%,0 100%)';
+  const transform=current.transform==='none'?'translateY(0)':current.transform;
+  animateSheet(sheet,[
+   {transform,clipPath:flat,opacity:from.opacity},
+   {offset:.24,transform:'translate(0,5%)',clipPath:fold,opacity:1},
+   {transform:'translate(0,102%)',clipPath:flat,opacity:1}
+  ],430,finish,{easing:'cubic-bezier(.42,0,.68,1)'});
+  };
+  if(window.IFMCloth)window.IFMCloth.play(sheet,finish,fallback);else fallback();
  }
 }
 window.addEventListener('popstate',event=>{
  if($('#sh').style.display!=='block')return;
  const depth=event?.state?.detailDepth||0;
+ if(depth<detailTrail.length+1)window.IFMCloth?.cancel();
  if(!depth){dismissSheet();return}
  while(detailTrail.length&&depth<detailTrail.length+1)restorePreviousDetail();
 });
@@ -1540,7 +1548,7 @@ function settleSwipe(position,velocity,width,dismiss,veilPoint){
   resetBackdrop();
  };
  if(!window.requestAnimationFrame || reduceMotion()){finish();return}
- if(dismiss && veilPoint)sheetMist('out',veilPoint,{keepOpen:detailTrail.length>0,offset:position});
+ // The interactive horizontal swipe finishes along the finger's path.
  if(sheetBackdrop)sheetBackdrop.style.transition="none";
  const state={position,velocity,dismiss,frame:undefined};
  swipeMotion=state;
