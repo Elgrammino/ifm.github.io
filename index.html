@@ -1057,7 +1057,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${D.links.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v101</p></details></section>`;
+ <p class="app-version">v102</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();

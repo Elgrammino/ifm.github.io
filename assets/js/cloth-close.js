@@ -29,7 +29,7 @@ float noise(vec2 p) {
 void main() {
   v_uv = a_uv;
 
-  // 1.3x oversized, so the torn edge starts off screen
+  // Match the visible sheet exactly before any deformation.
   vec3 P = vec3((a_uv - 0.5) * 2.0, 0.0);
 
   float along  = dot(a_uv - 0.5, u_dir);
@@ -92,12 +92,36 @@ async function play(sheet, reveal, fallback){
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false});
  let frame, timeout, revealed=false;
- function clean(){clearTimeout(timeout);cancelAnimationFrame(frame);canvas.remove();gl?.getExtension('WEBGL_lose_context')?.loseContext();if(active===controller)active=null;}
+ function clean(){sheet.querySelectorAll('[data-cloth-node]').forEach(node=>node.removeAttribute('data-cloth-node'));sheet.removeAttribute('data-cloth-node');clearTimeout(timeout);cancelAnimationFrame(frame);canvas.remove();gl?.getExtension('WEBGL_lose_context')?.loseContext();if(active===controller)active=null;}
  controller.signal.addEventListener('abort',clean,{once:true});
  try {
   if(!gl || !window.html2canvas)throw Error('capture unavailable');
   const rect=sheet.getBoundingClientRect();
-  const capture=await Promise.race([window.html2canvas(sheet,{width:rect.width,height:rect.height,scale:Math.min(devicePixelRatio,1.5),logging:false,backgroundColor:getComputedStyle(document.body).backgroundColor,onclone(doc){const clone=doc.getElementById('sh');clone.scrollTop=sheet.scrollTop;clone.style.opacity='1';}}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('capture timeout')),1500)})]);
+  const sourceNodes=[sheet,...sheet.querySelectorAll('*')];
+  sourceNodes.forEach((node,index)=>node.setAttribute('data-cloth-node',index));
+  const styles=sourceNodes.map(node=>{
+   const style=getComputedStyle(node);
+   return Array.from(style,property=>[property,style.getPropertyValue(property)]);
+  });
+  const values=sourceNodes.map(node=>node.value);
+  const capture=await Promise.race([window.html2canvas(sheet,{width:rect.width,height:rect.height,scale:Math.min(devicePixelRatio,1.5),logging:false,backgroundColor:'#110b19',onclone(doc){
+   const clone=doc.getElementById('sh');
+   const nodes=[clone,...clone.querySelectorAll('[data-cloth-node]')];
+   nodes.forEach(node=>{
+    const index=Number(node.getAttribute('data-cloth-node'));
+    if(!styles[index])return;
+    for(const [property,value] of styles[index])node.style.setProperty(property,value,'important');
+    node.style.setProperty('animation','none','important');
+    node.style.setProperty('transition','none','important');
+    if(values[index]!==undefined)node.value=values[index]||node.getAttribute('placeholder')||'';
+   });
+   // Masked conic rims are flattened incorrectly by DOM rasterizers.
+   clone.querySelectorAll('.portrait-shine,.ticket-rim').forEach(node=>node.style.setProperty('display','none','important'));
+   const back=clone.querySelector('.back');
+   if(back)back.style.setProperty('white-space','nowrap','important');
+   clone.style.setProperty('opacity','1','important');
+   clone.scrollTop=sheet.scrollTop;
+  }}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('capture timeout')),1500)})]);
   clearTimeout(timeout);if(controller.signal.aborted)return;
   canvas.width=capture.width;canvas.height=capture.height;
   Object.assign(canvas.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',pointerEvents:'none',zIndex:'20'});
@@ -117,11 +141,11 @@ async function play(sheet, reveal, fallback){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,capture);
   const loc=name=>gl.getUniformLocation(program,name);
-  gl.uniform2f(loc('u_dir'),0,-1);gl.uniform1f(loc('u_amp'),.32);gl.uniform1f(loc('u_freq'),2.4);gl.uniform1f(loc('u_tilt'),.66);
+  gl.uniform2f(loc('u_dir'),0,-1);gl.uniform1f(loc('u_amp'),.16);gl.uniform1f(loc('u_freq'),2.4);gl.uniform1f(loc('u_tilt'),.35);
   const progress=loc('u_progress');gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.DEPTH_TEST);
   function draw(p){gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(progress,p);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);}
   draw(0);if(gl.getError()!==gl.NO_ERROR)throw Error('cloth texture');document.body.append(canvas);reveal();revealed=true;
-  const start=performance.now();function tick(now){const t=Math.min(1,(now-start)/820);draw(t<.5?2*t*t:1-Math.pow(2-2*t,2.2)/2);if(t<1)frame=requestAnimationFrame(tick);else clean();}frame=requestAnimationFrame(tick);
+  const start=performance.now();function tick(now){const t=Math.min(1,(now-start)/480);draw(1-Math.pow(1-t,2.2));if(t<1)frame=requestAnimationFrame(tick);else clean();}frame=requestAnimationFrame(tick);
  }catch{if(!controller.signal.aborted){clean();if(!revealed)fallback();}}
 }
 window.IFMCloth={play,cancel};
