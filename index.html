@@ -2040,7 +2040,7 @@ function renderAdminSection(){
  const pane=$('#admin-pane');
  if(!adm||!pane)return;
  const openDetails=[...pane.querySelectorAll('details')].map(el=>el.open);
- const focused=document.activeElement?.id;
+ const focused=document.activeElement?.matches('select')?undefined:document.activeElement?.id;
  pane.innerHTML=adminScreen();
  pane.querySelectorAll('details').forEach((el,i)=>{el.open=!!openDetails[i]});
  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
