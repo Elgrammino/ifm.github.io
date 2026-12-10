@@ -319,3 +319,10 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .admin-news-item .btn { justify-self:start; }
 
 .app-version { margin:24px 0 8px; text-align:center; font-size:.75rem; color:var(--m); }
+
+/* Keep the initial layout at the same safe-area offset as its sticky header. */
+.schedule-view {
+  --schedule-safe-top:env(safe-area-inset-top,0px);
+  padding-block-start:max(24px,var(--schedule-safe-top));
+}
+.schedule-view .schedule-picker { top:var(--schedule-safe-top); }
