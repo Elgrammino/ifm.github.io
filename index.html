@@ -961,7 +961,7 @@ function nextEventButton(event){
 function forumDayPicker(selected, isNotes=false){
  const key=isNotes?'note-day':'day';
  const select=isNotes?'selectNotesDay':'selectDay';
- const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index})"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
+ const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index},event)"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
  return `<div class="schedule-picker"><div class="schedule-days" role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
 }
 const byNoteRecency=(a,b)=>b.updatedAt-a.updatedAt||b.ts-a.ts;
@@ -1088,7 +1088,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v112</p></details></section>`;
+ <p class="app-version">v113</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1164,7 +1164,49 @@ function animateDayChange(content,marker,direction){
   {duration:230,easing}
  );
 }
-function selectDay(index){
+const scheduleTurns=new WeakMap();
+function turnScheduleDay(content,markup,direction,event){
+ const previous=scheduleTurns.get(content);
+ const visible=previous?.incoming;
+ const presentation=visible?getComputedStyle(visible):null;
+ const from={transform:presentation?.transform||'none',opacity:Number(presentation?.opacity??1)};
+ const outgoing=document.createElement('div');
+ outgoing.className='schedule-turn-page schedule-turn-out';
+ outgoing.innerHTML=visible?visible.innerHTML:content.innerHTML;
+ previous?.finish();
+ if(!direction||reduceMotion()||event?.detail===0||!content.animate){content.innerHTML=markup;return}
+ for(const node of outgoing.querySelectorAll('[id]'))node.removeAttribute('id');
+ outgoing.setAttribute('inert','');
+ outgoing.setAttribute('aria-hidden','true');
+ const incoming=document.createElement('div');
+ incoming.className='schedule-turn-page schedule-turn-in';
+ incoming.innerHTML=markup;
+ content.classList.add('schedule-turning');
+ content.replaceChildren(incoming,outgoing);
+ const options={duration:360,easing:'cubic-bezier(.22,.8,.3,1)',fill:'both'};
+ const animations=[
+  outgoing.animate([
+   from,
+   {offset:.52,transform:`translate3d(${-direction*48}%,24px,0) rotate(${direction*7}deg)`,opacity:.95},
+   {transform:`translate3d(${-direction*112}%,48px,0) rotate(${direction*14}deg)`,opacity:.5}
+  ],options),
+  incoming.animate([
+   {transform:`translate3d(${direction*112}%,-32px,0) rotate(${-direction*14}deg)`,opacity:.65},
+   {offset:.62,transform:`translate3d(${direction*16}%,-6px,0) rotate(${-direction*3}deg)`,opacity:1},
+   {transform:'translate3d(0,0,0) rotate(0deg)',opacity:1}
+  ],options)
+ ];
+ const state={incoming,finish(){
+  animations.forEach(animation=>animation.cancel());
+  outgoing.remove();
+  if(incoming.parentNode===content)incoming.replaceWith(...incoming.childNodes);
+  content.classList.remove('schedule-turning');
+  if(scheduleTurns.get(content)===state)scheduleTurns.delete(content);
+ }};
+ scheduleTurns.set(content,state);
+ Promise.all(animations.map(animation=>animation.finished)).then(()=>state.finish(),()=>{});
+}
+function selectDay(index,event){
  if(!Number.isInteger(index) || !forumDays[index])return;
  const direction=Math.sign(index-activeScheduleDay());
  day=index;
@@ -1174,10 +1216,10 @@ function selectDay(index){
  if(content){
   const markup=scheduleContent();
   updateForumDay(marker,index);
-  content.innerHTML=markup;
+  turnScheduleDay(content,markup,direction,event);
   lastViewMarkup=V.prog(markup);
   $('#v').dispatchEvent(new Event('ifm:day-change'));
-  animateDayChange(content,marker,direction);
+
  }else render();
  saveResume();
  $('#app-scroll').scrollTop=0;
