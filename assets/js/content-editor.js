@@ -68,7 +68,7 @@
  }
  function forumForm(){
   const content=S.forum||D;
-  return '<form class="admin-group" onsubmit="event.preventDefault();IFMEditor.saveForum(this)"><h2>О форуме</h2>'+[['links','Ссылки'],['dealers','Дилерская зона']].map(([key,title])=>'<section><h3>'+title+'</h3><div data-resources="'+key+'">'+content[key].map(resourceRow).join('')+'</div><button type="button" class="btn g" onclick="IFMEditor.addResource(this)">Добавить ссылку</button></section>').join('')+'<button class="btn" type="submit">Сохранить раздел</button></form>';
+  return modeControl()+'<form class="admin-group" onsubmit="event.preventDefault();IFMEditor.saveForum(this)"><h2>О форуме</h2>'+[['links','Ссылки'],['dealers','Дилерская зона']].map(([key,title])=>'<section><h3>'+title+'</h3><div data-resources="'+key+'">'+content[key].map(resourceRow).join('')+'</div><button type="button" class="btn g" onclick="IFMEditor.addResource(this)">Добавить ссылку</button></section>').join('')+'<button class="btn" type="submit">Сохранить раздел</button></form>';
  }
  function addResource(button){button.previousElementSibling.insertAdjacentHTML('beforeend',resourceRow())}
  async function saveForum(form){
@@ -84,5 +84,14 @@
   return '<div class="speaker-product">'+input('product-name','Название реквизита',product.n)+text('product-description','Описание',product.d)+'<div data-product-shops>'+product.shops.map(resourceRow).join('')+'</div><button class="btn g" type="button" onclick="IFMEditor.addResource(this)">Добавить магазин</button><button class="btn g" type="button" onclick="this.closest(\'.speaker-product\').remove()">Убрать реквизит</button></div>';
  }
  function addProduct(button){button.previousElementSibling.insertAdjacentHTML('beforeend',productRow())}
- window.IFMEditor={addProduct,confirmLeave,forumForm,addResource,saveForum,speakerForm,eventForm,chooseSpeaker,chooseEvent,saveSpeaker,saveEvent,loadPhoto,clearPhoto};
+
+ function modeControl(){
+  const live=S.mode==='live';
+  return '<section class="admin-group"><h2>Режим приложения</h2><p class="m">'+(live?'Режим участников включён. До первого события на экране «Сейчас» отображается обратный отсчёт.':'Сейчас включён предпросмотр форума с демонстрационной лекцией.')+'</p><button type="button" class="btn" onclick="IFMEditor.setMode(\''+(live?'demo':'live')+'\')">'+(live?'Вернуть предпросмотр':'Открыть для участников')+'</button></section>';
+ }
+ async function setMode(mode){
+  if(!confirm(mode==='live'?'Включить режим участников на всех устройствах?':'Вернуть демонстрационную лекцию до начала форума?'))return;
+  await save('Режим приложения изменён',state=>{if(mode==='live')state.mode='live';else delete state.mode});
+ }
+ window.IFMEditor={setMode,addProduct,confirmLeave,forumForm,addResource,saveForum,speakerForm,eventForm,chooseSpeaker,chooseEvent,saveSpeaker,saveEvent,loadPhoto,clearPhoto};
 })();

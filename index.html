@@ -823,7 +823,7 @@ let resumeOffer=null,openEventId='',admEvent='';
 const TABS=['home','sp','prog','notes','news'];
 function saveResume(){if(previewLecture)return;L('resume',{tab,day:activeScheduleDay(),ev:openEventId,at:Date.now()})}
 function demoEvent(schedule){
- if(Date.now()>=T0 || !D.showcaseEvent)return;
+ if(S.mode==='live' || Date.now()>=T0 || !D.showcaseEvent)return;
  return schedule.find(event=>event.id===D.showcaseEvent && !S.off[event.id]);
 }
 function speakers(includeHidden=false){
@@ -1033,12 +1033,29 @@ function buildNotesCatalog(){
  if(!matches.length)markup=searching?'<p class="notes-empty">Совпадений нет. Попробуй другое слово.</p>':emptyNotes(day);
  return {day,searching,status,markup,hasNotes:entries.length>0,empty:!matches.length&&!searching};
 }
+function countdownValues(target,now=forumNow()){
+ const seconds=Math.max(0,Math.ceil((target-now)/1000));
+ return [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+}
+function forumCountdown(event){
+ const values=countdownValues(event.ts);
+ return '<div class="forum-countdown" data-countdown="'+event.ts+'" role="timer" aria-label="До начала форума">'+['дней','часов','минут','секунд'].map((label,index)=>'<span><strong data-countdown-part="'+index+'">'+String(values[index]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('')+'</div>';
+}
+function updateCountdown(){
+ const timer=document.querySelector('#v [data-countdown]');
+ if(!timer||document.hidden)return;
+ const target=Number(timer.dataset.countdown);
+ if(target<=forumNow()){tick();return}
+ const values=countdownValues(target);
+ timer.querySelectorAll('[data-countdown-part]').forEach((node,index)=>{const value=String(values[index]).padStart(2,'0');if(node.textContent!==value)node.textContent=value});
+}
 const V={
  home(){
  const now = forumNow();
  const all = EV();
  const schedule = all.filter(event => !S.off[event.id]);
  const showcase = !previewLecture && demoEvent(schedule);
+ const waiting=S.mode==='live' && schedule[0]?.ts>now;
  const current = showcase || schedule.find(event => event.live);
  const next = nextEvent(all, showcase ? showcase.ts : now);
  const featured = current || next;
@@ -1051,11 +1068,11 @@ const V={
  const days = Math.ceil((T0 - now) / 864e5);
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
  return `<section class="home-view" aria-label="Сейчас"><div class="hero"><button type="button" class="ifm-mark" aria-label="Логотип МФИ. Пять быстрых нажатий открывают мини-игры"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></button><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
- <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
+ <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase && !waiting ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
    <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
    <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
-   ${featured ? eventCue(featured) : ""}
+   ${waiting ? forumCountdown(schedule[0]) : featured ? eventCue(featured) : ""}
   ${featured ? `<h2>${nowTitle(featured)}</h2>
   ${speaker ? nowSpeaker(speaker) : ''}
   <div class="ann-controls${canTakeNote?' ann-controls--lecture':''}">
@@ -1071,7 +1088,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v107</p></details></section>`;
+ <p class="app-version">v109</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -2497,6 +2514,7 @@ function startApp(){
   }else whenVisible();
  }
  setInterval(tick,30000);
+ setInterval(()=>updateCountdown(),1000);
  setInterval(()=>{if(!document.hidden && !document.body.classList.contains("install-view"))sync()},20000);
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden)saveResume();

@@ -19,6 +19,7 @@
   const state = value => {
     const s = object(value) ? value : {};
     return {
+      ...(s.mode === 'live' ? {mode:'live'} : {}),
       ...(s.speakers ? { speakers: record(s.speakers, validSpeaker) } : {}),
       ...(object(s.forum) ? {forum:{links:(Array.isArray(s.forum.links)?s.forum.links:[]).filter(x=>object(x)&&typeof x.n==='string'&&typeof x.u==='string'&&/^https:\/\//.test(x.u)),dealers:(Array.isArray(s.forum.dealers)?s.forum.dealers:[]).filter(x=>object(x)&&typeof x.n==='string'&&typeof x.u==='string'&&/^https:\/\//.test(x.u))}} : {}),
       ...(s.events ? { events: record(s.events, validEvent) } : {}),
