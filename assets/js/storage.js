@@ -14,7 +14,7 @@
       y: fin(input?.y) ? Math.max(-100,Math.min(100,input.y)) : 0,
       scale: fin(input?.scale) ? Math.max(.2,Math.min(3,input.scale)) : 1
     });
-    return {text:layer(value?.text),photo:layer(value?.photo)};
+    return {text:layer(value?.text),photo:layer(value?.photo),name:layer(value?.name),surname:layer(value?.surname)};
   }
   const state = value => {
     const s = object(value) ? value : {};

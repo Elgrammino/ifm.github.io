@@ -31,7 +31,7 @@
   const values=new FormData(form),id=speakerId||'sp_'+crypto.randomUUID().replaceAll('-','');
   const name=values.get('name').trim();if(!name)return;
   const original={...D.speakers.find(s=>s.id===id),...S.speakers?.[id]};
-  const speaker={...original,id,name,cardName:values.get('cardName').trim(),role:values.get('role').trim(),bio:values.get('bio').trim(),members:values.get('members').split('\n').map(s=>s.trim()).filter(Boolean),photo,hidden:values.has('hidden'),portraitText:values.get('portraitText'),portraitLayout:IFMPortraitEditor.value()};
+  const speaker={...original,id,name,cardName:values.get('cardName').trim(),role:values.get('role').trim(),bio:values.get('bio').trim(),members:values.get('members').split('\n').map(s=>s.trim()).filter(Boolean),photo,hidden:values.has('hidden'),portraitText:values.get('portraitName')+'\n'+values.get('portraitSurname'),portraitLayout:IFMPortraitEditor.value()};
   speaker.products=[...form.querySelectorAll('.speaker-product')].map(row=>({
    n:row.querySelector('[name=product-name]').value.trim(),
    d:row.querySelector('[name=product-description]').value.trim(),

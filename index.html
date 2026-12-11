@@ -871,7 +871,7 @@ function stagePortrait(s,variant){
  const lines=typeof s.portraitText==='string'?s.portraitText.split('\n'):portraitLines(speakerCardName(s));
  const layout=s.portraitLayout?IFM.portraitLayout(s.portraitLayout):null;
  const transform=layer=>layout?`transform:translate(${layout[layer].x}cqi,${layout[layer].y}cqi) scale(${layout[layer].scale});transform-origin:center center;`:'';
- const title=lines.map(line=>`<span class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
+ const title=lines.map((line,index)=>`<span data-portrait-line="${index===0?'name':'surname'}" style="${transform(index===0?'name':'surname')}" class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
  return `<span class="speaker-portrait speaker-portrait--${variant} tw:relative tw:block tw:isolate tw:overflow-hidden tw:aspect-square" data-portrait="${esc(s.id)}" aria-hidden="true">
   <span style="${transform('text')}" class="speaker-portrait-name tw:absolute tw:z-0 tw:grid tw:justify-items-center tw:text-center tw:uppercase" dir="auto">${title}</span>
   ${photo?`<img style="${transform('photo')}" src="${esc(photo)}" class="tw:absolute tw:z-1 tw:inset-x-0 tw:bottom-0 tw:w-full tw:object-contain tw:object-bottom" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
@@ -1088,7 +1088,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v109</p></details></section>`;
+ <p class="app-version">v110</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
