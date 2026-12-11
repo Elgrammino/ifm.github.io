@@ -382,7 +382,7 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .portrait-layer-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
 /* The day selector stays anchored while both complete schedules turn together. */
 .schedule-content.schedule-turning { position:relative; overflow:hidden; isolation:isolate; }
-.schedule-turn-page { transform-origin:50% -8px; }
+.schedule-turn-page { transform-origin:50% 100%; }
 .schedule-turn-out { position:absolute; inset:0 0 auto; pointer-events:none; }
-.schedule-view .schedule-day-marker { transition-duration:360ms; }
+.schedule-view .schedule-day-marker { transition-duration:560ms; transition-timing-function:cubic-bezier(.4,0,.2,1); }
 @media (prefers-reduced-motion:reduce) { .schedule-view .schedule-day-marker { transition:none; } }

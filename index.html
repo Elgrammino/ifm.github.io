@@ -1088,7 +1088,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v113</p></details></section>`;
+ <p class="app-version">v114</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1183,17 +1183,21 @@ function turnScheduleDay(content,markup,direction,event){
  incoming.innerHTML=markup;
  content.classList.add('schedule-turning');
  content.replaceChildren(incoming,outgoing);
- const options={duration:360,easing:'cubic-bezier(.22,.8,.3,1)',fill:'both'};
+ const bounds=content.getBoundingClientRect();
+ const tabButton=document.querySelector('#nv [data-view="prog"]');
+ const tabBounds=tabButton?.getBoundingClientRect();
+ const pivotX=tabBounds?tabBounds.left+tabBounds.width/2-bounds.left:bounds.width/2;
+ const pivotY=(tabBounds?tabBounds.bottom+8:window.innerHeight)-bounds.top;
+ for(const page of [incoming,outgoing])page.style.transformOrigin=pivotX+'px '+pivotY+'px';
+ const options={duration:560,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'};
  const animations=[
   outgoing.animate([
    from,
-   {offset:.52,transform:`translate3d(${-direction*48}%,24px,0) rotate(${direction*7}deg)`,opacity:.95},
-   {transform:`translate3d(${-direction*112}%,48px,0) rotate(${direction*14}deg)`,opacity:.5}
+   {transform:`rotate(${-direction*42}deg)`,opacity:1}
   ],options),
   incoming.animate([
-   {transform:`translate3d(${direction*112}%,-32px,0) rotate(${-direction*14}deg)`,opacity:.65},
-   {offset:.62,transform:`translate3d(${direction*16}%,-6px,0) rotate(${-direction*3}deg)`,opacity:1},
-   {transform:'translate3d(0,0,0) rotate(0deg)',opacity:1}
+   {transform:`rotate(${direction*42}deg)`,opacity:1},
+   {transform:'rotate(0deg)',opacity:1}
   ],options)
  ];
  const state={incoming,finish(){
@@ -1216,6 +1220,7 @@ function selectDay(index,event){
  if(content){
   const markup=scheduleContent();
   updateForumDay(marker,index);
+  $('#app-scroll').scrollTop=0;
   turnScheduleDay(content,markup,direction,event);
   lastViewMarkup=V.prog(markup);
   $('#v').dispatchEvent(new Event('ifm:day-change'));
