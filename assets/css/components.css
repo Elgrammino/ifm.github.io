@@ -326,3 +326,52 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
   padding-block-start:max(24px,var(--schedule-safe-top));
 }
 .schedule-view .schedule-picker { top:var(--schedule-safe-top); }
+
+.admin-resource,.speaker-product { display:grid; gap:8px; margin-block:16px; padding:16px; border:1px solid var(--color-border); border-radius:var(--radius-control); min-width:0; }
+.portrait-editor-stage { position:relative; isolation:isolate; margin:24px 0; }
+.portrait-editor-stage .speaker-portrait { width:100%; margin:0; }
+.portrait-editor-stage .speaker-portrait-name,.portrait-editor-stage .speaker-portrait img { touch-action:none; user-select:none; -webkit-user-drag:none; }
+.portrait-layer-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.portrait-layer-switch [aria-pressed=true] { background:var(--gold); color:var(--ink-on-gold); }
+.portrait-composer output { float:right; font-variant-numeric:tabular-nums; }
+.portrait-composer input[type=range] { width:100%; min-height:48px; accent-color:var(--gold); padding:0; }
+.portrait-editor-stage .moveable-control { width:16px; height:16px; margin-top:-8px; margin-left:-8px; }
+.portrait-editor-stage .moveable-control-box { --moveable-color:var(--gold); z-index:5; }
+/* Content editing follows the same IFM materials, with a quiet tool hierarchy. */
+:is(#sh,.sheet-mist-source) .admin .content-editor { gap:24px; }
+.editor-heading,.editor-fields,.portrait-composer { display:grid; gap:16px; min-width:0; }
+.editor-heading h2,.editor-fields h3,.portrait-composer h3 { margin:0; font-size:1.125rem; font-weight:600; letter-spacing:-.015em; }
+:is(#sh,.sheet-mist-source) .content-editor label { margin:0; display:grid; gap:8px; font-size:.875rem; font-weight:500; }
+:is(#sh,.sheet-mist-source) .content-editor :is(input:not([type=checkbox]):not([type=range]),select,textarea) { padding:12px; font-size:1rem; line-height:1.45; }
+.editor-workspace { display:grid; gap:24px; min-width:0; }
+.portrait-editor-stage { margin:0; touch-action:none; }
+.portrait-editor-stage .portrait-shine { display:none; }
+.portrait-composer { padding-bottom:24px; border-bottom:1px solid var(--color-border); }
+.portrait-composer>label:has(output) { grid-template-columns:1fr auto; align-items:center; }
+.portrait-composer>label input[type=range] { grid-column:1 / -1; }
+.portrait-composer output { float:none; min-width:4ch; text-align:right; color:var(--color-text-muted); font-size:.8125rem; }
+.portrait-layer-switch { gap:4px; padding:4px; border:1px solid var(--color-border); background:var(--color-field); border-radius:12px; }
+.admin .portrait-layer-switch .btn { border:0; border-radius:8px; transition:background-color 150ms ease,color 150ms ease,transform 120ms cubic-bezier(.23,1,.32,1); }
+.portrait-layer-switch .btn:active,.editor-photo-actions .btn:active { transform:scale(.97); }
+.editor-photo-actions { display:grid; gap:8px; }
+:is(#sh,.sheet-mist-source) .content-editor .editor-upload { padding:12px; border:1px solid var(--color-control-border); border-radius:8px; color:var(--color-text); }
+.content-editor input[type=file] { min-width:0; width:100%; font-size:.8125rem; }
+.content-editor input[type=file]::file-selector-button { min-height:40px; padding:8px 12px; margin-right:8px; border:0; border-radius:8px; background:var(--gold); color:var(--ink-on-gold); font:inherit; cursor:pointer; }
+.editor-status { margin:0; min-height:1.5em; font-size:.8125rem; color:var(--color-text-muted); }
+.editor-section { border-top:1px solid var(--color-border); padding-top:16px; }
+.editor-section summary { padding:8px 0; min-height:48px; color:var(--gold); cursor:pointer; }
+:is(#sh,.sheet-mist-source) .content-editor .editor-check { display:flex; align-items:center; gap:12px; min-height:48px; }
+.editor-check input { width:20px; height:20px; accent-color:var(--gold); flex:none; }
+.editor-savebar { position:sticky; bottom:0; z-index:6; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0 0; background:var(--surface); border-top:1px solid var(--color-border); }
+.editor-save-status { color:var(--color-text-muted); font-size:.8125rem; line-height:1.4; }
+.editor-savebar .btn { white-space:nowrap; }
+.admin[aria-busy=true] .editor-savebar .btn { opacity:.65; }
+@media (min-width:960px) {
+ :is(#sh,.sheet-mist-source):has(.content-editor) { max-width:960px; }
+ .editor-workspace { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:32px; }
+ .portrait-composer { border-bottom:0; padding-bottom:0; }
+}
+@media (max-width:359px) { .editor-savebar { flex-direction:column; align-items:stretch; gap:8px; } }
+@media (hover:hover) and (pointer:fine) { .editor-photo-actions .btn:hover { border-color:var(--gold); } }
+@media (prefers-reduced-motion:reduce) { .admin .portrait-layer-switch .btn { transition:none; } }
+.portrait-composer label[hidden] { display:none !important; }

@@ -553,6 +553,8 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/push.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
+<script src="assets/vendor/moveable/moveable.min.js"></script><script src="assets/js/portrait-editor.js"></script>
+<script src="assets/js/content-editor.js"></script>
 <script src="assets/js/launch.js"></script>
 <script>
 const params=new URL(location.href).searchParams;
@@ -781,7 +783,7 @@ const tm=t=>moscowTime.format(t);
 const plural=(n,a,b,c)=>{const m=n%100,k=n%10;return m>10&&m<20?c:k===1?a:k>1&&k<5?b:c};
 /* Пересчёт дня: плановая пауза между событиями сохраняется, отметки администратора (S.live) сдвигают остаток дня. */
 function build(state,now=forumNow()){
- const base=[...D.events,...state.add].map(e=>({...e,plan:T0+e.day*864e5+hm(e.t)*6e4+state.shift*6e4})).sort((a,b)=>a.day-b.day||a.plan-b.plan);
+ const base=programEvents(state).map(e=>({...e,plan:T0+e.day*864e5+hm(e.t)*6e4+state.shift*6e4})).sort((a,b)=>a.day-b.day||a.plan-b.plan);
  let prev=null;
  const fin=Number.isFinite;
  const list=base.map(e=>{
@@ -824,12 +826,22 @@ function demoEvent(schedule){
  if(Date.now()>=T0 || !D.showcaseEvent)return;
  return schedule.find(event=>event.id===D.showcaseEvent && !S.off[event.id]);
 }
-const SP=id=>D.speakers.find(s=>s?.id===id);
+function speakers(includeHidden=false){
+ const originals=D.speakers.map(s=>({...s,...S.speakers?.[s.id],id:s.id}));
+ const added=Object.entries(S.speakers||{}).filter(([id])=>!D.speakers.some(s=>s.id===id)).map(([id,s])=>({...s,id}));
+ return [...originals,...added].filter(s=>includeHidden||!s.hidden);
+}
+function programEvents(state=S){
+ const originals=[...D.events,...state.add];
+ const added=Object.values(state.events||{}).filter(e=>!originals.some(old=>old.id===e.id));
+ return [...originals.map(e=>({...e,...state.events?.[e.id],id:e.id})),...added];
+}
+const SP=id=>speakers(true).find(s=>s?.id===id);
 const speakerName=s=>typeof s?.name==='string'&&s.name.trim()?s.name.trim():'Имя спикера уточняется';
 const speakerCardName=s=>typeof s?.cardName==='string'&&s.cardName.trim()?s.cardName.trim():speakerName(s);
 const speakerRole=s=>typeof s?.role==='string'?s.role.trim():'';
 const speakerMembers=s=>Array.isArray(s?.members)?s.members.filter(name=>typeof name==='string'&&name.trim()).join(', '):'';
-const speakerPhoto=s=>typeof s?.photo==='string'&&/^[a-zA-Z0-9_./-]+$/.test(s.photo)&&!s.photo.includes('..')?s.photo:'';
+const speakerPhoto=s=>typeof s?.photo==='string'&&IFM.safePhoto(s.photo)?s.photo:'';
 function portraitLines(name){
  const words=name.toLocaleUpperCase('ru').replace(/\s+/g,' ').replaceAll(' И ',' ').split(' ');
  const wordsPerLine=Math.ceil(words.length/4);
@@ -856,10 +868,13 @@ document.fonts?.load('800 100px Onest','АСИ МИРГАСАНОВ BLAKE WIND')
 },()=>{});
 function stagePortrait(s,variant){
  const photo=speakerPhoto(s);
- const title=portraitLines(speakerCardName(s)).map(line=>`<span class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
+ const lines=typeof s.portraitText==='string'?s.portraitText.split('\n'):portraitLines(speakerCardName(s));
+ const layout=s.portraitLayout?IFM.portraitLayout(s.portraitLayout):null;
+ const transform=layer=>layout?`transform:translate(${layout[layer].x}cqi,${layout[layer].y}cqi) scale(${layout[layer].scale});transform-origin:center center;`:'';
+ const title=lines.map(line=>`<span class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
  return `<span class="speaker-portrait speaker-portrait--${variant} tw:relative tw:block tw:isolate tw:overflow-hidden tw:aspect-square" data-portrait="${esc(s.id)}" aria-hidden="true">
-  <span class="speaker-portrait-name tw:absolute tw:z-0 tw:grid tw:justify-items-center tw:text-center tw:uppercase" dir="auto">${title}</span>
-  ${photo?`<img src="${esc(photo)}" class="tw:absolute tw:z-1 tw:inset-x-0 tw:bottom-0 tw:w-full tw:object-contain tw:object-bottom" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
+  <span style="${transform('text')}" class="speaker-portrait-name tw:absolute tw:z-0 tw:grid tw:justify-items-center tw:text-center tw:uppercase" dir="auto">${title}</span>
+  ${photo?`<img style="${transform('photo')}" src="${esc(photo)}" class="tw:absolute tw:z-1 tw:inset-x-0 tw:bottom-0 tw:w-full tw:object-contain tw:object-bottom" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
   ${variant==='thumb'?'':'<span class="portrait-shine"></span>'}
  </span>`;
 }
@@ -957,7 +972,7 @@ function activeNotesDay(entries){
  return entries.filter(note=>note.kind!=='free').sort(byNoteRecency)[0]?.day ?? current;
 }
 function noteCover(note,featured){
- const speaker=SP(note.speakerId) || (note.sp&&D.speakers.find(item=>speakerName(item)===note.sp));
+ const speaker=SP(note.speakerId) || (note.sp&&speakers().find(item=>speakerName(item)===note.sp));
  const photo=speakerPhoto(speaker);
  return `<span class="note-cover" aria-hidden="true">
   <svg viewBox="0 0 24 24" focusable="false"><path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/></svg>
@@ -1053,10 +1068,10 @@ const V={
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  ${pushClient?.enabled?pushCard():''}
  <details class="forum-links"><summary>О форуме</summary>
-  <h2>Дилерская зона</h2><div class="cd">${D.dealers.length ? D.dealers.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
-  <h2>Ссылки</h2><div class="cd">${D.links.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
+  <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
+  <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v104</p></details></section>`;
+ <p class="app-version">v107</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1067,7 +1082,7 @@ const V={
   </section>`;
  },
  sp(){
-  const cards=D.speakers.map(s=>{
+  const cards=speakers().map(s=>{
    const subtitle=speakerMembers(s)||speakerRole(s);
    return `<button type="button" class="cd speaker-card" data-open-speaker="${s.id}" onclick="openSp('${s.id}')">${stagePortrait(s,'catalog')}
     <span class="speaker-caption"><b dir="auto">${esc(speakerCardName(s))}</b>${subtitle?`<small dir="auto">${esc(subtitle)}</small>`:''}</span>
@@ -1932,7 +1947,7 @@ async function signIn(){
   admPanel('live');
  }catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}
 }
-const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа',...(pushClient?.enabled?{push:'Пуши'}:{})};
+const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа',speakers:'Спикеры',forum:'О форуме',...(pushClient?.enabled?{push:'Пуши'}:{})};
 function pushCard(){
  const apple=/(iPhone|iPad|iPod)/i.test(navigator.userAgent||'')||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  if(apple&&!installed)return '<section class="cd"><h2>Оповещения МФИ</h2><p>На iPhone добавьте IFM на главный экран, откройте с иконки и включите уведомления здесь.</p></section>';
@@ -1991,7 +2006,10 @@ async function sendIFMPush(form){
 let adminTab='live';
 let adminOwner;
 let adminNewsDraft={title:'',text:''};
-function adminScreen(){
+function adminScreen(legacy=false){
+ if(adminTab==='forum')return IFMEditor.forumForm();
+ if(adminTab==='speakers')return IFMEditor.speakerForm();
+ if(!legacy&&adminTab==='program')return IFMEditor.eventForm();
  if(adminTab==='live')return admLive();
  if(adminTab==='props')return admProd();
  if(adminTab==='push')return pushOrganizerForm();
@@ -2033,6 +2051,7 @@ function renderAdminSection(){
  if(!adm||!pane)return;
  const openDetails=[...pane.querySelectorAll('details')].map(el=>el.open);
  const focused=document.activeElement?.matches('select')?undefined:document.activeElement?.id;
+ window.IFMPortraitEditor?.dispose();
  pane.innerHTML=adminScreen();
  pane.querySelectorAll('details').forEach((el,i)=>{el.open=!!openDetails[i]});
  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
@@ -2040,6 +2059,7 @@ function renderAdminSection(){
 }
 function selectAdmin(section,event){
  if(!Object.hasOwn(ADMIN_TABS,section)||adminTab===section)return;
+ if(!IFMEditor.confirmLeave())return;
  adminSectionMotion?.cancel();
  adminSectionMotion=undefined;
  adminTab=section;
@@ -2168,7 +2188,7 @@ function liveSet(kind){
  });
 }
 function admProd(){
- const sp=D.speakers.filter(s=>s&&typeof s.id==='string');
+ const sp=speakers().filter(s=>s&&typeof s.id==='string');
  return `<form class="admin-group" onsubmit="event.preventDefault();addProd()"><h2>Ссылка на реквизит</h2>
  <label>Спикер<select id="pp-s">${sp.map(s=>`<option value="${esc(s.id)}">${esc(speakerName(s))}</option>`).join('')}</select></label>
  <label>Название реквизита<input id="pp-n" required></label><label>Описание<input id="pp-d"></label>
@@ -2189,7 +2209,7 @@ function addProd(){
 }
 function shift(k){const n=+$('#n').value;if(!Number.isInteger(n)||n<1||n>720||Math.abs(S.shift+k*n)>1440)return toast('Введите от 1 до 720 минут. Общий сдвиг — не больше суток.');save('Расписание сдвинуто',s=>{if(Math.abs(s.shift+k*n)>1440)throw Error('Слишком большой сдвиг');s.shift+=k*n;s.news.unshift({t:'Расписание изменено',x:'Все события ' + (k>0?'сдвинуты на '+n+' минут позже':'начинаются на '+n+' минут раньше') + '.',ts:Date.now()})})}
 function keepNewsDraft(){
- adminNewsDraft={title:$('#nt').value,text:$('#nx').value};
+ adminNewsDraft={...adminNewsDraft,title:$('#nt').value,text:$('#nx').value};
  $('#clear-news-draft').disabled=!adminNewsDraft.title&&!adminNewsDraft.text;
 }
 function clearNewsDraft(focusTitle=false){
@@ -2202,7 +2222,13 @@ function clearNewsDraft(focusTitle=false){
  if(focusTitle)title.focus({preventScroll:true});
 }
 function adminPublishedNews(){
- return '<section class="admin-group"><h2>Опубликованные новости</h2><div class="admin-news-list">'+(S.news.map(n=>'<article class="admin-news-item"><small>'+new Date(n.ts).toLocaleString('ru',{timeZone:'Europe/Moscow'})+'</small><h3>'+esc(n.t)+'</h3>'+(n.x?'<p>'+esc(n.x)+'</p>':'')+'<button type="button" class="btn g" onclick="removeNews('+n.ts+')">Снять с публикации</button></article>').join('')||'<p class="m">Опубликованных новостей нет.</p>')+'</div></section>';
+ return '<section class="admin-group"><h2>Опубликованные новости</h2><div class="admin-news-list">'+(S.news.map(n=>'<article class="admin-news-item"><small>'+new Date(n.ts).toLocaleString('ru',{timeZone:'Europe/Moscow'})+'</small><h3>'+esc(n.t)+'</h3>'+(n.x?'<p>'+esc(n.x)+'</p>':'')+'<button type="button" class="btn g" onclick="editNews('+n.ts+')">Редактировать</button><button type="button" class="btn g" onclick="removeNews('+n.ts+')">Снять с публикации</button></article>').join('')||'<p class="m">Опубликованных новостей нет.</p>')+'</div></section>';
+}
+function editNews(timestamp){
+ const item=S.news.find(n=>n.ts===timestamp);
+ if(!item)return;
+ adminNewsDraft={title:item.t,text:item.x,ts:item.ts};
+ renderAdminSection();
 }
 async function removeNews(timestamp){
  if(saving||!confirm('Снять эту новость с публикации?'))return;
@@ -2217,7 +2243,13 @@ async function pub(){
  keepNewsDraft();
  const draft=adminNewsDraft,t=draft.title.trim();
  if(!t)return toast('Введите заголовок');
- const published=await save('Новость опубликована',s=>{s.news.unshift({t,x:draft.text,ts:Date.now()})});
+ const published=await save('Новость опубликована',s=>{
+  if(draft.ts){
+   const index=s.news.findIndex(n=>n.ts===draft.ts);
+   if(index<0)throw new AdminEditError('Новость уже снята с публикации');
+   s.news[index]={t,x:draft.text,ts:draft.ts};
+  }else s.news.unshift({t,x:draft.text,ts:Date.now()});
+ });
  if(published&&adminNewsDraft===draft)clearNewsDraft();
 }
 function addE(){const t=$('#at').value.trim();if(!t)return toast('Введите название');const e={id:'x'+Date.now()+'_'+Math.random().toString(36).slice(2,7),day:+$('#ad').value,t:$('#ah').value,d:+$('#am').value,type:$('#ay').value,title:t};if(!IFM.validEvent(e))return toast('Проверьте время и длительность: от 1 до 1440 минут.');save('Событие добавлено',s=>{s.add.push(e)})}
@@ -2232,6 +2264,8 @@ async function save(message,change){
  const controls=[...editor?.querySelectorAll('#admin-pane :is(button,input,select,textarea):not(:disabled)')||[]];
  controls.forEach(button=>{button.disabled=true});
  editor?.setAttribute('aria-busy','true');
+ const saveStatus=editor?.querySelector('.editor-save-status');
+ if(saveStatus)saveStatus.textContent='Сохраняем…';
  let updated=false;
  try{
   const next=await REMOTE.update(raw=>{const state=IFM.state(raw);return IFM.state(change(state)||state)});
@@ -2247,6 +2281,7 @@ async function save(message,change){
  }finally{
   saving=false;
   editor?.removeAttribute('aria-busy');
+  if(saveStatus)saveStatus.textContent=updated?'Изменения сохранены':'Не удалось сохранить. Повторите попытку';
   controls.forEach(button=>{button.disabled=false});
   if(updated&&submitted&&submitted===$('#admin-pane')?.firstElementChild)renderAdminSection();
   else if(adm&&adminTab==='live')refreshLiveOverview();

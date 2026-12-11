@@ -6,9 +6,22 @@
   const fin = Number.isFinite;
   const validLive = l => object(l) && (l.started === undefined || fin(l.started)) && (l.ended === undefined || fin(l.ended)) && (l.delay === undefined || (Number.isInteger(l.delay) && l.delay >= 0 && l.delay <= 720)) && (l.start === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(l.start));
   const validProd = p => object(p) && /^[a-zA-Z0-9_-]+$/.test(p.id) && /^[a-zA-Z0-9_-]+$/.test(p.sp) && typeof p.n === 'string' && p.n.trim() && object(p.shop) && typeof p.shop.n === 'string' && /^https:\/\//.test(p.shop.u) && (p.after === undefined || p.after === null || (Number.isInteger(p.after) && p.after >= 0 && p.after <= 1440)) && fin(p.ts);
+  const safePhoto = value => typeof value === 'string' && value.length <= 350000 && (value === '' || /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value) || /^https:\/\//.test(value) || (/^[a-zA-Z0-9_./-]+$/.test(value) && !value.includes('..')));
+  const validSpeaker = value => object(value) && typeof value.name === 'string' && value.name.trim() && typeof value.bio === 'string' && typeof value.role === 'string' && safePhoto(value.photo || '');
+  function portraitLayout(value){
+    const layer = input => ({
+      x: fin(input?.x) ? Math.max(-100,Math.min(100,input.x)) : 0,
+      y: fin(input?.y) ? Math.max(-100,Math.min(100,input.y)) : 0,
+      scale: fin(input?.scale) ? Math.max(.2,Math.min(3,input.scale)) : 1
+    });
+    return {text:layer(value?.text),photo:layer(value?.photo)};
+  }
   const state = value => {
     const s = object(value) ? value : {};
     return {
+      ...(s.speakers ? { speakers: record(s.speakers, validSpeaker) } : {}),
+      ...(object(s.forum) ? {forum:{links:(Array.isArray(s.forum.links)?s.forum.links:[]).filter(x=>object(x)&&typeof x.n==='string'&&typeof x.u==='string'&&/^https:\/\//.test(x.u)),dealers:(Array.isArray(s.forum.dealers)?s.forum.dealers:[]).filter(x=>object(x)&&typeof x.n==='string'&&typeof x.u==='string'&&/^https:\/\//.test(x.u))}} : {}),
+      ...(s.events ? { events: record(s.events, validEvent) } : {}),
       shift: Number.isFinite(s.shift) && Math.abs(s.shift) <= 1440 ? s.shift : 0,
       off: record(s.off, x => typeof x === 'boolean'),
       add: Array.isArray(s.add) ? s.add.filter(validEvent) : [],
@@ -44,7 +57,7 @@
       return value;
     };
   }
-  const api = { state, record, validEvent, storage };
+  const api = { portraitLayout, safePhoto, state, record, validEvent, storage };
   if (typeof module !== 'undefined') module.exports = api;
   else root.IFM = api;
 })(globalThis);
