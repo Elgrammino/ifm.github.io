@@ -49,16 +49,41 @@
  function clearPhoto(){photoTask++;readingPhoto=false;document.querySelector('#speaker-editor [type=submit]').disabled=false;photo='';IFMPortraitEditor.photo('');document.querySelector('#speaker-editor').dataset.dirty='true';document.getElementById('photo-status').textContent='Фотография убрана. Сохраните карточку.'}
  async function loadPhoto(input){
   const file=input.files[0];if(!file)return;
-  const task=++photoTask;
   if(file.size>20*1024*1024)return toast('Выберите изображение до 20 МБ');
+  const task=++photoTask;
   const status=document.getElementById('photo-status');readingPhoto=true;input.closest('form').querySelector('[type=submit]').disabled=true;status.textContent='Обрабатываем фотографию…';
   const url=URL.createObjectURL(file);
   try{
    const img=new Image();img.src=url;await img.decode();
    if(task!==photoTask||!input.isConnected)return;
-   const scale=Math.min(1,768/Math.max(img.naturalWidth,img.naturalHeight));
-   const canvas=document.createElement('canvas');canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-   const result=canvas.toDataURL('image/webp',.8);if(result.length>350000)throw Error('Слишком большой файл. Выберите фотографию меньшего размера.');
+   const limit=350000;
+   let result='';
+   // Keep an already optimized WebP intact, including its alpha channel.
+   if(file.type==='image/webp'&&file.size<=Math.floor((limit-32)*3/4)){
+    result=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)});
+    if(!result.startsWith('data:image/webp;base64,')||result.length>limit)result='';
+   }
+   if(task!==photoTask||!input.isConnected)return;
+   if(!result){
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d',{alpha:true});
+    const longest=Math.max(img.naturalWidth,img.naturalHeight);
+    for(const maxEdge of [768,640,512,448,384,320,256,192]){
+     const scale=Math.min(1,maxEdge/longest);
+     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     for(const quality of [.85,.72,.58]){
+      const candidate=canvas.toDataURL('image/webp',quality);
+      if(/^data:image\/(webp|png);base64,/.test(candidate)&&candidate.length<=limit){result=candidate;break}
+      // Safari may return PNG: changing quality cannot reduce PNG size.
+      if(candidate.startsWith('data:image/png;'))break;
+     }
+     if(result)break;
+    }
+    canvas.width=canvas.height=1;
+   }
+   if(!result)throw Error('Не удалось оптимизировать фотографию. Попробуйте другое изображение.');
+   if(task!==photoTask||!input.isConnected)return;
    photo=result;IFMPortraitEditor.photo(photo);input.closest('form').dataset.dirty='true';status.textContent='Фото подготовлено. Нажмите «Сохранить спикера».';
   }catch(e){status.textContent=e.message||'Не удалось прочитать изображение'}finally{if(task===photoTask){readingPhoto=false;const submit=input.closest('form')?.querySelector('[type=submit]');if(submit)submit.disabled=false;}URL.revokeObjectURL(url)}
  }
