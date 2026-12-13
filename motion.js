@@ -101,26 +101,25 @@
   }
 
   /* ── 8. Заметка: галочка «сохранено», только если запись удалась ────── */
-  let savedTimer = 0, savedEl = null;
-  function showSaved(area) {
-    if (!area || !area.isConnected) return;
-    const host = area.closest('.event-note') || area.parentElement;
-    if (savedEl) savedEl.remove();
+  let savedTimer = 0, savedHint;
+  function setSaved(hint, saved) {
+    hint.classList.toggle('is-saved',saved);
+    hint.firstElementChild.setAttribute('aria-hidden',String(saved));
+    hint.lastElementChild.setAttribute('aria-hidden',String(!saved));
+  }
+  function clearSaved() {
     clearTimeout(savedTimer);
-    savedEl = document.createElement('div');
-    savedEl.className = 'note-saved';
-    savedEl.setAttribute('role', 'status');
-    savedEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Заметка сохранена на этом устройстве</span>';
-    host.appendChild(savedEl);
-    if (!reduce.matches) {
-      savedEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
-    }
-    const el = savedEl;
-    savedTimer = setTimeout(() => {
-      const remove = () => { el.remove(); if (savedEl === el) savedEl = null; };
-      if (reduce.matches) remove();
-      else el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(remove, remove);
-    }, 2400);
+    if (savedHint) setSaved(savedHint,false);
+    savedHint = undefined;
+  }
+  function showSaved(area) {
+    if (!area?.isConnected) return;
+    const hint = area.closest('.event-note')?.querySelector('.note-hint');
+    if (!hint) return;
+    clearSaved();
+    savedHint = hint;
+    setSaved(hint,true);
+    savedTimer = setTimeout(clearSaved,2400);
   }
   let idleTimer = 0;
   const baseSave = window.saveNote;
@@ -129,7 +128,7 @@
       const out = baseSave.apply(this, arguments);
       const area = document.activeElement && document.activeElement.tagName === 'TEXTAREA' ? document.activeElement : null;
       clearTimeout(idleTimer);
-      if (savedEl) { savedEl.remove(); savedEl = null; clearTimeout(savedTimer); }
+      clearSaved();
       if (area && value.trim()) idleTimer = setTimeout(() => {
         try {
           const prefix = 'ifm2027:' + storageScope + ':';
@@ -143,7 +142,7 @@
   }
 
   /* ── 9. Сдвиг расписания и новые новости: меняется — подсвечиваем ───── */
-  let timeSnap = {}, newsFirst = '', timeContext;
+  let timeSnap = {}, timeContext;
   const currentContext = () => navIndex() + '|' + Array.from(view.querySelectorAll('[data-filter-key][aria-pressed="true"]'), el => el.dataset.filterKey).join(',');
   const timeKey = (el, i) => {
     const ev = el.closest('[data-open-event]') || el.querySelector && el.querySelector('[data-open-event]');
@@ -162,8 +161,6 @@
     timeContext = currentContext();
     timeSnap = {};
     timeNodes().forEach((el, i) => { timeSnap[timeKey(el, i)] = el.textContent.trim(); });
-    const c = view.querySelector('.cd');
-    newsFirst = navButtons[navIndex()] && navButtons[navIndex()].dataset.view === 'news' && c ? c.textContent : '';
   }
   function highlightChanges() {
     if (reduce.matches) return;
@@ -178,12 +175,79 @@
       const card = el.closest('.cd, .event-ticket');
       if (card && !card.querySelector('.motion-outline')) pulseOutline(card,'var(--gold)',900);
     });
-    const c = view.querySelector('.cd');
-    if (newsFirst && c && c.textContent !== newsFirst) {
-      c.animate([{ opacity: 0, transform: 'translateY(-18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.3,1.3,.5,1)' });
-      pulseOutline(c,'var(--lime)',1000);
-    }
   }
+  // Capture before the synchronous render. Publication timestamps survive edits.
+  const newsRows = () => [...view.querySelectorAll('.news-list [data-news-ts]')];
+  const jumpButton = () => view.querySelector('.news-jump');
+  const stopJump = () => jumpButton()?.remove();
+  scroller.addEventListener('scroll',()=>{
+    if (scroller.scrollTop <= 1) stopJump();
+  },{passive:true});
+  function offerNews(ts) {
+    const button = document.createElement('button');
+    button.className = 'btn news-jump';
+    button.type = 'button';
+    button.dataset.target = ts;
+    button.textContent = '↑ Новая новость';
+    button.addEventListener('click',()=>{
+      stopJump();
+      scroller.scrollTo({top:0,behavior:reduce.matches?'instant':'smooth'});
+      view.focus({preventScroll:true});
+    });
+    view.querySelector('.news-view').append(button);
+    // Do not cover the first lines indefinitely or remove a focused control.
+    const hide = () => {
+      if (!button.isConnected || button.matches(':focus')) return;
+      button.animate([{opacity:1},{opacity:0}],{duration:110,fill:'forwards'}).finished.then(()=>{
+        if (button.matches(':focus')) button.getAnimations().forEach(a=>a.cancel());
+        else button.remove();
+      },()=>{});
+    };
+    setTimeout(hide,4000);
+    button.addEventListener('blur',hide);
+    window.IFMNotice?.show(button,true);
+  }
+  window.IFMNewsMotion = () => {
+    if (!view.querySelector('.news-view')) return;
+    const before = newsRows();
+    const previous = new Map(before.map(el=>[el.dataset.newsTs,el.getBoundingClientRect()]));
+    const pending = jumpButton()?.dataset.target;
+    const bounds = scroller.getBoundingClientRect();
+    const reading = scroller.scrollTop > 1;
+    return () => {
+      const after = newsRows();
+      const latest = after[0]?.dataset.newsTs;
+      if (!latest) return;
+      const fresh = !previous.has(latest) && (!before.length || +latest > +before[0].dataset.newsTs);
+      if (reading) {
+        const byId = new Map(after.map(el=>[el.dataset.newsTs,el]));
+        for (const [ts, rect] of previous) {
+          if (rect.bottom <= bounds.top || !byId.has(ts)) continue;
+          scroller.scrollTop += byId.get(ts).getBoundingClientRect().top - rect.top;
+          break;
+        }
+        if (scroller.scrollTop > 1 && (fresh || pending === latest)) offerNews(latest);
+        return;
+      }
+      if (!fresh || body.matches('.loading,.tab-moving,.sheet-open') || document.hidden) return;
+      const easing = 'cubic-bezier(.23,1,.32,1)';
+      const visible = [];
+      for (const el of after) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top >= bounds.bottom) break;
+        visible.push([el,rect.top,previous.get(el.dataset.newsTs)]);
+      }
+      for (const [el,top,old] of visible) {
+        if (!old) {
+          el.animate([{opacity:0},{opacity:1}],{duration:reduce.matches?100:180,delay:reduce.matches?0:80,easing,fill:'backwards'});
+        } else if (!reduce.matches && old.top !== top) {
+          el.animate([{transform:'translateY('+(old.top-top)+'px)'},{transform:'none'}],{duration:220,easing});
+        }
+      }
+      if (!reduce.matches) after[0].classList.add('news-arrival');
+    };
+  };
+
   function refreshTimes() {
     if (!body.classList.contains('loading') && !body.classList.contains('tab-moving') && currentContext() === timeContext) highlightChanges();
     snapTimes();

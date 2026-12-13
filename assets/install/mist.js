@@ -223,13 +223,13 @@
     const age = Math.max(0, now - state.started);
     if (state.phase === 'idle' && !transitionRenderer) { transitionFrame = 0; return; }
     if (state.phase !== 'idle') {
-      if (age >= duration) {
+      if (age >= state.length) {
         if (state.phase === 'in' || state.keepOpen) settleBackground();
         else stopTransition();
         if (!transition) return;
       } else {
         // The same spread, opacity and backing curve run in the opposite direction.
-        const time = state.phase === 'out' ? duration - age : age;
+        const time = state.phase === 'out' ? state.startTime * (1 - age / state.length) : age;
         paintTransition(state, time);
         if (state.gathering && time >= sweepDuration) {
           state.gathering = false;
@@ -289,7 +289,7 @@
     else setTimeout(prepare, 160);
   }
 
-  function startTransition({ x, y, phase, outgoing, source, instant = false, keepOpen = false, offset = 0 }) {
+  function startTransition({ x, y, phase, outgoing, source, instant = false, keepOpen = false, offset = 0, returnMs = 0 }) {
     if (document.hidden || (phase === 'out' && reduced.matches)) { outgoing?.remove(); return false; }
     const previous = transition;
     cancelAnimationFrame(transitionFrame);
@@ -311,12 +311,14 @@
     transitionLayer.style.setProperty('--sheet-mist-y', y + 'px');
     if (offset) transitionLayer.style.transform = 'translateX(' + offset + 'px)';
     transition = {
+      length:returnMs || duration,
+      startTime:returnMs ? Math.min(1050, previous?.phase === 'in' ? performance.now()-previous.started : duration) : duration,
       outgoing, source:opening ? source : previous?.source,
       phase, keepOpen:keepOpen || Boolean(outgoing), x:x / bounds.width, y:y / bounds.height,
       gathering:opening && !outgoing && !instant,
       started:performance.now(), flow:previous?.flow ?? elapsed, last:-Infinity
     };
-    if (!instant && !reduced.matches && transition.source?.isConnected) {
+    if (!instant && !returnMs && !reduced.matches && transition.source?.isConnected) {
       const filter = [
         {filter:'blur(0px)'}, {filter:'blur(2.5px)',offset:.28},
         {filter:'blur(2.5px)',offset:.74}, {filter:'blur(0px)'}
@@ -327,7 +329,7 @@
     }
     transitionRenderer?.resize();
     if (instant || reduced.matches) settleBackground();
-    else paintTransition(transition, opening ? 0 : duration);
+    else paintTransition(transition, opening ? 0 : transition.startTime);
     drawTransition(transition);
     if (!reduced.matches) transitionFrame = requestAnimationFrame(tickTransition);
     return true;

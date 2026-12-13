@@ -375,10 +375,30 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 @media (hover:hover) and (pointer:fine) { .editor-photo-actions .btn:hover { border-color:var(--gold); } }
 @media (prefers-reduced-motion:reduce) { .admin .portrait-layer-switch .btn { transition:none; } }
 .portrait-composer label[hidden] { display:none !important; }
-.forum-countdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-block:24px; text-align:center; }
-.forum-countdown>span { display:grid; gap:8px; min-width:0; }
-.forum-countdown strong { color:var(--gold); font-size:clamp(1.5rem,7vw,2.75rem); font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
-.forum-countdown small { color:var(--color-text-muted); font-size:.75rem; }
+.forum-countdown {
+  display:grid; position:relative; isolation:isolate; grid-template-columns:repeat(4,minmax(0,1fr));
+  padding-block:24px; margin-block:8px 20px; text-align:center;
+  border-bottom:1px solid var(--ln);
+  background:radial-gradient(ellipse at 16% 50%,#baff4c09,transparent 52%),radial-gradient(ellipse at 90% 50%,#b25aff11,transparent 58%);
+}
+.forum-countdown > span { display:grid; gap:8px; min-width:0; position:relative; }
+.forum-countdown strong {
+  display:flex; align-items:center; justify-content:center;
+  color:var(--gold); font-size:clamp(1.7rem,10vw,3.55rem); font-weight:650; line-height:1;
+  font-variant-numeric:tabular-nums; letter-spacing:0;
+}
+.forum-countdown strong > span {
+  width:.59em; text-align:center; display:block;
+  background:linear-gradient(180deg,#fff3d4 5%,#f8dca9 55%,#deb377 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.forum-countdown strong:has(>span:nth-child(3)) { font-size:clamp(1.15rem,6.45vw,2.4rem); }
+.forum-countdown > span + span strong::before {
+  content:""; position:absolute; left:0; width:3px; height:3px; border-radius:50%;
+  background:var(--gold); transform:translate(-50%,-.12em); opacity:.52; box-shadow:0 .24em var(--gold);
+}
+@media(forced-colors:active){ .forum-countdown strong > span { -webkit-text-fill-color:currentColor; } }
+.forum-countdown small { color:var(--color-text-muted); font-size:clamp(.6875rem,3.1vw,.875rem); font-weight:500; }
 .portrait-layer-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
 /* The day selector stays anchored while both complete schedules turn together. */
 .schedule-content.schedule-turning { position:relative; overflow:hidden; isolation:isolate; }
@@ -386,3 +406,41 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .schedule-turn-out { position:absolute; inset:0 0 auto; pointer-events:none; }
 .schedule-view .schedule-day-marker { transition-duration:560ms; transition-timing-function:cubic-bezier(.4,0,.2,1); }
 @media (prefers-reduced-motion:reduce) { .schedule-view .schedule-day-marker { transition:none; } }
+
+/* Speaker detail — leave scrolling and back navigation outside the artwork. */
+.speaker-deck {
+  position:relative; overflow:hidden; width:min(100%,480px); margin-inline:auto;
+  padding-inline:48px; box-sizing:border-box; touch-action:pan-y pinch-zoom;
+  user-select:none; -webkit-user-select:none; cursor:grab;
+}
+.speaker-deck:active { cursor:grabbing; }
+.speaker-deck:focus-visible { outline:2px solid var(--lime); outline-offset:-2px; }
+.speaker-deck::before { content:''; display:block; aspect-ratio:1; }
+.speaker-cell { position:absolute; inset:0 48px; pointer-events:none; }
+.speaker-cell .speaker-portrait--detail { width:100%; margin:0; border-radius:20px; }
+.speaker-portrait--detail { border-radius:20px; }
+.speaker-dots {
+  position:relative; display:flex; align-items:center; overflow-x:auto; scrollbar-width:none;
+  width:fit-content; max-width:calc(100% - 32px); margin:auto; overscroll-behavior-x:contain;
+}
+.speaker-dots button {
+  display:grid; place-items:center; flex:0 0 32px; border:none; padding:0; background:none;
+}
+.speaker-dots button::before { content:''; width:6px; height:6px; background:#81738e; border-radius:8px; }
+.speaker-dots button[aria-current=true]::before { width:20px; background:var(--gold); }
+.speaker-identity h1 { margin-top:0; }
+.speaker-slot { display:flex; align-items:flex-start; gap:8px; margin-bottom:16px; }
+.speaker-lecture { text-align:left; background:none; border:none; padding:0; flex:1; min-width:0; overflow-wrap:anywhere; color:inherit; }
+.speaker-lecture small { display:block; font-size:.875rem; font-weight:600; color:var(--gold); }
+.speaker-lecture small:first-child::before { content:''; display:inline-block; margin-right:8px; width:7px; height:7px; border-radius:50%; background:var(--lime); vertical-align:middle; }
+.off .speaker-lecture small:first-child::before { background:currentColor; }
+.speaker-lecture strong { display:block; margin-top:8px; font-size:1.16rem; line-height:1.3; }
+.speaker-lecture strong span { color:var(--gold); }
+.speaker-draft summary { list-style:none; display:grid; place-items:center; cursor:pointer; }
+.speaker-draft summary::-webkit-details-marker { display:none; }
+.speaker-draft[open] summary span:first-child,.speaker-draft:not([open]) summary span:last-child { display:none; }
+.speaker-draft h2,.speaker-bio { margin-top:20px; }
+.speaker-bio { line-height:1.55; }
+.speaker-info > .cd { margin-inline:0; }
+.speaker-detail { position:relative; }
+.speaker-count { position:absolute; top:-46px; right:calc(20px + env(safe-area-inset-right)); color:var(--color-text-muted); font:600 14px/24px var(--font-body); font-variant-numeric:tabular-nums; letter-spacing:1px; }

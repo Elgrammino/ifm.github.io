@@ -5,6 +5,8 @@
     const current = document.querySelector('#tab-current');
     const marker = document.querySelector('.nav-marker');
     const navTabs = [...document.querySelectorAll('#nv [data-view]')];
+    const items = navTabs.map(button => button.querySelector('.nav-item'));
+    const mist = document.querySelector('body > .ifm-atmosphere');
     const overlay = document.querySelector('#tab-preview');
     const adjacent = document.querySelector('#tab-preview-page');
     const light = document.querySelector('#tab-warp-light');
@@ -84,15 +86,31 @@
       return `translate3d(${position * 100}%,0,0)`;
     }
 
+    // The page edges stay under the finger. Give depth to the two faces, never the sticky dates.
+    const lift = fraction => translate(0, -12 * fraction);
+    const depthAt = p => Math.sin(Math.PI * p);
+    const haze = (direction, p) => translate(-direction * 6 * depthAt(p)) + ' scale(' + (1 + .04 * depthAt(p)) + ')';
+    function pagePose(state, p, next) {
+      const x = state.direction * state.width * ((next ? 1 : 0) - p);
+      const schedule = (next ? state.target : tabs[state.index]) === 'prog';
+      return translate(x) + (schedule ? '' : ' scale(' + (1 - .015 * depthAt(p)) + ')');
+    }
+
     function paint(state, offset) {
       if (reduce.matches) return;
       const { width, direction, target, top, index } = state;
       show(target, top, width);
-      current.style.transform = translate(offset);
-      if (target) adjacent.style.transform = translate(offset + direction * width);
-      if (!marker) return;
-      const progress = target ? Math.min(1, Math.abs(offset) / width) : 0;
-      marker.style.transform = markerShift(index, direction, progress);
+      const p = Math.min(1, Math.abs(offset) / width);
+      current.style.transformOrigin = (direction > 0 ? '100% ' : '0% ') + state.pivot + 'px';
+      adjacent.style.transformOrigin = (direction > 0 ? '0% ' : '100% ') + state.middle + 'px';
+      current.style.transform = pagePose(state, p, false);
+      adjacent.style.transform = pagePose(state, p, true);
+      if (mist) mist.style.transform = haze(direction, p);
+      if (marker) marker.style.transform = markerShift(index, direction, p);
+      const to = neighbor(index, direction);
+      items.forEach((item, i) => {
+        if (item) item.style.transform = i === index ? lift(1 - p) : i === to ? lift(p) : '';
+      });
     }
 
     function cancelAnimations(animations) {
@@ -116,6 +134,10 @@
       if (pointer !== undefined && scroller.hasPointerCapture(pointer)) scroller.releasePointerCapture(pointer);
       current.style.removeProperty('transform');
       adjacent.style.removeProperty('transform');
+      current.style.removeProperty('transform-origin');
+      adjacent.style.removeProperty('transform-origin');
+      if (mist) mist.style.removeProperty('transform');
+      for (const item of items) item?.style.removeProperty('transform');
       show(undefined);
       overlay.hidden = true;
       adjacent.replaceChildren();
@@ -131,7 +153,9 @@
       const index = tabs.indexOf(target);
       const direction = Math.sign(index - tabs.indexOf(getTab()));
       if (!direction && playback) return;
-      const activeStyle = playback || glide || hand?.active ? getComputedStyle(current) : null;
+      const runningTarget = playback?.[0].effect.target;
+      const activeStyle = runningTarget || glide || hand?.active ? getComputedStyle(runningTarget || current) : null;
+      const oldOrigin = activeStyle?.transformOrigin;
       const oldTransform = activeStyle?.transform;
       const oldOpacity = Number(activeStyle?.opacity ?? 1);
       reset();
@@ -144,6 +168,13 @@
       light.hidden = false;
       const outgoing = current.cloneNode(true);
       outgoing.removeAttribute('id');
+      if (runningTarget && runningTarget !== current) {
+        const content = outgoing.querySelector('.schedule-content');
+        if (content) {
+          content.style.transform = oldTransform;
+          content.style.opacity = oldOpacity;
+        }
+      } else if (oldOrigin) outgoing.style.transformOrigin = oldOrigin;
       for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
       const ring = current.querySelector('.live-portal');
       if (ring) outgoing.querySelector('.live-portal')?.getContext('2d')?.drawImage(ring, 0, 0);
@@ -155,28 +186,23 @@
       const ready = prepared.get(target);
       prepared.delete(target);
       commit(target, ready);
-      const rise = Math.min(44, bounds.height * .067);
-      const depth = (y, tilt, skew, xScale, yScale) =>
-        `perspective(1000px) ${translate(0, y)} rotateX(${tilt}deg) skewY(${skew}deg) scale(${xScale},${yScale})`;
-      const oldPose = oldTransform && oldTransform !== 'none' ? `${translate(0, top)} ${oldTransform}` : translate(0, top);
+      const separateContent = runningTarget && runningTarget !== current;
+      const oldPose = translate(0, top) + (!separateContent && oldTransform && oldTransform !== 'none' ? ' ' + oldTransform : '');
       const options = { easing: settleCurve, fill: 'both' };
       const animations = [
-        // Warp Dialog's depth, stretch and soft landing applied to the live tab.
         (target === 'prog' ? current.querySelector('.schedule-content') : current).animate([
-          { transform: depth(rise, -4, direction * -1.15, .84, 1.14), opacity: .18, easing: 'cubic-bezier(.59,0,.35,1)' },
-          { transform: depth(5, -1, 0, .965, 1.025), opacity: 1, offset: .49, easing: settleCurve },
-          { transform: depth(-1.5, 0, 0, 1, 1), opacity: 1, offset: .78, easing: settleCurve },
-          { transform: depth(0, 0, 0, 1, 1), opacity: 1 }
-        ], { duration: 300, fill: 'both' }),
+          { transform: 'translate3d(0,12px,0) scale(.978)', opacity: .42 },
+          { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
+        ], { ...options, duration: 240 }),
         outgoing.animate([
-          { transform: oldPose, opacity: oldOpacity },
-          { transform: `${translate(0, top - 8)} scale(.985)`, opacity: 0 }
+          { transform: oldPose, opacity: separateContent ? 1 : oldOpacity },
+          { transform: translate(0, top - 4), opacity: 0 }
         ], { ...options, duration: 120 }),
         light.animate([
           { opacity: 0, easing: settleCurve },
           { opacity: 1, offset: .34 },
           { opacity: 0 }
-        ], { duration: 300, fill: 'both' })
+        ], { duration: 240, fill: 'both' })
       ];
       playback = animations;
       Promise.all(animations.map(animation => animation.finished)).then(() => {
@@ -223,12 +249,21 @@
       const duration = Math.max(125, Math.min(265, 145 + distance / width * 145 - speed * .032));
       const releaseSpeed = Math.min(.78, Math.max(.12, speed * duration * .00018 / distance));
       const options = { duration, fill: 'both', easing: `cubic-bezier(.18,${releaseSpeed},.32,1)` };
-      const move = (element, from, to) => element.animate([{ transform: from }, { transform: to }], options);
-      const animations = [move(current, translate(offset), translate(end))];
-      if (target) animations.push(move(adjacent, translate(offset + direction * width), translate(end + direction * width)));
+      const startProgress = Math.abs(offset) / width;
+      const endProgress = change ? 1 : 0;
+      // Sample the same arc during the inertial part, including a catch or cancellation.
+      const move = (element, pose) => element.animate(Array.from({length: 9}, (_, i) => ({
+        transform: pose(startProgress + (endProgress - startProgress) * i / 8)
+      })), options);
+      const animations = [
+        move(current, p => pagePose(state, p, false)),
+        move(adjacent, p => pagePose(state, p, true))
+      ];
+      if (mist) animations.push(move(mist, p => haze(direction, p)));
+      if (items[index]) animations.push(move(items[index], p => lift(1 - p)));
+      const incomingItem = items[neighbor(index, direction)];
+      if (incomingItem) animations.push(move(incomingItem, lift));
       if (marker) {
-        const startProgress = Math.abs(offset) / width;
-        const endProgress = change ? 1 : 0;
         const markerFrames = [{ transform: markerShift(index, direction, startProgress) }];
         const alreadyArriving = startProgress >= .5;
         if (wraps(index, direction) && alreadyArriving !== change) {
@@ -276,6 +311,7 @@
       hand = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
         index: tabs.indexOf(getTab()), width: scroller.clientWidth,
+        middle: bounds.height / 2, pivot: scroller.scrollTop + bounds.height / 2,
         top: Math.max(0, stage.getBoundingClientRect().top - bounds.top + scroller.scrollTop),
         offset, active: Boolean(interrupted),
         samples: [{ x: event.clientX, time: event.timeStamp }], interrupted

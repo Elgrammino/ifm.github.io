@@ -53,7 +53,7 @@
     }
   }
 
-  function begin(image, from, to, destination, delay = 0, direction = 'normal') {
+  function begin(image, from, to, destination, returning = false, duration = flightDuration) {
     const node = image.cloneNode(true);
     node.classList.add('portrait-flight');
     node.setAttribute('inert','');
@@ -69,34 +69,47 @@
     });
     const firstPose = `translate3d(${from.left-to.left}px,${from.top-to.top}px,0) scale(${from.width/to.width},${from.height/to.height})`;
     document.body.append(node);
-    const flight = node.animate([{transform:firstPose},{transform:'translate3d(0,0,0) scale(1)'}],
-      {duration:flightDuration,delay,direction,easing:openEase,fill:'both'});
-    active = {node,hidden:[],animations:[flight],from,to};
+    const poses = [{transform:firstPose},{transform:'translate3d(0,0,0) scale(1)'}];
+    const flight = node.animate(returning ? poses.reverse() : poses,
+      {duration,easing:returning?'cubic-bezier(.32,.08,.23,1)':openEase,fill:'both'});
+    const animations = [flight];
+    // Move only the artwork in the copy, preserving the editor's layer transforms.
+    const backdrop = document.createElement('span');
+    backdrop.style.cssText = 'position:absolute;inset:0;background:inherit;z-index:-1';
+    backdrop.style.backgroundImage = getComputedStyle(node).backgroundImage;
+    node.style.backgroundImage = 'none';
+    node.prepend(backdrop);
+    for (const [layer, amount] of [[backdrop,4],[node.querySelector('.speaker-portrait-name'),2]]) {
+      if (!layer) continue;
+      const frames = [{translate:'0 0'}, {translate:'0 '+amount+'px',offset:.27}, {translate:'0 0'}];
+      animations.push(layer.animate(frames,{duration,direction:returning?'reverse':'normal',easing:'ease-in-out'}));
+    }
+    active = {node,hidden:[],animations,from,to};
     return flight;
   }
 
-  function sheetBlocks() {
-    return [...sheet.children].flatMap(child => {
-      if (child.matches('.back,.sheet-mist-layer')) return [];
-      if (child.matches('.pad')) return [...child.children].filter(item=>!item.matches('.speaker-portrait'));
-      return [child];
-    }).slice(0,6);
-  }
-
-  function animateBlocks(timing, reverse = false, elapsed = timing.duration) {
-    const duration = 520;
-    textMotions = sheetBlocks().map((element,index)=>{
-      const entrance = timing.revealDelay + 30 + index * 50;
-      const delay = reverse ? elapsed - entrance - duration : entrance;
-      return element.animate(
-        [{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],
-        {duration,delay,easing:openEase,fill:reverse?'both':'backwards',direction:reverse?'reverse':'normal'});
+  function animateBlocks(timing, returning = false) {
+    const blocks = [...sheet.querySelectorAll(
+      '.speaker-identity > h1,.speaker-identity > p,.speaker-stage + .pad > :first-child'
+    )].filter(el=>visibleRect(el) && !el.contains(document.activeElement));
+    if (returning) blocks.reverse();
+    textMotions = blocks.map((element,index)=>{
+      const frames = [{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}];
+      if (returning) {
+        const now = getComputedStyle(element);
+        frames[1] = {opacity:now.opacity,transform:now.transform};
+        frames.reverse();
+      }
+      return element.animate(frames,{
+        duration:220,delay:(returning?0:timing.revealDelay)+index*35,
+        easing:'cubic-bezier(.23,1,.32,1)',fill:returning?'both':'backwards'
+      });
     });
   }
 
-  function handoff(flight, delay = 0, direction = 'normal') {
+  function handoff(flight) {
     const fade = flight.node.animate(handoffFrames,
-      {duration:handoffDuration,delay,direction,fill:'both',easing:'ease-out'});
+      {duration:handoffDuration,fill:'both',easing:'ease-out'});
     flight.animations.push(fade);
     return fade.finished;
   }
@@ -118,34 +131,30 @@
   }
 
   function close(timing) {
-    const portrait = sheet.querySelector('.speaker-portrait');
-    const opening = active;
-    const elapsed = opening?.animations[0].currentTime;
-    const inFlight = typeof elapsed === 'number' && elapsed < flightDuration;
+    const portrait = sheet.querySelector('.speaker-stage .is-current .speaker-portrait,.speaker-stage > .speaker-portrait');
     const from = visibleRect(origin);
-    const to = visibleRect(portrait);
-    cancel();
-    if (!portrait || !from || !to || portrait.querySelector('img')?.src !== origin.querySelector('img')?.src) return;
-    const delay = inFlight ? elapsed - flightDuration : timing.duration - flightDuration;
-    const flight = begin(origin,inFlight?opening.from:from,inFlight?opening.to:to,portrait,delay,'reverse');
-    const closing = active;
-    flight.finished.catch(()=>{});
-    animateBlocks(timing,true,inFlight?elapsed:timing.duration);
-    if (inFlight) {
-      hidePortraits(closing,origin,portrait);
-      flight.finished.then(()=>{if(active===closing)clearFlight();},()=>{});
-      return false;
+    const to = visibleRect(active?.node) || visibleRect(portrait);
+    if (!portrait || !from || !to || to.bottom < to.height / 2 || portrait.querySelector('img')?.src !== origin.querySelector('img')?.src) {
+      cancel();
+      return portrait ? 220 : 0;
     }
-    const openingHandoff = Math.max(flightDuration,timing.revealDelay+timing.revealDuration);
-    handoff(closing,timing.duration-openingHandoff-handoffDuration,'reverse').then(()=>{
-      if (active === closing) hidePortraits(closing,origin,portrait);
-    },()=>{});
-    return true;
+    // A quick Back starts from the actual flying copy, even before the sheet has appeared.
+    const duration = Math.max(180, Math.min(flightDuration, active?.animations[0].currentTime ?? flightDuration));
+    const previous = textMotions;
+    animateBlocks(timing,true);
+    for (const motion of previous) motion.cancel();
+    clearFlight();
+    begin(origin,from,to,portrait,true,duration);
+    hidePortraits(active,origin,portrait);
+    return duration;
   }
 
   function reset() { cancel(); origin = undefined; }
   window.IFMTransitions = {capture,open,close,cancel,reset};
   sheet.addEventListener('scroll',cancel,{passive:true});
+  sheet.addEventListener('focusin',event=>{
+    if (event.target.matches('input,textarea,[contenteditable]')) cancel();
+  });
   window.addEventListener('resize',cancel,{passive:true});
   window.addEventListener('pagehide',reset);
   reduce.addEventListener?.('change',reset);

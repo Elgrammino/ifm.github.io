@@ -391,6 +391,33 @@
   }
 
   window.IFMParticles = {
+    // A separate surface lets notices use the launch portal without taking over the logo.
+    noticePainter(surface, width, height) {
+      const context = surface.getContext('2d');
+      if (!context) return;
+      const scale = Math.min(2, devicePixelRatio || 1);
+      surface.width = Math.ceil(width * scale);
+      surface.height = Math.ceil(height * scale);
+      context.setTransform(scale,0,0,scale,0,0);
+      return (progress, radius, opacity, now, aspect) => {
+        const previous = ctx, previousBatches = batches;
+        ctx = context;
+        batches = Array(batchCount);
+        try {
+          ctx.clearRect(0,0,width,height);
+          ctx.save();
+          ctx.translate(width/2,height/2);
+          ctx.rotate(Math.PI/2);
+          drawHalo({...ignition,cx:0,cy:0,r:radius,aspect,opacity,progress},
+            portalSeeds,130,now/1000);
+          flushSparks();
+        } finally {
+          ctx.restore();
+          ctx = previous;
+          batches = previousBatches;
+        }
+      };
+    },
     introGeometry,
     positionMark,
     guideColors,

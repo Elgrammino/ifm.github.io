@@ -59,19 +59,102 @@
     if(body.matches('.tab-moving,.sheet-moving'))cancelAll();
   }).observe(body,{attributes:true,attributeFilter:['class']});
 
-  for(const id of ['program-status','app-update']){
-    const element=document.getElementById(id);
-    if(!element)continue;
-    let hidden=element.hidden;
-    new MutationObserver(()=>{
-      const appearing=hidden&&!element.hidden;
-      hidden=element.hidden;
-      if(!appearing||busy())return;
-      for(const effect of element.getAnimations())effect.cancel();
-      play(element,[{opacity:0,translate:'0 -14px',scale:'.97'},{opacity:1,translate:'0 0',scale:'1'}],
-        {duration:460,easing:ease});
-    }).observe(element,{attributes:true,attributeFilter:['hidden']});
+  const portals = new Map();
+  function stopNotice(el) {
+    const state = portals.get(el);
+    if (!state) return;
+    portals.delete(el);
+    cancelAnimationFrame(state.frame);
+    state.animation.cancel();
+    state.canvas?.remove();
   }
+  function stopNotices() {
+    for (const el of portals.keys()) stopNotice(el);
+  }
+  function showNotice(el, compact = false) {
+    stopNotice(el);
+    if (!el?.animate || document.hidden || !el.isConnected) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (reduced.matches || !window.IFMParticles?.noticePainter) {
+      el.animate([{opacity:0},{opacity:1}],{duration:100});
+      return;
+    }
+    const duration = compact ? 640 : 890;
+    const canvas = document.createElement('canvas');
+    const radius = Math.max(19,rect.height*.515);
+    const startRadius = Math.min(24,radius*.9);
+    const side = Math.ceil(radius*3+12);
+    const draw = IFMParticles.noticePainter(canvas,side,side);
+    if (!draw) return;
+    canvas.className = 'notice-portal';
+    canvas.setAttribute('aria-hidden','true');
+    Object.assign(canvas.style,{
+      width:side+'px',height:side+'px',left:(rect.left-side/2)+'px',
+      top:(rect.top+rect.height/2-side/2)+'px'
+    });
+    body.append(canvas);
+    // Keep the text at rest. The moving rim is the right edge of the reveal.
+    const sweep = 'cubic-bezier(.36,.03,.22,1)';
+    const shut = 'inset(0 100% 0 0 round 14px)';
+    const open = 'inset(0 0% 0 0 round 14px)';
+    const animation = el.animate([
+      {clipPath:shut},{clipPath:shut,offset:.34,easing:sweep},
+      {clipPath:open,offset:.88},{clipPath:open}
+    ],{duration,fill:'backwards'});
+    const state = {canvas,animation};
+    portals.set(el,state);
+    const finish = ()=>{if(portals.get(el)===state)stopNotice(el)};
+    animation.finished.then(finish,finish);
+    const clamp = n => Math.max(0,Math.min(1,n));
+    const smooth = n => n*n*(3-2*n);
+    function paint(now) {
+      if (!el.isConnected || el.hidden || el.inert) {finish();return}
+      const p = clamp((animation.currentTime || 0)/duration);
+      const turn = smooth(clamp((p-.16)/.18));
+      const phase = Math.min(clamp(p/.19),clamp((1-p)/.12));
+      const size = (startRadius+(radius-startRadius)*turn)*(.8+.2*phase);
+      draw(phase,size,phase*(compact ? .74 : .88),now,1-.82*turn);
+      state.frame = requestAnimationFrame(paint);
+    }
+    const start='translateX('+Math.max(0,startRadius+4-rect.left)+'px)';
+    const end='translateX('+rect.width+'px)';
+    canvas.animate([
+      {transform:start},{transform:start,offset:.16,easing:'ease-in-out'},
+      {transform:'translateX(0px)',offset:.34,easing:sweep},
+      {transform:end,offset:.88},{transform:end}
+    ],{duration,fill:'both'});
+    state.frame = requestAnimationFrame(paint);
+  }
+  window.IFMNotice = {show:showNotice,stop:stopNotice};
+  const notices = ['resume-offer','app-update','program-status','install-welcome']
+    .map(id=>document.getElementById(id)).filter(Boolean);
+  const pending = new Set(notices.filter(el=>!el.hidden));
+  function flush() {
+    if (body.matches('.loading,.install-view,.sheet-open,.tab-moving,.sheet-moving') || document.hidden) return;
+    for (const el of pending) {
+      pending.delete(el);
+      if (!el.hidden) showNotice(el);
+    }
+  }
+  for(const el of notices){
+    let hidden=el.hidden;
+    new MutationObserver(()=>{
+      if(hidden===el.hidden)return;
+      hidden=el.hidden;
+      if(hidden){pending.delete(el);stopNotice(el)}
+      else {pending.add(el);flush()}
+    }).observe(el,{attributes:true,attributeFilter:['hidden']});
+  }
+  new MutationObserver(()=>{
+    if (body.matches('.tab-moving,.sheet-moving,.sheet-open')) stopNotices();
+    flush();
+  }).observe(body,{attributes:true,attributeFilter:['class']});
+  reduced.addEventListener('change',stopNotices);
+  window.addEventListener('resize',stopNotices,{passive:true});
+  window.addEventListener('pagehide',stopNotices);
+  document.addEventListener('visibilitychange',()=>document.hidden?stopNotices():flush());
+  flush();
 
   let lastSpark=0;
   document.addEventListener('click',event=>{

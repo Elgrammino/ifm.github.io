@@ -53,9 +53,12 @@
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
 
+.notice-portal { position:fixed; z-index:32; pointer-events:none; }
+@media(prefers-reduced-motion:reduce){ .notice-portal { display:none; } }
+
 /* Tap-only tab reveal. The gradient is painted once and moves as a single layer. */
 .tab-warping .tab-viewport { isolation:isolate; z-index:1; }
-.tab-warping #tab-current,.tab-warping #tab-preview-page > div { transform-origin:50% 0; }
+.tab-warping :is(#tab-current,.schedule-content),.tab-warping #tab-preview-page > div { transform-origin:50% 0; }
 .tab-warp-light {
   position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0;
   transform-origin:var(--tab-light-x,50%) 85%;
@@ -238,6 +241,25 @@
 .news-item { display:grid; gap:var(--space-2); padding:var(--space-4); }
 .news-item h2,.news-item p { margin:0; }
 .news-item p { white-space:pre-wrap; color:var(--m); }
+#v .news-jump {
+  position:fixed; z-index:5; top:calc(env(safe-area-inset-top,0px) + 8px);
+  inset-inline:0; margin-inline:auto; width:max-content; max-width:90%;
+  box-shadow:var(--shadow-raised); border-radius:24px;
+}
+:is(.tab-moving,.sheet-open) .news-jump,#tab-preview .news-jump { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .news-arrival > .ticket-rim::after {
+    content:""; position:absolute; top:50%; left:50%;
+    width:var(--card-rim-size,200%); aspect-ratio:1;
+    background:conic-gradient(transparent 62%,var(--gold) 88%,#fff5da 92%,transparent);
+    opacity:0; animation:news-glint 720ms linear 90ms;
+  }
+}
+@keyframes news-glint {
+  0% { opacity:0; transform:translate(-50%,-50%) rotate(0turn); }
+  20%,75% { opacity:1; }
+  100% { opacity:0; transform:translate(-50%,-50%) rotate(1turn); }
+}
 .news-item small { font-variant-numeric:tabular-nums; }
 .loading .skip { visibility:hidden; }
 
@@ -358,9 +380,23 @@
 @keyframes bar-run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 
 /* ── Заметка сохранена ────────────────────────────────────────────────── */
-.note-saved { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--lime); font-size: var(--size-caption); font-weight: 700; }
+/* Both messages always determine the row height, including wrapped translations. */
+#sh .event-note .note-hint,.sheet-mist-source .event-note .note-hint { display:grid; }
+.note-hint > span {
+  grid-area:1/1; align-self:center;
+  transition:opacity 110ms cubic-bezier(.23,1,.32,1),transform 110ms cubic-bezier(.23,1,.32,1);
+}
+.note-hint > [aria-hidden=true] { opacity:0; pointer-events:none; }
+.note-saved { display:flex; align-items:center; gap:8px; color:var(--lime); font-weight:700; }
+.note-saved svg { flex:none; }
+.note-hint:not(.is-saved) .note-saved { transform:translateY(2px); }
+.note-hint.is-saved .note-saved { transition-duration:140ms; }
+@media(prefers-reduced-motion:reduce) {
+  .note-hint > span { transition:opacity 100ms ease !important; transform:none !important; }
+}
 .note-saved svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.note-saved path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: check-draw 420ms var(--ease-out-expo) 60ms forwards; }
+.note-saved path { stroke-dasharray:24; stroke-dashoffset:24; }
+.is-saved .note-saved path { animation:check-draw 220ms var(--ease-out-expo) forwards; }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 
 /* ── Сдвиг расписания: время «прокручивается» ─────────────────────────── */
@@ -381,7 +417,7 @@
   .ann-live::after, #nv button[data-unread]::before { display:none; }
   .cd, .next-event, .ann > .event-ticket { transition-duration: 0s !important; }
   .ptr-bar::before, .ptr.spin svg { animation: none !important; }
-  .note-saved path { animation: none !important; stroke-dashoffset: 0; }
+  .is-saved .note-saved path { animation: none !important; stroke-dashoffset: 0; }
   .sheet-open .sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 

@@ -164,7 +164,7 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
 }
 .nav-marker{position:absolute;inset:0 auto auto 0;width:20%;height:0;pointer-events:none;will-change:transform}
 .app-ready .nav-marker,.app-ready .nav-item{transition:transform var(--motion-slide) var(--nav-ease)}
-.app-ready.tab-dragging .nav-marker{transition:none}
+.app-ready.tab-dragging .nav-marker,.app-ready.tab-dragging .nav-item{transition:none}
 .nav-curve{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(88px,160%,156px);height:27px}
 .nav-curve-glass{
  --nav-curve-shape:polygon(0% 100%,3.3% 100%,4.42% 100%,5.64% 99.83%,6.97% 99.4%,8.4% 98.65%,9.9% 97.53%,11.47% 95.95%,13.11% 93.87%,14.79% 91.21%,15.81% 89.26%,16.8% 87.17%,17.78% 84.87%,18.78% 82.31%,19.85% 79.41%,21% 76.13%,22.28% 72.39%,23.71% 68.13%,25.48% 62.76%,26.91% 58.21%,28.09% 54.29%,29.13% 50.77%,30.13% 47.46%,31.18% 44.15%,32.39% 40.63%,33.86% 36.7%,34.77% 34.37%,35.65% 32.17%,36.53% 30.08%,37.42% 28.1%,38.33% 26.24%,39.28% 24.5%,40.28% 22.85%,41.35% 21.32%,42.64% 19.78%,43.88% 18.59%,45.07% 17.71%,46.21% 17.12%,47.27% 16.75%,48.27% 16.59%,49.19% 16.59%,50.02% 16.7%,50.85% 16.6%,51.76% 16.62%,52.76% 16.81%,53.83% 17.2%,54.96% 17.81%,56.16% 18.68%,57.41% 19.84%,58.7% 21.32%,59.78% 22.85%,60.79% 24.5%,61.74% 26.24%,62.65% 28.1%,63.53% 30.08%,64.4% 32.17%,65.28% 34.37%,66.19% 36.7%,67.66% 40.56%,68.86% 44.02%,69.92% 47.3%,70.92% 50.6%,71.96% 54.13%,73.14% 58.09%,74.57% 62.69%,76.34% 68.13%,77.79% 72.39%,79.07% 76.13%,80.22% 79.41%,81.28% 82.31%,82.29% 84.87%,83.26% 87.17%,84.24% 89.26%,85.26% 91.21%,86.94% 93.88%,88.58% 95.98%,90.15% 97.58%,91.65% 98.74%,93.07% 99.5%,94.41% 99.92%,95.63% 100%,96.75% 100%,100% 100%);
@@ -242,7 +242,7 @@ nav button[data-unread]::after{content:"";position:absolute;top:5px;left:calc(50
 .toast{position:fixed;left:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-left));right:max(16px,calc((100vw - 500px)/2),env(safe-area-inset-right));bottom:calc(var(--nav-clearance) + 4px);z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--gold);color:var(--color-text);box-shadow:var(--shadow-raised);font-weight:700;border-radius:14px;padding:12px 14px;transition:transform var(--motion-ui) var(--ease-out),opacity var(--motion-ui) var(--ease-out)}
 .toast.leaving{opacity:0;transform:translateY(14px);transition-duration:var(--motion-exit)}
 .sheet-open .toast,.install-view .toast,body:has(:is(.app-update,.resume,.program-status):not([hidden])) .toast{top:calc(env(safe-area-inset-top) + 10px);bottom:auto}
-@starting-style{.toast{opacity:0;transform:translateY(14px)}}
+
 @media(prefers-reduced-motion:reduce){
  .toast,.toast.leaving{transform:none;transition-property:opacity;transition-duration:110ms}
  @starting-style{.toast{transform:none}}
@@ -296,18 +296,18 @@ html{overscroll-behavior:none}
 #sh{touch-action:pan-y pinch-zoom}
 #sh[inert]{pointer-events:none}
 @media(prefers-reduced-motion:reduce){
- .install-first .install-logo,.install-first .install-arrow,.app-update.is-new:not([hidden]){animation:gentle-enter 90ms var(--ease-out) both}
+ .install-first .install-logo,.install-first .install-arrow{animation:gentle-enter 90ms var(--ease-out) both}
  @keyframes gentle-enter{from{opacity:.55}to{opacity:1}}
 }
 .eta{margin:0 0 var(--space-2);color:var(--lime);font-size:var(--size-caption);font-weight:700}
 small.eta{display:inline;margin:0}
-.resume{display:flex;align-items:center;justify-self:end;inline-size:min(100%,19rem);border:1px solid var(--color-control-border);border-radius:var(--radius-card);background:var(--surface-strong);box-shadow:var(--shadow-raised);animation:resume-in var(--motion-ui) var(--ease-out) both}
+.resume{display:flex;align-items:center;justify-self:end;inline-size:min(100%,19rem);border:1px solid var(--color-control-border);border-radius:var(--radius-card);background:var(--surface-strong);box-shadow:var(--shadow-raised)}
 .resume-go{flex:1;min-width:0;min-height:var(--target-touch);padding:var(--space-2) 0 var(--space-2) var(--space-3);border:0;border-radius:var(--radius-control);background:none;text-align:left}
 .resume-go small{display:block;color:var(--m)}
 .resume-go strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--size-caption)}
 .resume-x{flex:none;width:var(--target-touch);height:var(--target-touch);border:0;border-radius:var(--radius-control);background:none;color:var(--m);font-size:24px}
 .tab-moving .resume{visibility:hidden}
-@keyframes resume-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
 @media(prefers-reduced-motion:reduce){.resume{animation:gentle-enter 90ms var(--ease-out) both}}
 .reminder{display:block}
 .note-actions{display:grid;gap:var(--space-2);margin-block:var(--space-3)}
@@ -425,10 +425,17 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  --games-top:calc(env(safe-area-inset-top) + 68px);
  position:fixed;inset:0;margin:0;padding:0;border:0;
  width:100%;max-width:none;height:100%;height:100dvh;max-height:none;
- overflow:hidden;background:rgba(10,5,16,.97);color:var(--color-text);
+ overflow:hidden;background:#0a0510;color:var(--color-text);
 }
 #games-overlay:not([open]),#games-menu[hidden]{display:none}
-#games-overlay::backdrop{background:rgba(10,5,16,.72)}
+#games-overlay::backdrop{background:transparent}
+.arcade-ring{
+ position:absolute;pointer-events:none;border-radius:50%;aspect-ratio:1;
+ background:conic-gradient(var(--gold),#bb79ff 24%,var(--gold) 51%,var(--lime) 74%,var(--gold));
+ --wave:radial-gradient(closest-side,transparent 90%,#0003 96%,#000 97%,#0004 98%,transparent);
+ -webkit-mask:var(--wave);mask:var(--wave);
+}
+#games-overlay[open] .game-tile{transform-origin:12% 50%}
 body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 #games-close{
  position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);z-index:2;
@@ -557,6 +564,8 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/vendor/moveable/moveable.min.js"></script><script src="assets/js/portrait-editor.js"></script>
 <script src="assets/js/content-editor.js"></script>
 <script src="assets/js/launch.js"></script>
+<script src="assets/js/countdown.js"></script>
+<script src="assets/js/speaker-deck.js"></script>
 <script>
 const params=new URL(location.href).searchParams;
 const previewLecture=params.get('preview')==='lecture';
@@ -891,6 +900,7 @@ function toast(text){
  message.setAttribute("role","status");
  message.textContent=text;
  document.body.append(message);
+ window.IFMNotice?.show(message,true);
  activeToast=message;
  navigator.vibrate?.(24);
  toastTimer=setTimeout(()=>{
@@ -907,7 +917,7 @@ function toast(text){
 }
 function favouriteButton(event){
  const saved=!!fav[event.id];
- return `<button type="button" class="st ${saved?'on':''}" data-event-id="${event.id}" aria-label="${saved?'Удалить из моего расписания':'Добавить в моё расписание'}: ${esc(event.title)}" aria-pressed="${saved}" onclick="star('${event.id}')">${icon('star',saved)}</button>`;
+ return `<button type="button" class="st ${saved?'on':''}" data-event-id="${event.id}" aria-label="${saved?'Удалить из моего расписания':'Добавить в моё расписание'}: ${esc(event.title)}" aria-pressed="${saved}" onclick="star('${event.id}',this)">${icon('star',saved)}</button>`;
 }
 function card(e){
  const speaker=SP(e.sp), cancelled=S.off[e.id], change=etaText(e);
@@ -1038,17 +1048,45 @@ function countdownValues(target,now=forumNow()){
  const seconds=Math.max(0,Math.ceil((target-now)/1000));
  return [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
 }
+function countdownLabel(value,index){
+ return plural(value,...[['день','дня','дней'],['час','часа','часов'],['минута','минуты','минут'],['секунда','секунды','секунд']][index]);
+}
+function countdownDuration([days,hours,minutes,seconds]){
+ return 'P'+days+'DT'+hours+'H'+minutes+'M'+seconds+'S';
+}
+function countdownDescription(values){
+ return 'До начала форума '+values.map((value,index)=>value+' '+countdownLabel(value,index)).join(' ');
+}
+function countdownDigits(value){
+ return [...String(value).padStart(2,'0')].map(char=>'<span>'+char+'</span>').join('');
+}
 function forumCountdown(event){
  const values=countdownValues(event.ts);
- return '<div class="forum-countdown" data-countdown="'+event.ts+'" role="timer" aria-label="До начала форума">'+['дней','часов','минут','секунд'].map((label,index)=>'<span><strong data-countdown-part="'+index+'">'+String(values[index]).padStart(2,'0')+'</strong><small>'+label+'</small></span>').join('')+'</div>';
+ return '<time class="forum-countdown" data-countdown="'+event.ts+'" datetime="'+countdownDuration(values)+'" role="timer" aria-label="'+countdownDescription(values)+'">'+values.map((value,index)=>
+  '<span><strong data-countdown-part="'+index+'">'+countdownDigits(value)+'</strong><small>'+countdownLabel(value,index)+'</small></span>'
+ ).join('')+'</time>';
 }
-function updateCountdown(){
+function updateCountdown(animate=true){
  const timer=document.querySelector('#v [data-countdown]');
  if(!timer||document.hidden)return;
  const target=Number(timer.dataset.countdown);
  if(target<=forumNow()){tick();return}
- const values=countdownValues(target);
- timer.querySelectorAll('[data-countdown-part]').forEach((node,index)=>{const value=String(values[index]).padStart(2,'0');if(node.textContent!==value)node.textContent=value});
+ const values=countdownValues(target), changes=[];
+ timer.setAttribute('datetime',countdownDuration(values));
+ timer.setAttribute('aria-label',countdownDescription(values));
+ timer.querySelectorAll('[data-countdown-part]').forEach((node,index)=>{
+  const value=String(values[index]).padStart(2,'0');
+  if(node.textContent===value)return;
+  node.nextElementSibling.textContent=countdownLabel(values[index],index);
+  if(node.children.length!==value.length){node.innerHTML=countdownDigits(values[index]);return}
+  for(let i=0;i<value.length;i++){
+   const digit=node.children[i],from=digit.textContent;
+   if(from===value[i])continue;
+   changes.push({digit,from});
+   digit.textContent=value[i];
+  }
+ });
+ if(animate&&changes.length)window.IFMVapor?.(timer,changes);
 }
 const V={
  home(){
@@ -1064,7 +1102,7 @@ const V={
  const canTakeNote = current && featured.type === 'lec';
  const latestNews = S.news[0];
  const date=time=>moscowDate.format(time);
- const status = current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
+ const status = waiting ? 'До начала форума' : current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
  const empty = schedule.length ? 'Форум завершён' : D.events.length || S.add.length ? 'Нет доступных событий' : 'Программа скоро появится';
  const days = Math.ceil((T0 - now) / 864e5);
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
@@ -1072,7 +1110,7 @@ const V={
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase && !waiting ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
    <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
-   <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
+   <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${waiting ? `<time>${tm(schedule[0].ts)} МСК</time>` : ""}${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
    ${waiting ? forumCountdown(schedule[0]) : featured ? eventCue(featured) : ""}
   ${featured ? `<h2>${nowTitle(featured)}</h2>
   ${speaker ? nowSpeaker(speaker) : ''}
@@ -1089,7 +1127,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v116</p></details></section>`;
+ <p class="app-version">v119</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1147,7 +1185,7 @@ const V={
   <input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(this.files[0]);this.value=''">
  </details></div></section>`;
  },
- news(){return `<section class="utility-view news-view"><h1 class="tab-title view-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||emptyState('news','Новостей пока нет','Здесь организаторы сообщат об изменениях в программе')}</div></section>`}};
+ news(){return `<section class="utility-view news-view"><h1 class="tab-title view-title">Новости</h1><div class="news-list">${S.news.map(n=>`<article class="cd news-item" data-news-ts="${n.ts}"><small>${new Date(n.ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})}</small><h2>${esc(n.t.trim()||'Обновление программы')}</h2>${n.x.trim()?`<p>${esc(n.x)}</p>`:''}</article>`).join('')||emptyState('news','Новостей пока нет','Здесь организаторы сообщат об изменениях в программе')}</div></section>`}};
 function keyAction(event,action){if(event.target!==event.currentTarget)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}}
 function updateForumDay(marker,index){
  const picker=marker.parentElement;
@@ -1318,8 +1356,10 @@ function render(prepared){
   if(content)refreshSchedule(content,markup,active);
   else if(noteResults)refreshNotesCatalog(view,noteResults,markup,active);
   else{
+   const restoreNews=tab==='news'&&window.IFMNewsMotion?.();
    if(prepared?.markup===html)view.replaceChildren(...prepared.content.childNodes);
    else view.innerHTML=html;
+   if(restoreNews)restoreNews();
    fitPortraitNames(view);
    if(!document.body.classList.contains('install-view'))window.IFMParticles?.dock?.(view.querySelector?.('.hero .ifm-mark'));
    if(filterKey) $("[data-filter-key="+JSON.stringify(filterKey)+"]")?.focus({preventScroll:true});
@@ -1499,6 +1539,14 @@ function restorePreviousDetail(){
  for(const input of sheet.querySelectorAll('[data-note-id]')){
   const value=notes[input.dataset.noteId]||'';
   if(input.value!==value)input.value=value;
+  const draft=input.closest('.speaker-draft');
+  if(draft)draft.querySelector('summary span').textContent=value.trim()?'Открыть заметку':'Записать заметку';
+ }
+ for(const button of sheet.querySelectorAll('.speaker-appearance .st'))syncSpeakerStar(button);
+ const save=sheet.querySelector('.event-detail-save');
+ if(save && previous.eventId){
+  save.setAttribute('aria-pressed',String(!!fav[previous.eventId]));
+  save.textContent=fav[previous.eventId]?'В расписании':'В моё расписание';
  }
  sheet.scrollTop=previous.scroll;
  previous.trigger?.focus({preventScroll:true});
@@ -1561,14 +1609,18 @@ function closeSh(animate=true,updateHistory=true){
   window.IFMTransitions?.cancel();
   animateSheet(sheet,[from,{opacity:0}],110,finish);
  }else{
-  const mist=sheetMist('out',undefined,{keepOpen:nested});
   const timing=window.IFMMist?.timings;
-   const reversePortrait=mist&&!nested&&window.IFMTransitions?.close(timing);
-   if(!mist||nested)window.IFMTransitions?.cancel();
-  animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
-    delay:timing.duration-timing.revealDelay-timing.revealDuration,
-    endDelay:reversePortrait?timing.revealDelay:0,easing:timing.returnEase
-  }:undefined);
+  const returnMs=timing&&!nested&&window.IFMTransitions?.close(timing);
+  const mist=sheetMist('out',undefined,{keepOpen:nested,returnMs});
+  if(!mist||nested)window.IFMTransitions?.cancel();
+  if(mist&&returnMs){
+   const fade=Math.min(300,returnMs);
+   animateSheet(sheet,[from,{opacity:0}],fade,finish,{endDelay:returnMs-fade});
+  }else{
+   animateSheet(sheet,[from,{opacity:0}],mist?timing.revealDuration:195,finish,mist?{
+     delay:timing.duration-timing.revealDelay-timing.revealDuration,easing:timing.returnEase
+   }:undefined);
+  }
  }
 }
 window.addEventListener('popstate',event=>{
@@ -1685,7 +1737,7 @@ swipeSheet.addEventListener?.("pointerdown",event=>{
  const interrupted=swipeMotion;
  const left=swipeSheet.getBoundingClientRect?.().left||0;
  if(event.clientX<left+18 || (!interrupted && event.clientX>left+swipeSheet.clientWidth*.82)
-   || event.target.closest("input,textarea,select,[contenteditable],a,[data-admin-tab],.admin,.back"))return;
+   || event.target.closest("input,textarea,select,[contenteditable],a,[data-admin-tab],.admin,.back,.speaker-deck,.speaker-dots,.speaker-draft summary"))return;
  const x=event.clientX,t=event.timeStamp;
  const start=interrupted?.animations ? new DOMMatrix(getComputedStyle(swipeSheet).transform).m41 : interrupted?.position??0;
  const width=swipeSheet.clientWidth;
@@ -1767,8 +1819,23 @@ function acknowledgeFavourite(button,selected){
   : [{transform:"scale(.9)"},{transform:"none"}];
  target.animate(frames,{duration:reduce?110:selected?220:150,easing:motionEase});
 }
-function star(id){
- fav[id]=!fav[id];L('fav',fav);render();
+function syncSpeakerStar(button){
+ const id=button.dataset.eventId, saved=!!fav[id];
+ button.classList.toggle('on',saved);
+ button.setAttribute('aria-pressed',String(saved));
+ const title=EV().find(item=>item.id===id)?.title||'';
+ button.setAttribute('aria-label',(saved?'Удалить из моего расписания: ':'Добавить в моё расписание: ')+title);
+ button.innerHTML=icon('star',saved);
+}
+function star(id,source){
+ fav[id]=!fav[id];L('fav',fav);
+ if(source?.closest?.('.speaker-appearance')){
+  syncSpeakerStar(source);
+  acknowledgeFavourite(source,fav[id]);
+  pendingViewRefresh=true;
+  return;
+ }
+ render();
  const button=document.querySelector(`[data-event-id="${id}"]`);
  button?.focus?.({preventScroll:true});
  acknowledgeFavourite(button,fav[id]);
@@ -1781,18 +1848,22 @@ function toggleEventFavourite(id,button){
  acknowledgeFavourite(button,fav[id]);
  refreshVisitorView();
 }
-function eventNote(event,fieldId="event-note",label=event.type==="lec"?"Заметка к лекции":"Заметка к событию"){
- return `<div class="event-note"><label for="${fieldId}">${esc(label)}</label><textarea id="${fieldId}" data-note-id="${event.id}" aria-describedby="${fieldId}-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${event.id}',this.value)">${esc(notes[event.id]||"")}</textarea><small id="${fieldId}-hint">Записи хранятся на этом устройстве.</small></div>`;
+function noteHint(fieldId){
+ return '<small id="'+fieldId+'-hint" class="note-hint" role="status" aria-atomic="true"><span>Записи хранятся на этом устройстве.</span><span class="note-saved" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранено на устройстве</span></small>';
 }
-function speakerNotes(events){
- if(!events.length)return '';
- const fields=events.map(event=>{
-  const label=event.title;
-  const field=eventNote(event,"speaker-note-"+event.id,events.length===1?label:undefined);
-  return events.length===1?field:
-   `<details class="speaker-note"><summary>${esc(event.title)}</summary>${field}</details>`;
- }).join("");
- return `<section class="speaker-notes" aria-labelledby="speaker-notes-heading"><h2 id="speaker-notes-heading">Мои заметки</h2>${fields}</section>`;
+function eventNote(event,fieldId="event-note",label=event.type==="lec"?"Заметка к лекции":"Заметка к событию"){
+ return `<div class="event-note"><label for="${fieldId}">${esc(label)}</label><textarea id="${fieldId}" data-note-id="${event.id}" aria-describedby="${fieldId}-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${event.id}',this.value)">${esc(notes[event.id]||"")}</textarea>${noteHint(fieldId)}</div>`;
+}
+function speakerAppearance(event){
+ const id=event.id, cancelled=!!S.off[id], change=etaText(event);
+ const when=moscowDate.format(event.ts)+' · '+(cancelled?'Отменено':event.unknown?'Время уточняется':tm(event.ts)+' МСК');
+ return `<section class="cd speaker-appearance ${cancelled?'off':''}">
+  <div class="speaker-slot"><button type="button" class="speaker-lecture" data-open-event="${id}" onclick="openEv('${id}')">
+   <small>${when}</small><strong>${esc(event.title)} <span aria-hidden="true">›</span></strong>
+   ${change?`<small class="eta">${esc(change)}</small>`:''}</button>${favouriteButton(event)}</div>
+  <details class="speaker-draft"><summary class="btn"><span>${notes[id]?.trim()?'Открыть заметку':'Записать заметку'}</span><span>Свернуть заметку</span></summary>
+   <h2>Мои заметки</h2>${eventNote(event,'speaker-note-'+id,event.title)}</details>
+ </section>`;
 }
 function eventDetailTiming(event){
  const live=!!event.live || event.id===demoEvent([event])?.id;
@@ -1841,17 +1912,43 @@ function prods(s){
  const list=[...own,...added];
  return list.length?`<h2 style="margin:24px 0 8px">Реквизит спикера</h2>`+list.filter(p=>p&&typeof p==='object').map(p=>{const shops=Array.isArray(p.shops)?p.shops.filter(h=>h&&typeof h.n==='string'&&/^https:\/\//.test(h.u)):[];return `<div class="cd product-card" style="margin:8px 0"><b>${esc(p.n||'Реквизит')}</b>${p.d?`<p class="m" style="margin:8px 0">${esc(p.d)}</p>`:''}${shops.length?'Где купить: '+shops.map(h=>`<a href="${esc(h.u)}" target="_blank" rel="noopener">${esc(h.n)}</a>`).join(' · '):`<span class="m">${p.wait?'Ссылка появится после лекции.':'Ссылка появится позже.'}</span>`}</div>`}).join(''):'';
 }
+function speakerIdentity(s){
+ const subtitle=speakerMembers(s)||speakerRole(s);
+ return `<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}`;
+}
+function speakerInfo(s){
+ const events=EV().filter(e=>e.sp===s.id);
+ const bio=s.bio && s.bio!=='Описание появится позже.' ? `<p class="speaker-bio">${esc(s.bio)}</p>`:'';
+ return (events.map(speakerAppearance).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>')+bio+prods(s);
+}
 function openSp(id){
  const s=SP(id);
  if(!s)return toast('Спикер не найден');
- const ls=EV().filter(e=>e.sp===id);
- const subtitle=speakerMembers(s)||speakerRole(s);
- sh(`<article class="detail-view speaker-detail"><div class="pad speaker-stage" style="text-align:center">${stagePortrait(s,'detail')}<h1 dir="auto">${esc(speakerCardName(s))}</h1>${subtitle?`<p class="m">${esc(subtitle)}</p>`:''}</div>
- <div class="pad">${s.bio && s.bio!=='Описание появится позже.' ? `<p>${esc(s.bio)}</p>`:''}${speakerNotes(ls)}${prods(s)}<h2 style="margin:24px 0 0">Выступления</h2></div>
- ${ls.map(card).join('')||'<div class="cd m">Выступления спикера пока не добавлены.</div>'}</article>`,false,'');
+ const list=speakers(),index=list.findIndex(item=>item.id===id);
+ const art=item=>stagePortrait(item,'detail');
+ const deck=index>=0 && list.length>1 && window.IFMSpeakerDeck;
+ const portrait=deck?`<div class="speaker-deck" tabindex="0" role="group" aria-label="Портреты спикеров. Листайте влево или вправо"><span class="speaker-cell is-current">${art(s)}</span></div>
+ <div class="speaker-dots" role="group" aria-label="Выбрать спикера"></div>`:art(s);
+ sh(`<article class="detail-view speaker-detail"><div class="speaker-stage" style="text-align:center">${portrait}
+ <div class="pad speaker-identity" aria-live="polite" aria-atomic="true">${speakerIdentity(s)}</div></div>
+ <div class="pad speaker-info">${speakerInfo(s)}</div></article>`,false,'');
+ if(!deck)return;
+ const root=$('#sh').querySelector('.speaker-detail');
+ const identity=root.querySelector('.speaker-identity'), info=root.querySelector('.speaker-info');
+ deck(root,list,index,art,item=>{
+  identity.innerHTML=speakerIdentity(item);
+  info.innerHTML=speakerInfo(item);
+  if(!reduceMotion())for(const el of [identity,info]){
+   el.getAnimations().forEach(animation=>animation.cancel());
+   el.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
+    {duration:280,easing:'cubic-bezier(.22,.7,.25,1)'});
+  }
+ });
 }
 function saveNote(id,value){
  notes[id]=value;
+ const draft=document.getElementById?.('speaker-note-'+id)?.closest?.('.speaker-draft');
+ if(draft)draft.querySelector('summary span').textContent=value.trim()?'Открыть заметку':'Записать заметку';
  if(!value.trim()&&isFree(id))delete notes[id];
  L('notes',notes);
  const event=EV().find(item=>item.id===id),now=Date.now();
@@ -1932,7 +2029,7 @@ async function importBackup(file){
 function newNote(){const id='free-'+Date.now();openNote(id)}
 function openNote(id){
  const free=isFree(id),m=notemeta[id];
- sh(`<div class="pad"><h1>${free?'Новая запись':esc(m?.title||'Запись')}</h1>${!free?'<p class="m">Событие снято с программы. Запись сохранена на этом устройстве.</p>':''}<div class="event-note"><label for="event-note">Запись</label><textarea id="event-note" placeholder="Что хочется запомнить?" oninput="saveNote('${id}',this.value)">${esc(notes[id]||'')}</textarea><small>Записи хранятся на этом устройстве.</small></div><button class="btn g" style="margin-top:16px" onclick="if(confirm('Удалить запись?')){delete notes[id];L('notes',notes);pendingViewRefresh=true;closeSh()}">Удалить запись</button></div>`.replace('onclick="if(confirm(\'Удалить запись?\')){delete notes[id]',`onclick="if(confirm('Удалить запись?')){delete notes['${id}']`),false);
+ sh(`<div class="pad"><h1>${free?'Новая запись':esc(m?.title||'Запись')}</h1>${!free?'<p class="m">Событие снято с программы. Запись сохранена на этом устройстве.</p>':''}<div class="event-note"><label for="event-note">Запись</label><textarea id="event-note" aria-describedby="event-note-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${id}',this.value)">${esc(notes[id]||'')}</textarea>${noteHint('event-note')}</div><button class="btn g" style="margin-top:16px" onclick="if(confirm('Удалить запись?')){delete notes[id];L('notes',notes);pendingViewRefresh=true;closeSh()}">Удалить запись</button></div>`.replace('onclick="if(confirm(\'Удалить запись?\')){delete notes[id]',`onclick="if(confirm('Удалить запись?')){delete notes['${id}']`),false);
  $('#event-note')?.focus();
 }
 /* ===== возврат и напоминания ===== */
@@ -1965,6 +2062,7 @@ function resumeDismiss(event){
  const notice=$('#resume-offer');
  if(!(event?.detail>0)||notice.hidden||!notice.animate){syncResumeOffer();return}
  const reduced=reduceMotion();
+ window.IFMNotice?.stop(notice);
  const style=getComputedStyle(notice);
  const from={opacity:style.opacity},to={opacity:0};
  if(!reduced){
@@ -2391,7 +2489,7 @@ function holdProgramStatusSpace(){
 })();
 let syncInFlight;
 function animateProgramStatus(status,visible){
- if(!visible)holdProgramStatusSpace();
+ if(!visible){holdProgramStatusSpace();window.IFMNotice?.stop(status)}
  const move=status.animate&&!document.body.matches('.loading,.sheet-open,.install-view');
  const current=move&&programStatusMotion?getComputedStyle(status):null;
  const reduced=reduceMotion();
@@ -2405,7 +2503,7 @@ function animateProgramStatus(status,visible){
  programStatusMotion=undefined;
  if(!visible&&status.contains(document.activeElement))$('#v').focus({preventScroll:true});
  status.inert=!visible;
- if(!move){status.hidden=!visible;return}
+ if(!move||(visible&&window.IFMNotice)){status.hidden=!visible;return}
  status.hidden=false;
  const animation=status.animate([from,to],{duration:reduced?90:visible?180:150,easing:motionEase,fill:'both'});
  programStatusMotion=animation;
@@ -2458,7 +2556,7 @@ function sync({initial=false}={}){
    lastSync=Date.now();
    L('program-sync-at',lastSync);
    hideProgramStatus();
-   if($('#sh').style.display!=='block' && !adm && tab!=='news' && latest && S.news[0] && S.news[0].ts!==latest) toast('Новость: '+S.news[0].t);
+   if($('#sh').style.display!=='block' && !adm && tab!=='news' && latest && S.news[0] && S.news[0].ts>latest) toast('Новость: '+S.news[0].t);
    if(changed){
     refreshVisitorView();
     if(adm&&adminTab==='live')refreshLiveOverview();
@@ -2576,7 +2674,7 @@ function startApp(){
  setInterval(()=>{if(!document.hidden && !document.body.classList.contains("install-view"))sync()},20000);
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden)saveResume();
-  else{tick();sync()}
+  else{tick();updateCountdown(false);sync()}
  });
 }
 async function retireDemo(){if(!navigator.serviceWorker.getRegistrations)return;const scope=new URL('./demo/',location.href).href;const registrations=await navigator.serviceWorker.getRegistrations();await Promise.all(registrations.filter(registration=>registration.scope===scope).map(registration=>registration.unregister()))}
@@ -2589,9 +2687,6 @@ async function registerAppWorker() {
  if (document.body.classList.contains('install-view')) installScreen.append(banner);
  const message = banner.querySelector('[role="status"]');
  const button = banner.querySelector('button');
- banner.addEventListener('animationend',event=>{
-  if(event.target===banner)banner.classList.remove('is-new');
- });
  let hadController = Boolean(serviceWorker.controller);
  let applying = false;
  let restartReady = false;
@@ -2600,7 +2695,6 @@ async function registerAppWorker() {
  function offerUpdate() {
   if (!registration.waiting && !restartReady) return;
   message.textContent = 'Доступна новая версия приложения';
-  if(banner.hidden)banner.classList.add('is-new');
   banner.hidden = false;
  }
 
@@ -2693,21 +2787,73 @@ if ('serviceWorker' in navigator) {
  const logoSelector='#v .hero .ifm-mark';
  const canOpen=()=>tab==='home'&&document.body.classList.contains('app-ready')&&
   !document.body.matches('.install-view,.sheet-open,.tab-moving');
- let frame,gameLoad,taps=0,firstTap=0;
+ let frame,gameLoad,taps=0,firstTap=0,closing;
+ const menuEffects=new Set();
+ function stopMenuEffects(){
+  for(const motion of menuEffects)motion.cancel();
+  menuEffects.clear();
+  overlay.querySelector('.arcade-ring')?.remove();
+ }
+ function playMenu(node,frames,options){
+  const effect=node.animate(frames,options);
+  menuEffects.add(effect);
+  effect.finished.then(()=>menuEffects.delete(effect),()=>menuEffects.delete(effect));
+  return effect;
+ }
+ function revealMenu(logo,keyboard){
+  if(keyboard||!overlay.animate)return;
+  const reduced=reduceMotion();
+  playMenu(overlay,[{opacity:0},{opacity:1}],{duration:reduced?100:160,easing:motionEase});
+  if(reduced)return;
+  const ease='cubic-bezier(.19,1,.22,1)';
+  if(logo){
+   const bounds=overlay.getBoundingClientRect();
+   const x=logo.left+logo.width/2-bounds.left,y=logo.top+logo.height/2-bounds.top;
+   const radius=Math.hypot(Math.max(x,bounds.width-x),Math.max(y,bounds.height-y));
+   const ring=document.createElement('span');
+   ring.className='arcade-ring';
+   ring.setAttribute('aria-hidden','true');
+   Object.assign(ring.style,{width:2*radius+'px',left:x-radius+'px',top:y-radius+'px'});
+   overlay.prepend(ring);
+   const wave=playMenu(ring,[
+    {transform:'scale('+logo.width/(2*radius)+')',opacity:1},
+    {transform:'scale(.48)',opacity:.66,offset:.46},
+    {transform:'scale(1.05)',opacity:0}
+   ],{duration:320,easing:'cubic-bezier(.33,.04,.48,1)'});
+   wave.finished.then(()=>ring.remove(),()=>ring.remove());
+  }
+  tiles.forEach((tile,i)=>{
+   const angle=(i-1)*4;
+   playMenu(tile,[
+    {transform:'translateY(10px) rotate('+angle+'deg)',opacity:0},
+    {transform:'translateY(0) rotate(0deg)',opacity:1}
+   ],{duration:220,delay:i*45,easing:ease,fill:'backwards'});
+  });
+ }
+ motionPreference?.addEventListener?.('change',stopMenuEffects);
 
  function setLoading(loading){
   for(const tile of tiles)tile.disabled=loading;
  }
 
- function openMenu(){
-  if(overlay.open||!canOpen())return;
+ function openMenu(keyboard=false){
+  if(!canOpen())return;
+  if(closing){
+   closing.cancel();
+   closing=undefined;
+   overlay.close();
+  }
+  if(overlay.open)return;
   if(!history.state?.ifmArcades)history.pushState({...history.state,ifmArcades:true},'');
+  const logo=$(logoSelector)?.getBoundingClientRect();
   overlay.showModal();
+  menu.hidden=false;
   menu.querySelector('.game-tile').focus({preventScroll:true});
+  revealMenu(logo,keyboard);
  }
 
- function closeOverlay(){
-  if(!overlay.open)return;
+ function closeOverlay(instant=false){
+  if(!overlay.open||closing)return;
   gameLoad?.abort();
   gameLoad=undefined;
   setLoading(false);
@@ -2715,14 +2861,25 @@ if ('serviceWorker' in navigator) {
   hint.textContent='';
   frame?.remove();
   frame=undefined;
-  menu.hidden=false;
-  overlay.close();
-  taps=0;
-  $(logoSelector)?.focus({preventScroll:true});
+  const opacity=getComputedStyle(overlay).opacity;
+  stopMenuEffects();
+  const finish=()=>{
+   overlay.close();
+   closing?.cancel();
+   closing=undefined;
+   menu.hidden=false;
+   taps=0;
+   $(logoSelector)?.focus({preventScroll:true});
+  };
+  if(instant||!overlay.animate||document.hidden){finish();return}
+  closing=overlay.animate([{opacity},{opacity:0}],{duration:reduceMotion()?100:150,easing:motionEase,fill:'both'});
+  const effect=closing;
+  effect.finished.then(()=>{if(closing===effect)finish()},()=>{});
  }
 
- function dismiss(){
-  closeOverlay();
+ function dismiss(event){
+  if(!overlay.open||closing)return;
+  closeOverlay(event?.detail===0);
   if(history.state?.ifmArcades)history.back();
  }
 
@@ -2736,13 +2893,13 @@ if ('serviceWorker' in navigator) {
   }
   if(++taps===5){
    taps=0;
-   openMenu();
+   openMenu(event.detail===0);
   }
  });
  menu.addEventListener('click',async event=>{
   const tile=event.target.closest?.('[data-game]');
   const key=tile?.dataset.game;
-  if(frame||gameLoad||!Object.hasOwn(games,key))return;
+  if(closing||frame||gameLoad||!Object.hasOwn(games,key))return;
   const game=games[key];
   const request=new AbortController();
   gameLoad=request;
@@ -2773,6 +2930,7 @@ if ('serviceWorker' in navigator) {
    frame.setAttribute('sandbox','allow-scripts');
    frame.allow='autoplay';
    frame.srcdoc=html;
+   stopMenuEffects();
    overlay.append(frame);
    menu.hidden=true;
    closeButton.focus({preventScroll:true});
@@ -2792,7 +2950,7 @@ if ('serviceWorker' in navigator) {
  closeButton.addEventListener('click',dismiss);
  overlay.addEventListener('cancel',event=>{
   event.preventDefault();
-  dismiss();
+  dismiss({detail:0});
  });
  window.addEventListener('message',event=>{
   if(frame && event.source===frame.contentWindow && event.data==='ifm:arcades:close')dismiss();
