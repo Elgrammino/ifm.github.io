@@ -1,10 +1,10 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-115';
+const CACHE = PREFIX + 'app-116';
 const ASSETS = [
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css','./assets/css/components.css',
- './assets/games/catoff.html','./assets/games/myra.html',
+ './assets/games/catoff.html','./assets/games/myra.html','./assets/games/pawlevov.html','./assets/games/pawlevov-atlas.png',
  './assets/install/particles.js',
  './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/content-editor.js','./assets/js/portrait-editor.js','./assets/vendor/moveable/moveable.min.js','./assets/js/transitions.js','./assets/js/delight.js','./assets/js/card-surfaces.js',
  './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js','./assets/js/push-config.js','./assets/js/push.js',

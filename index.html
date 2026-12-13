@@ -543,6 +543,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
  <div id="games-menu">
   <button class="game-tile" type="button" data-game="catoff">KOToff</button>
   <button class="game-tile" type="button" data-game="myra">МУРataef</button>
+  <button class="game-tile" type="button" data-game="pawlevov">PAWlevov</button>
   <p id="games-hint" role="status" hidden></p>
  </div>
 </dialog>
@@ -1088,7 +1089,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v115</p></details></section>`;
+ <p class="app-version">v116</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -2686,7 +2687,8 @@ if ('serviceWorker' in navigator) {
  const tiles=menu.querySelectorAll('[data-game]');
  const games={
   catoff:{title:'KOToff',url:'assets/games/catoff.html'},
-  myra:{title:'МУРataef',url:'assets/games/myra.html'}
+  myra:{title:'МУРataef',url:'assets/games/myra.html'},
+  pawlevov:{title:'PAWlevov',url:'assets/games/pawlevov.html',atlas:'assets/games/pawlevov-atlas.png'}
  };
  const logoSelector='#v .hero .ifm-mark';
  const canOpen=()=>tab==='home'&&document.body.classList.contains('app-ready')&&
@@ -2751,7 +2753,19 @@ if ('serviceWorker' in navigator) {
    // The app reads its own cache before passing the self-contained game to an opaque-origin frame.
    const response=await fetch(game.url,{signal:request.signal});
    if(!response.ok)throw Error('Game unavailable');
-   const html=await response.text();
+   let html=await response.text();
+   if(game.atlas){
+    const artwork=await fetch(game.atlas,{signal:request.signal});
+    if(!artwork.ok)throw Error('Game artwork unavailable');
+    const blob=await artwork.blob();
+    const encoded=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);
+     reader.onerror=()=>reject(reader.error);
+     reader.readAsDataURL(blob);
+    });
+    html=html.replace('__PAW_ATLAS__',encoded);
+   }
    if(gameLoad!==request)return;
    frame=document.createElement('iframe');
    frame.id='games-frame';
