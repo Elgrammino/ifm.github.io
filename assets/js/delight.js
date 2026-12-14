@@ -71,7 +71,7 @@
   function stopNotices() {
     for (const el of portals.keys()) stopNotice(el);
   }
-  function showNotice(el, compact = false) {
+  function showNotice(el, compact = false, navigation = false) {
     stopNotice(el);
     if (!el?.animate || document.hidden || !el.isConnected) return;
     const rect = el.getBoundingClientRect();
@@ -82,7 +82,9 @@
     }
     const duration = compact ? 640 : 890;
     const canvas = document.createElement('canvas');
-    const radius = Math.max(19,rect.height*.515);
+    // The active tab's raised curve extends above the bar's layout box.
+    const extra = navigation ? 27 : 0;
+    const radius = Math.max(19,(rect.height+extra)*.515);
     const startRadius = Math.min(24,radius*.9);
     const side = Math.ceil(radius*3+12);
     const draw = IFMParticles.noticePainter(canvas,side,side);
@@ -91,13 +93,13 @@
     canvas.setAttribute('aria-hidden','true');
     Object.assign(canvas.style,{
       width:side+'px',height:side+'px',left:(rect.left-side/2)+'px',
-      top:(rect.top+rect.height/2-side/2)+'px'
+      top:(rect.top+(rect.height-extra)/2-side/2)+'px'
     });
     body.append(canvas);
     // Keep the text at rest. The moving rim is the right edge of the reveal.
     const sweep = 'cubic-bezier(.36,.03,.22,1)';
-    const shut = 'inset(0 100% 0 0 round 14px)';
-    const open = 'inset(0 0% 0 0 round 14px)';
+    const shut = navigation ? 'inset(-27px 100% 0 0)' : 'inset(0 100% 0 0 round 14px)';
+    const open = navigation ? 'inset(-27px 0% 0 0)' : 'inset(0 0% 0 0 round 14px)';
     const animation = el.animate([
       {clipPath:shut},{clipPath:shut,offset:.34,easing:sweep},
       {clipPath:open,offset:.88},{clipPath:open}
@@ -109,7 +111,7 @@
     const clamp = n => Math.max(0,Math.min(1,n));
     const smooth = n => n*n*(3-2*n);
     function paint(now) {
-      if (!el.isConnected || el.hidden || el.inert) {finish();return}
+      if (!el.isConnected || el.hidden || (el.inert && !navigation)) {finish();return}
       const p = clamp((animation.currentTime || 0)/duration);
       const turn = smooth(clamp((p-.16)/.18));
       const phase = Math.min(clamp(p/.19),clamp((1-p)/.12));
@@ -117,11 +119,12 @@
       draw(phase,size,phase*(compact ? .74 : .88),now,1-.82*turn);
       state.frame = requestAnimationFrame(paint);
     }
-    const start='translateX('+Math.max(0,startRadius+4-rect.left)+'px)';
-    const end='translateX('+rect.width+'px)';
+    const start='translateX('+(navigation ? startRadius+7 : Math.max(0,startRadius+4-rect.left))+'px)';
+    const inset=navigation ? radius*.23 : 0;
+    const end='translateX('+(rect.width-inset)+'px)';
     canvas.animate([
       {transform:start},{transform:start,offset:.16,easing:'ease-in-out'},
-      {transform:'translateX(0px)',offset:.34,easing:sweep},
+      {transform:'translateX('+inset+'px)',offset:.34,easing:sweep},
       {transform:end,offset:.88},{transform:end}
     ],{duration,fill:'both'});
     state.frame = requestAnimationFrame(paint);

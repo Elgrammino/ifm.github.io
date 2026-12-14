@@ -16,9 +16,96 @@
     const u = (low + high) / 2;
     return u * u * (3 - 2 * u);
   }
-  const sealDuration = 230, loadingDecay = 385;
-  const emergeEnd = 520, travelStart = 620, floorArrival = 1530;
-  const scanEnd = 2700, portalGone = 3150, homeArrival = 3900;
+  // "Time reversed". A stationary field pops into view before it has a destination.
+  // Read the same SVG used by the live header once, at a resolution independent of DPR.
+  function makeDust(splash, image) {
+    const field = document.createElement('canvas');
+    const ctx = field.getContext('2d');
+    if (!ctx) return;
+    field.className = 'launch-dust';
+    field.setAttribute('aria-hidden','true');
+    splash.insertBefore(field, splash.querySelector('.launch-logo'));
+    let seed = 2027;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const grains = Array.from({length:2200}, (_,i) => {
+      const angle = random() * Math.PI * 2;
+      const depth = random();
+      return {
+        x:random(), y:random(), dx:Math.cos(angle), dy:Math.sin(angle),
+        size:.65 + depth * depth * 1.65, light:.32 + .65 * random(),
+        delay:random() * 145, start:random() * .23, span:.5 + random() * .095,
+        color:i%17===0?'#d9ff7d':i%19===0?'#cc97ff':i%3?'#ffc35c':'#fff1c5',
+        glint:i%59===0, phase:random()*6.28, tx:0, ty:0
+      };
+    });
+    function sample() {
+      if (!image.naturalWidth) return;
+      const mask = document.createElement('canvas');
+      const n = mask.width = mask.height = 256;
+      const g = mask.getContext('2d');
+      if (!g) return;
+      g.drawImage(image,0,0,n,n);
+      const pixels = g.getImageData(0,0,n,n).data;
+      const points = [];
+      for(let i=0;i<n*n;i++) if(pixels[4*i+3]>128) points.push(i);
+      if(!points.length)return;
+      for(const grain of grains) {
+        const point = points[Math.floor(random()*points.length)];
+        grain.tx = (point%n+.5)/n-.5;
+        grain.ty = (Math.floor(point/n)+.5)/n-.5;
+      }
+    }
+    if(image.complete) sample();
+    else image.addEventListener('load',sample,{once:true});
+    function resize(width,height) {
+      const scale = Math.min(devicePixelRatio||1,2,Math.sqrt(840000/(width*height)));
+      field.width = Math.round(width*scale);
+      field.height = Math.round(height*scale);
+      ctx.setTransform(scale,0,0,scale,0,0);
+    }
+    // Atlas 04: slight overshoot, short counter-movement and rest.
+    const pop = Array.from({length:631},(_,ms)=>{
+      const p=ms/630;
+      return p<.62 ? mix(.48,1.16,glide(p/.62)) :
+        p<.83 ? mix(1.16,.97,glide((p-.62)/.21)) : mix(.97,1,glide((p-.83)/.17));
+    });
+    function draw(ms, gather, geometry) {
+      const {cx,cy,markSize} = geometry;
+      const fade = 1-glide(phase(gather,.855,1));
+      ctx.clearRect(0,0,cx*2,cy*2);
+      ctx.globalCompositeOperation='lighter';
+      const bend = Math.min(cx,cy)*.52;
+      for(const g of grains) {
+        const age = ms-g.delay;
+        if(age<=0)continue;
+        const p = phase(gather,g.start,g.start+g.span);
+        const u = p*p*p*(10+p*(6*p-15));
+        const arc = 4*u*(1-u)*bend;
+        const x = mix(g.x*cx*2,cx+g.tx*markSize,u)+arc*g.dx;
+        const y = mix(g.y*cy*2,cy+g.ty*markSize,u)+arc*g.dy;
+        const r = pop[Math.min(630,Math.floor(age))]*mix(g.size,1.85,u);
+        ctx.fillStyle = g.color;
+        ctx.globalAlpha = fade*phase(age,0,290)*g.light*(.83+.17*Math.sin(ms*.006+g.phase));
+        ctx.fillRect(x-r/2,y-r/2,r,r);
+        if(!g.glint && g.size>1.72 && u<.96) {
+          ctx.globalAlpha *= .12*(1-u);
+          ctx.fillRect(x-1.5*r,y-1.5*r,3*r,3*r);
+        }
+        if(g.glint && u<.95) {
+          ctx.globalAlpha *= (1-u)*.55;
+          ctx.fillRect(x-r*3,y-.4,6*r,.8);
+          ctx.fillRect(x-.4,y-r*3,.8,6*r);
+          ctx.globalAlpha *= .23;
+          ctx.beginPath();ctx.arc(x,y,r*2.7,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+    return {resize,draw,remove:()=>field.remove()};
+  }
+  const sealDuration = 1500, loadingDecay = 435;
+  const travelStart = 270, floorArrival = 1170;
+  const scanEnd = 2290, portalGone = 2680, homeArrival = 3380;
+  const navStart = 2940, end = navStart + 920;
   window.IFMLaunch = (splash, reveal) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const particles = window.IFMParticles;
@@ -35,6 +122,8 @@
     const origin = current.parentElement;
     const started = performance.now();
     const home = scene.querySelector('.launch-card');
+    let dust = makeDust(splash, logo.querySelector('img'));
+    let navStarted = false;
 
     let frame = 0, mediaTimeout = 0, ending = false;
     let bounds, openingGeometry, dock, live, sealStart, sealFrom, staged = false;
@@ -46,6 +135,7 @@
     function fit() {
       bounds = splash.getBoundingClientRect();
       openingGeometry = particles.introGeometry(bounds.width, bounds.height);
+      dust?.resize(bounds.width,bounds.height);
     }
 
     function measureLive() {
@@ -78,6 +168,8 @@
       ending = true;
       cancelAnimationFrame(frame);
       clearTimeout(mediaTimeout);
+      dust?.remove();
+      window.IFMNotice?.stop(nav);
       if (staged) origin.append(current);
       const mark = appReady && current.querySelector('.hero .ifm-mark');
       if (mark && logo.querySelector('.live-portal')) {
@@ -146,7 +238,14 @@
         mix(distant.y, live.y, settle) + 'px,0) scale(' + mix(distant.scale, 1, settle) + ')';
       scene.style.clipPath = t < scanEnd ? 'inset(' + Math.max(0, edge) + 'px 0 0)' : 'none';
       if (t >= portalGone) {
-        if (!document.body.classList.contains('launch-reveal')) document.body.classList.add('launch-reveal');
+        // Only the event ticket passes through the main portal. The header and
+        // secondary content settle into their actual positions afterwards.
+        home.style.setProperty('--launch-context',glide(phase(t,portalGone+120,homeArrival)));
+        if (!navStarted && t >= navStart) {
+          navStarted = true;
+          document.body.classList.add('launch-reveal');
+          window.IFMNotice?.show(nav,false,true);
+        }
         const reveal = glide(phase(t, portalGone, homeArrival));
         background.style.opacity = 1 - reveal;
         skip.style.opacity = 1 - easeOutCubic(phase(t, portalGone, portalGone + 320));
@@ -162,15 +261,17 @@
     function tick(now) {
       const seal = sealStart === undefined ? 0 : phase(now, sealStart, sealStart + sealDuration);
       const elapsed = seal === 1 ? now - sealStart - sealDuration : 0;
-      const t = Math.min(elapsed, homeArrival);
+      const t = Math.min(elapsed, end);
       const {cx, cy, r:radius, markSize:centerSize} = openingGeometry;
-      const emerge = phase(t, 0, emergeEnd);
+      if (dust && seal < 1) dust.draw(Math.max(0,now-started),seal,openingGeometry);
+      else if (dust) {dust.remove();dust=null}
+      const emerge = glide(phase(seal,.845,.995));
       // The mark leaves its original center only once, straight to the live header.
       const travel = glide(phase(t, travelStart, floorArrival));
-      logo.style.opacity = Math.sin(emerge * Math.PI / 2);
+      logo.style.opacity = emerge;
       particles.positionMark(logo, mix(cx, dock ? dock.x - bounds.left : cx, travel),
         mix(cy, dock ? dock.y - bounds.top : cy, travel),
-        mix(mix(centerSize * .9, centerSize, easeOutCubic(emerge)), dock?.size ?? 52, travel), centerSize);
+        mix(centerSize, dock?.size ?? 52, travel), centerSize);
       status.style.opacity = 1 - easeOutCubic(seal);
 
       const scanRadius = Math.min(bounds.width * .38, bounds.height * .34, 214);
@@ -185,21 +286,21 @@
       const floor = distant ? Math.max(bottom, distant.y + live.height * scale - rimEdge + 4) : bottom;
       const ceiling = distant ? Math.min(bounds.height * .18, distant.y - rimEdge - 4)
         : bounds.height * .18;
-      const tilt = glide(phase(t, travelStart, 1240));
-      const descent = glide(phase(t, 820, floorArrival));
+      const tilt = glide(phase(t, travelStart, 910));
+      const descent = glide(phase(t, 455, floorArrival));
       const scan = glide(phase(t, floorArrival, scanEnd));
       const ringY = mix(mix(cy, floor, descent), ceiling, scan);
       const rx = mix(radius, scanRadius, tilt);
       const ry = mix(radius, scanRim, tilt);
       // Match the loading arc's speed at the seam, then bring it to rest at closure.
-      const sealVelocity = (.94 - sealFrom) * sealDuration / loadingDecay;
+      const sealVelocity = Math.min(2*(1-sealFrom),(.94 - sealFrom) * sealDuration / loadingDecay);
       const opening = seal > 0
         ? mix(sealFrom, 1, seal * seal * (3 - 2 * seal)) + sealVelocity * seal * (1 - seal) ** 2
         : loadingArc(now);
       const closing = glide(phase(t, scanEnd, portalGone));
       const progress = opening * (1 - closing);
       const fade = 1 - glide(phase(t, scanEnd + 90, portalGone));
-      const small = glide(phase(t, portalGone, homeArrival));
+      const small = glide(phase(t, floorArrival, floorArrival+580));
 
       if (distant && t >= floorArrival) revealHome(t, ringY + rimEdge, distant);
       if (ending) return;
@@ -208,7 +309,7 @@
         ...openingGeometry, cy:ringY, r:rx, aspect:ry / rx, progress,
         opacity:Math.min(1, opening * 5) * fade
       } : null, now);
-      if (elapsed >= homeArrival) { finish(); return; }
+      if (elapsed >= end) { finish(); return; }
       frame = requestAnimationFrame(tick);
     }
 
@@ -227,7 +328,7 @@
       if (ending) return;
       if (document.hidden || reduce.matches || !measureLive()) { finish(); return; }
       anchorObserver.observe(scroller);
-      sealStart = Math.max(started + 650, performance.now());
+      sealStart = Math.max(started + 815, performance.now());
       sealFrom = loadingArc(sealStart);
       skip.hidden = false;
       skip.addEventListener('click', () => {

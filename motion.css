@@ -39,17 +39,9 @@
 .launch-card .portrait-shine::before { animation-play-state:paused; }
 .launch-card #v { opacity:1; transition:none; }
 .launch-card .hero .ifm-mark { visibility:hidden; }
-.launch-reveal #nv {
-  opacity:1; transition:none;
-  animation:launch-nav-in 520ms var(--nav-ease) 170ms backwards;
-}
-@keyframes launch-nav-in {
-  from { transform:translate3d(0,calc(100% + 28px),0); opacity:0; }
-  to { transform:translate3d(0,0,0); opacity:1; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .launch-reveal #nv { animation:none; }
-}
+.launch-dust {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.launch-card .home-view > :not(.ann) {opacity:var(--launch-context,0)}
+.loading.launch-reveal #nv {opacity:1;transition:none;z-index:31}
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
 
