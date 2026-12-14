@@ -45,6 +45,26 @@
       float detail=cloud(flow*1.42+vec2(fold*1.9,fold*1.3-t*.11));
       return mask*smoothstep(.29,.77,mix(fold,detail,.53));
     }
+    #ifdef PORTRAIT
+    uniform sampler2D artwork;
+    void main() {
+      vec2 uv=gl_FragCoord.xy/resolution;
+      float t=seconds;
+      vec2 p=uv*3.4;
+      float curl=cloud(p+vec2(.11*t,-.17*t));
+      float eddy=cloud(p.yx+vec2(.19*t,-.09*t)+curl*1.35);
+      vec2 flow=vec2(curl,eddy)-.5;
+      vec2 drift=vec2(.014*sin(t*.71),.012*cos(t*.54));
+      // Deform the whole IFM artwork, leaving the foreground type and photo untouched.
+      vec2 st=(uv-.5)*.928+.5+flow*.108+drift;
+      vec3 ink=texture(artwork,st).rgb;
+      float vapor=cloud(p*1.45+flow*2.35-vec2(0.,t*.27));
+      vec3 tint=mix(vec3(.32,.68,.14),vec3(.50,.19,.82),smoothstep(.26,.74,uv.x+flow.x*.32));
+      vec3 lit=ink*(.87+.34*eddy)+tint*smoothstep(.35,.8,vapor)*.22;
+      vec4 veil=mix(vec4(.094,.047,.165,.66),vec4(.067,.043,.094,.43),uv.y);
+      pixel=vec4(mix(lit,veil.rgb,veil.a),1.);
+    }
+    #else
     void main() {
       vec2 surface=gl_FragCoord.xy/resolution;
       vec2 uv=surface;
@@ -89,9 +109,11 @@
       vec3 vapor=min(mix(resting,tint,front*(.55+.33*curl)),ceiling);
       float alpha=coverage*smoothstep(0.,.11,spread)*mix(.79,1.,smoothstep(.60,1.,spread));
       pixel=vec4(vapor,alpha);
-    }`;
+    }
+    #endif
+    `;
 
-  function makeRenderer(target, detail = false) {
+  function makeRenderer(target, detail = false, art = null) {
     const gl = target.getContext('webgl2', {
       alpha: detail, premultipliedAlpha: false, antialias: false,
       depth: false, stencil: false, powerPreference: 'low-power'
@@ -109,7 +131,8 @@
     }
 
     const vertex = compile(gl.VERTEX_SHADER, vertexSource);
-    const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+    const fragment = compile(gl.FRAGMENT_SHADER, art ?
+      fragmentSource.replace('#version 300 es','#version 300 es\n#define PORTRAIT') : fragmentSource);
     const program = gl.createProgram();
     if (program && vertex && fragment) {
       gl.attachShader(program, vertex);
@@ -129,6 +152,14 @@
     const focus = gl.getUniformLocation(program, 'focus');
     const spread = gl.getUniformLocation(program, 'spread');
     gl.useProgram(program);
+    if(art) {
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    }
     return {
       resize() {
         const width = Math.max(1, target.clientWidth);
@@ -142,7 +173,11 @@
         gl.viewport(0, 0, target.width, target.height);
         gl.uniform2f(resolution, target.width, target.height);
       },
-      draw(time, x = .5, y = .5, focusAmount = 0, spreadAmount = -1) {
+      draw(time, x = .5, y = .5, focusAmount = 0, spreadAmount = -1, size = 0) {
+        if(size) {
+          gl.viewport(0,0,size,size);
+          gl.uniform2f(resolution,size,size);
+        }
         gl.uniform1f(seconds, time);
         gl.uniform2f(origin, x, y);
         gl.uniform1f(focus, focusAmount);
@@ -159,6 +194,88 @@
   document.getElementById('sh')?.addEventListener('scroll', () => {
     detailScrollUntil = performance.now() + 150;
   }, {passive:true});
+  // One shared texture and shader. Keep the last frame in each visible portrait
+  // so dragging never requires a shader pass, readback or a new WebGL context.
+  function watchPortraits() {
+    const view=document.getElementById('v'), sheet=document.getElementById('sh');
+    if(!view || !sheet || !window.IntersectionObserver)return;
+    const source=document.createElement('canvas'), art=new Image();
+    const visible=new Set(), states=new Map();
+    let painter, job=0, failed=false;
+    source.width=source.height=240;
+    function wake() {
+      if(!job && visible.size && !document.hidden && !reduced.matches && !failed)
+        job=requestAnimationFrame(paint);
+    }
+    function paint(now) {
+      job=0;
+      if(document.hidden || reduced.matches || !visible.size || failed)return;
+      if(!art.src){art.src='assets/participants/ifm-background.webp';return}
+      if(!art.naturalWidth)return;
+      wake();
+      const body=document.body;
+      if(body.matches('.loading,.tab-moving,.sheet-moving,.sheet-leaving') || now<detailScrollUntil)return;
+      const inSheet=body.classList.contains('sheet-open');
+      // Spread the catalogue over frames instead of uploading the whole grid at once.
+      let budget=2;
+      for(const node of visible) {
+        const state=states.get(node);
+        if(!state || state.inSheet!==inSheet || now<state.next)continue;
+        if(state.cell && (!state.cell.classList.contains('is-current') || state.cell.parentElement?.hasAttribute('data-moving')))continue;
+        if(!painter) {
+          try {painter=makeRenderer(source,false,art)} catch {painter=null}
+          if(!painter){failed=true;return}
+        }
+        const size=node.width;
+        // Resume from the displayed frame after a drag, scroll or background tab.
+        if(state.last)state.phase+=Math.min(.11,(now-state.last)*.001)*state.rate;
+        state.last=now;
+        painter.draw(state.phase,.5,.5,0,-1,size);
+        state.ctx.drawImage(source,0,source.height-size,size,size,0,0,size,size);
+        if(!node.hasAttribute('data-live'))node.setAttribute('data-live','');
+        state.next=now+(state.inSheet?48:76);
+        visible.delete(node);
+        visible.add(node);
+        if(!--budget)break;
+      }
+    }
+    art.onload=wake;
+    source.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();failed=true;painter=null;
+    });
+    source.addEventListener('webglcontextrestored',()=>{failed=false;wake()});
+    const observer=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries) {
+        if(isIntersecting && states.has(target) && target.isConnected)visible.add(target);
+        else visible.delete(target);
+      }
+      wake();
+    });
+    function scan(root) {
+      for(const node of states.keys())if(!node.isConnected){
+        observer.unobserve(node);visible.delete(node);states.delete(node);
+      }
+      for(const node of root.querySelectorAll('canvas.portrait-haze')) {
+        if(states.has(node))continue;
+        const seed=Number(node.dataset.seed);
+        const ctx=node.getContext('2d');
+        if(!ctx)continue;
+        states.set(node,{ctx,cell:node.closest('.speaker-cell'),inSheet:sheet.contains(node),
+          phase:(seed%997)*.113,rate:.86+((seed>>>12)%40)/100,next:0});
+        observer.observe(node);
+      }
+    }
+    for(const root of [view,sheet]) {
+      scan(root);
+      new MutationObserver(records=>{
+        if(records.some(r=>r.target===root || r.target.classList?.contains('speaker-deck')))scan(root);
+      }).observe(root,{childList:true,subtree:true});
+    }
+    document.addEventListener('visibilitychange',wake);
+    reduced.addEventListener?.('change',wake);
+    window.addEventListener('pageshow',wake);
+  }
+  watchPortraits();
   const duration = 1560;
   const revealDelay = 470;
   const revealDuration = 820;
@@ -238,8 +355,8 @@
       }
     }
     const interval = state.phase === 'idle' ? 42 : 1000 / 60;
-    if (transitionRenderer && (state.phase !== 'idle' || now >= detailScrollUntil) &&
-        now - state.last + 1 >= interval) {
+    if (transitionRenderer && now - state.last + 1 >= interval &&
+        (state.phase !== 'idle' || (now >= detailScrollUntil && !document.querySelector('#sh .speaker-deck[data-moving]')))) {
       const direction = state.phase === 'out' ? -1 : 1;
       state.flow += direction * Math.min(.09, Number.isFinite(state.last) ? (now - state.last) / 1000 : 0);
       drawTransition(state);

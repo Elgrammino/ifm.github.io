@@ -1,6 +1,7 @@
 // Finger-driven depth only. No device sensors or permissions.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ru'):null;
   window.IFMSpeakerDeck = function mountSpeakerDeck(root, list, index, artwork, select) {
     if (!root || index < 0 || list.length < 2) return;
     const swipe = window.IFMSwipe;
@@ -9,6 +10,41 @@
     const wrap = i => (i % list.length + list.length) % list.length;
     let cells = [deck.firstElementChild], position = 0, drag, glide, drawFrame;
     cells[0].slotIndex = 0;
+    const identity=root.querySelector('.speaker-identity'), info=root.querySelector('.speaker-info');
+    let infoMotion;
+    function reveal(first=false) {
+      if(reduced.matches)return;
+      const title=identity.querySelector('h1'), text=title.textContent;
+      const delay=first?(window.IFMMist?.timings.revealDelay||0)+130:0;
+      identity.style.setProperty('--arrival',delay+'ms');
+      identity.classList.add('is-revealing');
+      infoMotion?.cancel();
+      infoMotion=info.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],
+        {duration:340,delay:delay+165,fill:'backwards',easing:'cubic-bezier(.19,1,.22,1)'});
+      // Keep grapheme clusters (combining accents and emoji) intact.
+      const chars=segmenter ? Array.from(segmenter.segment(text),part=>part.segment) : Array.from(text);
+      if(chars.length>70)return;
+      const step=Math.min(53,295/Math.max(1,chars.length-1));
+      let i=0;
+      title.setAttribute('aria-label',text);
+      const content=document.createDocumentFragment();
+      let word;
+      for(const letter of chars) {
+        if(!letter.trim()){content.append(letter);word=null;continue}
+        if(!word){
+          word=document.createElement('span');
+          word.className='speaker-word';
+          word.setAttribute('aria-hidden','true');
+          content.append(word);
+        }
+        const glyph=document.createElement('span');
+        glyph.className='speaker-letter';
+        glyph.textContent=letter;
+        glyph.style.setProperty('--lag',Math.round(i++*step)+'ms');
+        word.append(glyph);
+      }
+      title.replaceChildren(content);
+    }
     function populate() {
       for (let offset=-2; offset<=2; offset++) {
         if (cells.some(cell => cell.slotIndex === offset)) continue;
@@ -16,17 +52,18 @@
         cell.className = 'speaker-cell';
         cell.slotIndex = offset;
         cell.innerHTML = artwork(list[wrap(index+offset)]);
+        fitPortraitNames(cell);
         deck.append(cell);
         cells.push(cell);
       }
       cells.sort((a,b)=>a.slotIndex-b.slotIndex);
       for (const cell of cells) {
         cell.classList.toggle('is-current', cell.slotIndex === 0);
+        if(cell.portrait)continue;
         cell.portrait=cell.firstElementChild;
         cell.photo=cell.querySelector('img');
         cell.name=cell.querySelector('.speaker-portrait-name');
       }
-      fitPortraitNames(deck);
     }
     function layers(cell, at) {
       const d=cell.slotIndex-at, a=Math.min(1,Math.abs(d));
@@ -41,7 +78,7 @@
     function dotStyle(i,at) {
       const diff=Math.abs(i-index-at);
       const amount=1-Math.min(1,diff,Math.abs(diff-list.length));
-      return {transform:'scaleX('+(1+1.65*amount)+')',opacity:.8+.2*amount};
+      return {transform:'scaleX('+(1+1.4*amount)+')',opacity:.9+.1*amount};
     }
     function draw() {
       drawFrame=0;
@@ -51,7 +88,9 @@
         cell.style.zIndex=Math.round(100-40*a);
         if(a<=1.65) for(const [el,style] of layers(cell,position)) if(el)Object.assign(el.style,style);
       }
-      dots.forEach((dot,i)=>Object.assign(dot.style,dotStyle(i,position)));
+      for(const i of [wrap(index-1),index,wrap(index+1)])Object.assign(dots[i].style,dotStyle(i,position));
+      const alpha=1-Math.min(1,Math.max(0,Math.abs(position)-.22)*1.8);
+      identity.style.opacity=info.style.opacity=drag?.active?String(alpha):'';
     }
     function cancelGlide() {
       if(!glide)return;
@@ -59,19 +98,25 @@
       position=glide.start*(1-progress);
       for(const animation of glide.animations)animation.cancel();
       glide=null;
+      deck.removeAttribute('data-moving');
     }
     function settle(velocity,width) {
       const distance=position*width;
-      if(reduced.matches || Math.abs(distance)<.5 || !deck.animate){position=0;draw();return}
+      if(reduced.matches || Math.abs(distance)<.5 || !deck.animate){
+        deck.removeAttribute('data-moving');
+        position=0;draw();return;
+      }
+      deck.setAttribute('data-moving','');
       const options=swipe.settleOptions(width,distance,velocity);
       const animations=[];
       for(const cell of cells) {
         if(Math.abs(cell.slotIndex-position)>1.65 && Math.abs(cell.slotIndex)>1.65)continue;
         cell.style.visibility='visible';
         cell.style.zIndex=100-40*Math.abs(cell.slotIndex);
-        const poses=Array.from({length:9},(_,i)=>layers(cell,position*(1-i/8)));
-        poses[0].forEach(([el],i)=>{
-          if(el)animations.push(el.animate(poses.map(pose=>pose[i][1]),options));
+        const start=layers(cell,position), end=layers(cell,0);
+        start.forEach(([el,pose],i)=>{
+          if(el && (i===0 || pose.translate!==end[i][1].translate))
+            animations.push(el.animate([pose,end[i][1]],options));
         });
       }
       dots.forEach((dot,i)=>{
@@ -91,6 +136,7 @@
       drawFrame=0;
       cancelGlide();
       if(step) {
+        for(const i of [wrap(index-1),index,wrap(index+1)])dots[i].removeAttribute('style');
         window.IFMTransitions?.cancel();
         index=wrap(index+step);
         position-=step;
@@ -102,17 +148,27 @@
         });
         populate();
         select(list[index]);
+        reveal();
         updateControls();
         if(!reduced.matches)navigator.vibrate?.(7);
       }
       if(Math.abs(position)>1.65 || reduced.matches)position=0;
+      const previousOpacity=Number(identity.style.opacity||1);
       draw();
+      if(!step && !reduced.matches && previousOpacity<1) {
+        for(const el of [identity,info])el.animate([{opacity:previousOpacity},{opacity:1}],{duration:150,easing:'ease-out'});
+      }
       settle(velocity,width);
     }
+    let currentButton;
     function updateControls() {
-      Array.from(controls.children).forEach((el,i)=>el.setAttribute('aria-current',String(i===index)));
-      const current=controls.children[index];
-      controls.scrollLeft=current.offsetLeft-(controls.clientWidth-current.offsetWidth)/2;
+      currentButton?.removeAttribute('aria-current');
+      currentButton=controls.children[index];
+      currentButton.setAttribute('aria-current','true');
+      if(list.length>6)requestAnimationFrame(()=>{
+        if(controls.isConnected && controls.scrollWidth>controls.clientWidth)
+          controls.scrollLeft=currentButton.offsetLeft-(controls.clientWidth-currentButton.offsetWidth)/2;
+      });
     }
     const dots=list.map((s,i)=>{
       const button=document.createElement('button');
@@ -145,11 +201,12 @@
       const rect=deck.getBoundingClientRect();
       const card=cells[2].offsetWidth, width=card*.93+7;
       const interrupted=glide;
-      if(interrupted){cancelGlide();draw()}
+      if(interrupted){cancelGlide();deck.setAttribute('data-moving','')}
       const start=-position*width;
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,width,card,center:rect.left+rect.width/2,
         active:!!interrupted,interrupted,start,offset:start,direction:start<=0?1:-1,
         samples:[{x:e.clientX,time:e.timeStamp}]};
+      if(interrupted)draw();
       deck.setPointerCapture(e.pointerId);
     };
     function track(g,x) {
@@ -169,6 +226,7 @@
         if(axis!=='swipe')return;
         window.IFMTransitions?.cancel();
         g.active=true;
+        deck.setAttribute('data-moving','');
       }
       swipe.sample(g,e);
       track(g,e.clientX);
@@ -192,11 +250,13 @@
       cancelAnimationFrame(drawFrame);
       drawFrame=0;
       cancelGlide();
+      deck.removeAttribute('data-moving');
       position=0;
       draw();
     };
     populate();
     draw();
     updateControls();
+    reveal(true);
   };
 })();

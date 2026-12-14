@@ -421,18 +421,34 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-portrait--detail { border-radius:20px; }
 .speaker-dots {
   position:relative; display:flex; align-items:center; overflow-x:auto; scrollbar-width:none;
-  width:fit-content; max-width:calc(100% - 32px); margin:auto; overscroll-behavior-x:contain;
+  width:calc(100% - 32px); margin-inline:auto; overscroll-behavior-x:contain;
 }
 .speaker-dots::-webkit-scrollbar { display:none; }
 .speaker-dots button {
-  appearance:none; -webkit-appearance:none; display:flex; justify-content:center; align-items:center;
-  flex:0 0 clamp(28px,8vw,36px); height:48px; border:none; padding:0; background:none;
+  appearance:none; -webkit-appearance:none; display:grid; place-items:center;
+  flex:none; width:clamp(32px,9vw,44px); height:48px; border:none; padding:0; background:none;
 }
+.speaker-dots button:first-child {margin-left:auto}
+.speaker-dots button:last-child {margin-right:auto}
 .speaker-dots button span {
-  display:block; width:8px; height:8px; border-radius:999px; background:#d0bbdf;
+  opacity:.9; display:block; width:10px; height:10px; border-radius:999px; background:#decaee;
   pointer-events:none; transform-origin:center;
 }
-.speaker-dots button[aria-current=true] span { background:var(--gold); box-shadow:0 0 6px #f4c57859; }
+.speaker-dots button[aria-current=true] span { background:var(--gold); box-shadow:0 0 8px #f4c57873; }
+.speaker-word {display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.speaker-letter {display:inline-block}
+@media (prefers-reduced-motion:no-preference) {
+ .speaker-letter,.speaker-identity.is-revealing p {
+   animation:speaker-arrive 480ms cubic-bezier(.19,1,.22,1) backwards;
+   animation-delay:calc(var(--arrival,0ms) + var(--lag,0ms));
+ }
+ .speaker-letter {--drop:-.82em}
+ .speaker-identity.is-revealing p {--lag:115ms}
+}
+@keyframes speaker-arrive {
+ from {opacity:0;transform:translateY(var(--drop,-8px))}
+ to {opacity:1;transform:translateY(0)}
+}
 .speaker-deck img { -webkit-user-drag:none; }
 .speaker-identity h1 { margin-top:0; }
 .speaker-slot { display:flex; align-items:flex-start; gap:8px; margin-bottom:16px; }
@@ -450,30 +466,9 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-info > .cd { margin-inline:0; }
 .speaker-detail { position:relative; }
 
-/* Follow the smoke already painted around the portrait, behind its lettering. */
-.portrait-haze {
- position:absolute; inset:0; pointer-events:none; overflow:hidden;
- -webkit-mask-image:radial-gradient(ellipse 52% 51% at 50% 45%, transparent 35%,#000 62%,#000 79%,transparent 100%);
- mask-image:radial-gradient(ellipse 52% 51% at 50% 45%, transparent 35%,#000 62%,#000 79%,transparent 100%);
-}
-.portrait-haze::before,.portrait-haze::after {
- content:""; position:absolute; inset:0;
- background:url(../participants/ifm-background.webp) center / cover;
- transform-origin:50% 45%;
- -webkit-mask-image:conic-gradient(from var(--mist-facing), transparent 0deg,#000 65deg,#000 120deg,transparent 202deg);
- mask-image:conic-gradient(from var(--mist-facing), transparent 0deg,#000 65deg,#000 120deg,transparent 202deg);
- animation:portrait-mist-curl var(--mist-tempo) var(--mist-offset) ease-in-out infinite alternate;
-}
-.portrait-haze::after {
- -webkit-mask-image:conic-gradient(from calc(var(--mist-facing) + 171deg),transparent,#000 52deg,#000 127deg,transparent 211deg);
- mask-image:conic-gradient(from calc(var(--mist-facing) + 171deg),transparent,#000 52deg,#000 127deg,transparent 211deg);
- animation-direction:alternate-reverse;
- animation-duration:calc(var(--mist-tempo) + 2.7s);
-}
-@keyframes portrait-mist-curl {
- from {transform:rotate(var(--drift-a)) scale(.97);opacity:.28}
- to {transform:rotate(var(--drift-b)) scale(1.05);opacity:.53}
-}
-:is(.ifm-card[data-rim-visible=false],.sheet-open #app-scroll,.speaker-cell:not(.is-current),.launch-card,.sheet-mist-source,.portrait-flight) .portrait-haze::before,
-:is(.ifm-card[data-rim-visible=false],.sheet-open #app-scroll,.speaker-cell:not(.is-current),.launch-card,.sheet-mist-source,.portrait-flight) .portrait-haze::after {animation-play-state:paused}
+/* Opaque live mist replaces the still only once the first frame is ready. */
+.portrait-haze {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.portrait-haze[data-live] {opacity:1;transition:opacity .32s ease-out}
+.speaker-cell:not(.is-current) .portrait-shine::before,
+.speaker-deck[data-moving] .portrait-shine::before {animation-play-state:paused}
 @media (prefers-reduced-motion:reduce) { .portrait-haze {display:none} }

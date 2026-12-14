@@ -55,6 +55,8 @@
 
   function begin(image, from, to, destination, returning = false, duration = flightDuration) {
     const node = image.cloneNode(true);
+    const mist=image.querySelector('canvas.portrait-haze[data-live]');
+    if(mist)node.querySelector('canvas.portrait-haze').getContext('2d')?.drawImage(mist,0,0);
     node.classList.add('portrait-flight');
     node.setAttribute('inert','');
     node.setAttribute('aria-hidden','true');
@@ -122,7 +124,7 @@
     const flight = begin(origin,source.rect,to,target);
     const opening = active;
     hidePortraits(opening,origin,target);
-    animateBlocks(timing);
+    if (!sheet.querySelector('.speaker-deck')) animateBlocks(timing);
     Promise.all([flight.finished,sheetMotion.finished]).then(()=>{
       if (active !== opening) return;
       restorePortraits(opening);
