@@ -1,142 +1,202 @@
-/* IFM — swipe only the artwork. Keep the existing sheet, history and note store. */
-window.IFMSpeakerDeck = function mountSpeakerDeck(root, list, index, artwork, select) {
-  if (!root || index < 0 || list.length < 2) return;
+// Finger-driven depth only. No device sensors or permissions.
+(() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const deck = root.querySelector('.speaker-deck');
-  const controls = root.querySelector('.speaker-dots');
-  const counter = document.createElement('span');
-  counter.className='speaker-count';
-  counter.setAttribute('aria-hidden','true');
-  root.prepend(counter);
-  const wrap = i => (i % list.length + list.length) % list.length;
-  let cells = [deck.firstElementChild], position = 0, speed = 0, frame, last, drag;
-  cells[0].slotIndex = 0;
-  // Only keep the profiles visible now and just beyond the edges in the DOM.
-  function populate() {
-    for (let offset=-2; offset<=2; offset++) {
-      if (cells.some(cell => cell.slotIndex === offset)) continue;
-      const cell = document.createElement('span');
-      cell.className = 'speaker-cell';
-      cell.slotIndex = offset;
-      cell.innerHTML = artwork(list[wrap(index+offset)]);
-      deck.append(cell);
-      cells.push(cell);
+  window.IFMSpeakerDeck = function mountSpeakerDeck(root, list, index, artwork, select) {
+    if (!root || index < 0 || list.length < 2) return;
+    const swipe = window.IFMSwipe;
+    const deck = root.querySelector('.speaker-deck');
+    const controls = root.querySelector('.speaker-dots');
+    const wrap = i => (i % list.length + list.length) % list.length;
+    let cells = [deck.firstElementChild], position = 0, drag, glide, drawFrame;
+    cells[0].slotIndex = 0;
+    function populate() {
+      for (let offset=-2; offset<=2; offset++) {
+        if (cells.some(cell => cell.slotIndex === offset)) continue;
+        const cell = document.createElement('span');
+        cell.className = 'speaker-cell';
+        cell.slotIndex = offset;
+        cell.innerHTML = artwork(list[wrap(index+offset)]);
+        deck.append(cell);
+        cells.push(cell);
+      }
+      cells.sort((a,b)=>a.slotIndex-b.slotIndex);
+      for (const cell of cells) {
+        cell.classList.toggle('is-current', cell.slotIndex === 0);
+        cell.portrait=cell.firstElementChild;
+        cell.photo=cell.querySelector('img');
+        cell.name=cell.querySelector('.speaker-portrait-name');
+      }
+      fitPortraitNames(deck);
     }
-    cells.sort((a,b)=>a.slotIndex-b.slotIndex);
-    for (const cell of cells) cell.classList.toggle('is-current', cell.slotIndex === 0);
-    fitPortraitNames(deck);
-  }
-  function draw() {
-    for (const cell of cells) {
-      const d = cell.slotIndex-position, a = Math.min(1,Math.abs(d));
-      cell.style.visibility = Math.abs(d)>1.65 ? 'hidden' : 'visible';
-      cell.style.zIndex = Math.round(100-40*a);
-      cell.style.transform = 'translateX(calc('+d*93+'% + '+d*7+'px)) perspective(850px) rotateY('+(-23*d)+'deg) scale('+(1-.07*a)+')';
-      cell.style.opacity = 1-.27*a;
+    function layers(cell, at) {
+      const d=cell.slotIndex-at, a=Math.min(1,Math.abs(d));
+      const shift=reduced.matches?0:Math.sign(d)*a;
+      // Individual translate leaves the administrator's transforms intact.
+      return [
+        [cell,{transform:'translateX(calc('+d*93+'% + '+d*7+'px)) perspective(850px) rotateY('+(-23*d)+'deg) scale('+(1-.07*a)+')',opacity:1-.27*a}],
+        [cell.photo,{translate:(-10*shift)+'px 0px'}],
+        [cell.name,{translate:(6*shift)+'px 0px'}]
+      ];
     }
-  }
-  function settle(time) {
-    const dt = Math.min(.04,(time-last)/1000);
-    last = time;
-    for (let i=0; i<4; i++) {
-      speed += (-170*position-28*speed)*dt/4;
-      position += speed*dt/4;
+    function dotStyle(i,at) {
+      const diff=Math.abs(i-index-at);
+      const amount=1-Math.min(1,diff,Math.abs(diff-list.length));
+      return {transform:'scaleX('+(1+1.65*amount)+')',opacity:.8+.2*amount};
     }
-    if (!deck.isConnected || reduced.matches || (Math.abs(position)<.001 && Math.abs(speed)<.02)) {
-      position = speed = 0;
-      draw();
-      return;
+    function draw() {
+      drawFrame=0;
+      for(const cell of cells) {
+        const a=Math.abs(cell.slotIndex-position);
+        cell.style.visibility=a>1.65?'hidden':'visible';
+        cell.style.zIndex=Math.round(100-40*a);
+        if(a<=1.65) for(const [el,style] of layers(cell,position)) if(el)Object.assign(el.style,style);
+      }
+      dots.forEach((dot,i)=>Object.assign(dot.style,dotStyle(i,position)));
     }
-    draw();
-    frame = requestAnimationFrame(settle);
-  }
-  function go(step) {
-    cancelAnimationFrame(frame);
-    if (step) {
-      window.IFMTransitions?.cancel();
-      index = wrap(index+step);
-      position -= step;
-      for (const cell of cells) cell.slotIndex -= step;
-      cells = cells.filter(cell=>{
-        if (Math.abs(cell.slotIndex)<=2) return true;
-        cell.remove();
-        return false;
+    function cancelGlide() {
+      if(!glide)return;
+      const progress=glide.animations[0].effect.getComputedTiming().progress??0;
+      position=glide.start*(1-progress);
+      for(const animation of glide.animations)animation.cancel();
+      glide=null;
+    }
+    function settle(velocity,width) {
+      const distance=position*width;
+      if(reduced.matches || Math.abs(distance)<.5 || !deck.animate){position=0;draw();return}
+      const options=swipe.settleOptions(width,distance,velocity);
+      const animations=[];
+      for(const cell of cells) {
+        if(Math.abs(cell.slotIndex-position)>1.65 && Math.abs(cell.slotIndex)>1.65)continue;
+        cell.style.visibility='visible';
+        cell.style.zIndex=100-40*Math.abs(cell.slotIndex);
+        const poses=Array.from({length:9},(_,i)=>layers(cell,position*(1-i/8)));
+        poses[0].forEach(([el],i)=>{
+          if(el)animations.push(el.animate(poses.map(pose=>pose[i][1]),options));
+        });
+      }
+      dots.forEach((dot,i)=>{
+        const start=dotStyle(i,position),end=dotStyle(i,0);
+        if(start.opacity!==end.opacity)animations.push(dot.animate([start,end],options));
       });
-      populate();
-      select(list[index]);
-      updateControls();
+      const motion=glide={animations,start:position,velocity};
+      animations[0].finished.then(()=>{
+        if(glide!==motion)return;
+        cancelGlide();
+        position=0;
+        draw();
+      },()=>{});
     }
-    if (Math.abs(position)>1.65 || reduced.matches) position = speed = 0;
-    last = performance.now();
-    draw();
-    frame = requestAnimationFrame(settle);
-  }
-  function updateControls() {
-    Array.from(controls.children).forEach((el,i)=>el.setAttribute('aria-current',String(i===index)));
-    counter.textContent=String(index+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
-    const current = controls.children[index];
-    controls.scrollLeft = current.offsetLeft-(controls.clientWidth-current.offsetWidth)/2;
-  }
-  list.forEach((s,i)=>{
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.setAttribute('aria-label',speakerCardName(s));
-    dot.onclick = ()=>{
-      const delta = wrap(i-index);
-      go(delta>list.length/2 ? delta-list.length : delta);
+    function go(step,velocity=0,width=cells[2].offsetWidth*.93+7) {
+      cancelAnimationFrame(drawFrame);
+      drawFrame=0;
+      cancelGlide();
+      if(step) {
+        window.IFMTransitions?.cancel();
+        index=wrap(index+step);
+        position-=step;
+        cells=cells.filter(cell=>{
+          cell.slotIndex-=step;
+          if(Math.abs(cell.slotIndex)<=2)return true;
+          cell.remove();
+          return false;
+        });
+        populate();
+        select(list[index]);
+        updateControls();
+        if(!reduced.matches)navigator.vibrate?.(7);
+      }
+      if(Math.abs(position)>1.65 || reduced.matches)position=0;
+      draw();
+      settle(velocity,width);
+    }
+    function updateControls() {
+      Array.from(controls.children).forEach((el,i)=>el.setAttribute('aria-current',String(i===index)));
+      const current=controls.children[index];
+      controls.scrollLeft=current.offsetLeft-(controls.clientWidth-current.offsetWidth)/2;
+    }
+    const dots=list.map((s,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label',speakerCardName(s));
+      button.onclick=()=>{
+        const delta=wrap(i-index);
+        go(delta>list.length/2 ? delta-list.length : delta);
+      };
+      const mark=document.createElement('span');
+      button.append(mark);
+      controls.append(button);
+      return mark;
+    });
+    deck.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();
+      go(e.key==='ArrowRight'?1:-1);
     };
-    controls.append(dot);
-  });
-  deck.onkeydown = event=>{
-    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    go(event.key==='ArrowRight' ? 1 : -1);
-  };
-  deck.onpointerdown = e=>{
-    if (!e.isPrimary || e.button!==0 || e.clientX<18) return;
-    const rect = deck.getBoundingClientRect();
-    const width = cells[2].offsetWidth;
-    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,prev:e.clientX,t:e.timeStamp,v:0,width,
-      center:rect.left+rect.width/2,active:false};
-    deck.setPointerCapture(e.pointerId);
-  };
-  deck.onpointermove = e=>{
-    const g=drag;
-    if (!g || g.id!==e.pointerId) return;
-    const dx=e.clientX-g.x, dy=e.clientY-g.y;
-    if (!g.active) {
-      if (Math.abs(dy)>7 && Math.abs(dy)>Math.abs(dx)) {drag=null;return}
-      if (Math.abs(dx)<7) return;
-      window.IFMTransitions?.cancel();
-      cancelAnimationFrame(frame);
-      g.active=true;
-      g.start=position;
+    deck.addEventListener('touchstart',e=>{
+      if(!e.cancelable || e.touches.length!==1)return;
+      const x=e.touches[0].clientX;
+      if(x<20 || x>document.documentElement.clientWidth-20)e.preventDefault();
+    },{passive:false});
+    deck.addEventListener('touchmove',e=>{
+      if(drag?.active && e.cancelable)e.preventDefault();
+    },{passive:false});
+    deck.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      const rect=deck.getBoundingClientRect();
+      const card=cells[2].offsetWidth, width=card*.93+7;
+      const interrupted=glide;
+      if(interrupted){cancelGlide();draw()}
+      const start=-position*width;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,width,card,center:rect.left+rect.width/2,
+        active:!!interrupted,interrupted,start,offset:start,direction:start<=0?1:-1,
+        samples:[{x:e.clientX,time:e.timeStamp}]};
+      deck.setPointerCapture(e.pointerId);
+    };
+    function track(g,x) {
+      const raw=swipe.rawOffset(g,x-g.x);
+      g.offset=Math.max(-g.width,Math.min(g.width,raw));
+      g.direction=raw<=0?1:-1;
+      if(reduced.matches)return;
+      position=-g.offset/g.width;
+      if(!drawFrame)drawFrame=requestAnimationFrame(draw);
     }
-    g.v=(e.clientX-g.prev)/Math.max(1,e.timeStamp-g.t);
-    g.prev=e.clientX;
-    g.t=e.timeStamp;
-    position=Math.max(-1,Math.min(1,g.start-dx/g.width));
-    if (!reduced.matches) draw();
-  };
-  deck.onpointerup = e=>{
-    const g=drag;
-    if (!g || g.id!==e.pointerId) return;
-    drag=null;
-    if (!g.active) {
-      const offset=e.clientX-g.center;
-      if (Math.abs(offset)>g.width/2) go(Math.sign(offset));
-      return;
+    deck.onpointermove=e=>{
+      const g=drag;
+      if(!g || g.id!==e.pointerId)return;
+      if(!g.active) {
+        const axis=swipe.intent(e.clientX-g.x,e.clientY-g.y);
+        if(axis==='scroll'){drag=null;return}
+        if(axis!=='swipe')return;
+        window.IFMTransitions?.cancel();
+        g.active=true;
+      }
+      swipe.sample(g,e);
+      track(g,e.clientX);
+    };
+    function release(e) {
+      const g=drag;
+      if(!g || g.id!==e.pointerId || (e.type==='lostpointercapture' && e.target!==deck))return;
+      drag=null;
+      if(!g.active) {
+        if(e.type==='pointerup' && Math.abs(e.clientX-g.center)>g.card/2)go(Math.sign(e.clientX-g.center));
+        return;
+      }
+      if(g.interrupted && g.samples.length===1){go(0,g.interrupted.velocity,g.width);return}
+      if(e.type==='pointerup')track(g,e.clientX);
+      const {velocity,change}=swipe.releasePlan(g,e);
+      go(change?g.direction:0,velocity,g.width);
     }
-    const v=e.timeStamp-g.t>90?0:g.v;
-    speed=Math.max(-4,Math.min(4,-1000*v/g.width));
-    const dx=e.clientX-g.x;
-    go(Math.abs(dx)>g.width*.23 || Math.abs(v)>.48 ? -Math.sign(dx) : 0);
+    deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=release;
+    deck.finishMotion=()=>{
+      drag=null;
+      cancelAnimationFrame(drawFrame);
+      drawFrame=0;
+      cancelGlide();
+      position=0;
+      draw();
+    };
+    populate();
+    draw();
+    updateControls();
   };
-  deck.onpointercancel=deck.onlostpointercapture=()=>{
-    if (drag?.active) {speed=0;go(0)}
-    drag=null;
-  };
-  populate();
-  draw();
-  updateControls();
-};
+})();

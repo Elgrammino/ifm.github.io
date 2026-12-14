@@ -1,4 +1,49 @@
 (() => {
+  // Both the main tabs and the speaker deck use the same drag and release model.
+  const swipeSlop = 10;
+  function intent(dx, dy) {
+    const x = Math.abs(dx), y = Math.abs(dy);
+    if (y > 14 && y > x * 1.8) return 'scroll';
+    return x >= swipeSlop && x >= y * 1.2 ? 'swipe' : 'wait';
+  }
+  function rawOffset(state, dx) {
+    if (state.interrupted) return state.start + dx;
+    const distance = Math.abs(dx);
+    const lag = swipeSlop * Math.max(0, 1 - (distance - swipeSlop) / 30);
+    return state.start + Math.sign(dx) * Math.max(0, distance - lag);
+  }
+  function sample(hand, event) {
+    const coalesced = event.getCoalescedEvents?.();
+    for (const point of coalesced?.length ? coalesced : [event]) {
+      hand.samples.push({x:point.clientX,time:point.timeStamp});
+    }
+    while (hand.samples.length > 2 && event.timeStamp-hand.samples[0].time > 125) hand.samples.shift();
+  }
+  function releasePlan(state,event) {
+    const cancelled = event.type === 'pointercancel';
+    const released = event.type === 'pointerup' || cancelled;
+    if (released && state.interrupted && state.samples.length === 1) return state.interrupted;
+    let last = state.samples.at(-1);
+    const pause = event.timeStamp - last.time;
+    if (event.type === 'pointerup' && event.clientX !== last.x) last = {x:event.clientX,time:event.timeStamp};
+    const first = state.samples.find(point => last.time-point.time <= 90);
+    const moving = released && pause < 100 && first && last.time > first.time;
+    const speed = moving ? (last.x-first.x)*1000/(last.time-first.time) : 0;
+    const velocity = Math.max(-1800,Math.min(1800,speed));
+    const distance = Math.abs(state.offset);
+    const landing = distance - velocity * state.direction * .199;
+    const change = released && distance >= 16 && landing >= state.width * (cancelled ? .32 : .18);
+    return {velocity,change};
+  }
+  function settleOptions(width,delta,velocity) {
+    const distance = Math.abs(delta);
+    const speed = Math.max(0,velocity*Math.sign(delta));
+    const duration = Math.max(125,Math.min(265,145+distance/width*145-speed*.032));
+    const slope = Math.min(.78,Math.max(.12,speed*duration*.00018/distance));
+    return {duration,fill:'both',easing:'cubic-bezier(.18,'+slope+',.32,1)'};
+  }
+  window.IFMSwipe = {intent,rawOffset,sample,releasePlan,settleOptions};
+
   window.IFMTabGestures = ({ tabs, getTab, preview, fit, commit }) => {
     const scroller = document.querySelector('#app-scroll');
     const stage = document.querySelector('#tab-frame');
@@ -210,16 +255,6 @@
       }, () => {});
     }
 
-    // Жест начинается после небольшого порога. Чтобы контент не «прыгал» на эту величину,
-    // сглаживаем разницу: к моменту +30px движения палец и страница снова совпадают.
-    const swipeSlop = 10;
-    function rawOffset(state, dx) {
-      if (state.interrupted) return state.start + dx;
-      const distance = Math.abs(dx);
-      const lag = swipeSlop * Math.max(0, 1 - (distance - swipeSlop) / 30);
-      return state.start + Math.sign(dx) * Math.max(0, distance - lag);
-    }
-
     function track(state, raw) {
       state.direction = raw <= 0 ? 1 : -1;
       state.target = tabs[neighbor(state.index, state.direction)];
@@ -245,10 +280,7 @@
       };
       const distance = Math.abs(end - offset);
       if (reduce.matches || distance < .5 || !current.animate) { finish(); return; }
-      const speed = Math.max(0, velocity * Math.sign(end - offset));
-      const duration = Math.max(125, Math.min(265, 145 + distance / width * 145 - speed * .032));
-      const releaseSpeed = Math.min(.78, Math.max(.12, speed * duration * .00018 / distance));
-      const options = { duration, fill: 'both', easing: `cubic-bezier(.18,${releaseSpeed},.32,1)` };
+      const options = settleOptions(width,end-offset,velocity);
       const startProgress = Math.abs(offset) / width;
       const endProgress = change ? 1 : 0;
       // Sample the same arc during the inertial part, including a catch or cancellation.
@@ -332,21 +364,14 @@
       const dx = event.clientX - hand.x;
       const dy = event.clientY - hand.y;
       if (!hand.active) {
-        const x = Math.abs(dx), y = Math.abs(dy);
-        if (busy()) { hand = undefined; return; }
-        if (Math.max(x, y) < swipeSlop) return;
-        // Явно вертикальный жест отдаём браузеру. Лёгкий дрейф пальца вверх или вниз
-        // в первые пиксели жест не отменяет: ждём, пока горизонталь станет заметнее.
-        if (y > 14 && y > x * 1.8) { hand = undefined; return; }
-        if (x < swipeSlop || x < y * 1.2) return;
+        const axis = intent(dx,dy);
+        if (busy() || axis === 'scroll') {hand=undefined;return}
+        if (axis !== 'swipe') return;
         hand.active = true;
         if (!reduce.matches) body.classList.add('tab-moving', 'tab-dragging');
         scroller.setPointerCapture(event.pointerId);
       }
-      const coalesced = event.getCoalescedEvents?.();
-      const samples = coalesced?.length ? coalesced : [event];
-      for (const sample of samples) hand.samples.push({ x: sample.clientX, time: sample.timeStamp });
-      while (hand.samples.length > 2 && event.timeStamp - hand.samples[0].time > 125) hand.samples.shift();
+      sample(hand,event);
       track(hand, rawOffset(hand, dx));
     }, { capture: true, passive: true });
 
@@ -359,33 +384,13 @@
       cancelAnimationFrame(frame);
       frame = 0;
       if (!state.active) return;
-      const cancelled = event.type === 'pointercancel';
-      // Браузер мог перехватить касание (например, на диагонали). Страница уже в пути,
-      // поэтому завершаем жест по пройденному расстоянию и скорости, а не откатываем.
-      const released = event.type === 'pointerup' || cancelled;
       suppressClickUntil = performance.now() + 400;
-      if (released && state.interrupted && state.samples.length === 1) {
-        settle(state, state.interrupted.velocity, state.interrupted.change);
-        return;
-      }
-      let last = state.samples.at(-1);
-      const pause = event.timeStamp - last.time;
-      if (event.type === 'pointerup' && event.clientX !== last.x) {
+      if (event.type === 'pointerup' && event.clientX !== state.samples.at(-1).x && !(state.interrupted && state.samples.length===1)) {
         track(state, rawOffset(state, event.clientX - state.x));
         cancelAnimationFrame(frame);
         frame = 0;
-        last = { x: event.clientX, time: event.timeStamp };
       }
-      const first = state.samples.find(sample => last.time - sample.time <= 90);
-      const moving = released && pause < 100 && first && last.time > first.time;
-      const speed = moving ? (last.x - first.x) * 1000 / (last.time - first.time) : 0;
-      const velocity = Math.max(-1800, Math.min(1800, speed));
-      const distance = Math.abs(state.offset);
-      const toward = velocity * -state.direction;
-      // Project ~0.2s of travel with exponential deceleration (rate 0.995).
-      const landing = distance + toward * .199;
-      const need = cancelled ? .32 : .18;
-      const change = Boolean(released && state.target && distance >= 16 && landing >= state.width * need);
+      const {velocity, change} = releasePlan(state,event);
       paint(state, state.offset);
       settle(state, velocity, change);
     }

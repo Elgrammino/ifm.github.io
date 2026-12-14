@@ -423,11 +423,17 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
   position:relative; display:flex; align-items:center; overflow-x:auto; scrollbar-width:none;
   width:fit-content; max-width:calc(100% - 32px); margin:auto; overscroll-behavior-x:contain;
 }
+.speaker-dots::-webkit-scrollbar { display:none; }
 .speaker-dots button {
-  display:grid; place-items:center; flex:0 0 32px; border:none; padding:0; background:none;
+  appearance:none; -webkit-appearance:none; display:flex; justify-content:center; align-items:center;
+  flex:0 0 clamp(28px,8vw,36px); height:48px; border:none; padding:0; background:none;
 }
-.speaker-dots button::before { content:''; width:6px; height:6px; background:#81738e; border-radius:8px; }
-.speaker-dots button[aria-current=true]::before { width:20px; background:var(--gold); }
+.speaker-dots button span {
+  display:block; width:8px; height:8px; border-radius:999px; background:#d0bbdf;
+  pointer-events:none; transform-origin:center;
+}
+.speaker-dots button[aria-current=true] span { background:var(--gold); box-shadow:0 0 6px #f4c57859; }
+.speaker-deck img { -webkit-user-drag:none; }
 .speaker-identity h1 { margin-top:0; }
 .speaker-slot { display:flex; align-items:flex-start; gap:8px; margin-bottom:16px; }
 .speaker-lecture { text-align:left; background:none; border:none; padding:0; flex:1; min-width:0; overflow-wrap:anywhere; color:inherit; }
@@ -443,4 +449,31 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-bio { line-height:1.55; }
 .speaker-info > .cd { margin-inline:0; }
 .speaker-detail { position:relative; }
-.speaker-count { position:absolute; top:-46px; right:calc(20px + env(safe-area-inset-right)); color:var(--color-text-muted); font:600 14px/24px var(--font-body); font-variant-numeric:tabular-nums; letter-spacing:1px; }
+
+/* Follow the smoke already painted around the portrait, behind its lettering. */
+.portrait-haze {
+ position:absolute; inset:0; pointer-events:none; overflow:hidden;
+ -webkit-mask-image:radial-gradient(ellipse 52% 51% at 50% 45%, transparent 35%,#000 62%,#000 79%,transparent 100%);
+ mask-image:radial-gradient(ellipse 52% 51% at 50% 45%, transparent 35%,#000 62%,#000 79%,transparent 100%);
+}
+.portrait-haze::before,.portrait-haze::after {
+ content:""; position:absolute; inset:0;
+ background:url(../participants/ifm-background.webp) center / cover;
+ transform-origin:50% 45%;
+ -webkit-mask-image:conic-gradient(from var(--mist-facing), transparent 0deg,#000 65deg,#000 120deg,transparent 202deg);
+ mask-image:conic-gradient(from var(--mist-facing), transparent 0deg,#000 65deg,#000 120deg,transparent 202deg);
+ animation:portrait-mist-curl var(--mist-tempo) var(--mist-offset) ease-in-out infinite alternate;
+}
+.portrait-haze::after {
+ -webkit-mask-image:conic-gradient(from calc(var(--mist-facing) + 171deg),transparent,#000 52deg,#000 127deg,transparent 211deg);
+ mask-image:conic-gradient(from calc(var(--mist-facing) + 171deg),transparent,#000 52deg,#000 127deg,transparent 211deg);
+ animation-direction:alternate-reverse;
+ animation-duration:calc(var(--mist-tempo) + 2.7s);
+}
+@keyframes portrait-mist-curl {
+ from {transform:rotate(var(--drift-a)) scale(.97);opacity:.28}
+ to {transform:rotate(var(--drift-b)) scale(1.05);opacity:.53}
+}
+:is(.ifm-card[data-rim-visible=false],.sheet-open #app-scroll,.speaker-cell:not(.is-current),.launch-card,.sheet-mist-source,.portrait-flight) .portrait-haze::before,
+:is(.ifm-card[data-rim-visible=false],.sheet-open #app-scroll,.speaker-cell:not(.is-current),.launch-card,.sheet-mist-source,.portrait-flight) .portrait-haze::after {animation-play-state:paused}
+@media (prefers-reduced-motion:reduce) { .portrait-haze {display:none} }

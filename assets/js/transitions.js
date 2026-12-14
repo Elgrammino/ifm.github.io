@@ -150,7 +150,13 @@
   }
 
   function reset() { cancel(); origin = undefined; }
-  window.IFMTransitions = {capture,open,close,cancel,reset};
+  function retarget(card) {
+    const next=card.querySelector('.speaker-portrait');
+    if(next===origin)return;
+    cancel();
+    origin=next;
+  }
+  window.IFMTransitions = {capture,open,close,cancel,reset,retarget};
   sheet.addEventListener('scroll',cancel,{passive:true});
   sheet.addEventListener('focusin',event=>{
     if (event.target.matches('input,textarea,[contenteditable]')) cancel();

@@ -876,6 +876,20 @@ document.fonts?.load('800 100px Onest','АСИ МИРГАСАНОВ BLAKE WIND')
  portraitMeasure.font='800 100px Onest';
  fitPortraitNames(document);
 },()=>{});
+function portraitHaze(id){
+ // Stable across the catalogue, profile and return flight, including new speakers.
+ let seed=2166136261;
+ for(const char of String(id))seed=Math.imul(seed^char.codePointAt(0),16777619)>>>0;
+ const arc=12+seed%14;
+ const side=seed%2===0?1:-1;
+ const style=[
+  '--drift-a:'+side*arc+'deg','--drift-b:'+(-side*(arc+6))+'deg',
+  '--mist-tempo:'+(7+((seed>>>4)%60)/10)+'s',
+  '--mist-offset:-'+((seed>>>9)%200)/10+'s',
+  '--mist-facing:'+((seed>>>16)%360)+'deg'
+ ].join(';');
+ return '<span class="portrait-haze" style="'+style+'"></span>';
+}
 function stagePortrait(s,variant){
  const photo=speakerPhoto(s);
  const lines=typeof s.portraitText==='string'?s.portraitText.split('\n'):portraitLines(speakerCardName(s));
@@ -883,6 +897,7 @@ function stagePortrait(s,variant){
  const transform=layer=>layout?`transform:translate(${layout[layer].x}cqi,${layout[layer].y}cqi) scale(${layout[layer].scale});transform-origin:center center;`:'';
  const title=lines.map((line,index)=>`<span data-portrait-line="${index===0?'name':'surname'}" style="${transform(index===0?'name':'surname')}" class="speaker-portrait-line tw:block tw:max-w-full tw:whitespace-nowrap">${esc(line)}</span>`).join('');
  return `<span class="speaker-portrait speaker-portrait--${variant} tw:relative tw:block tw:isolate tw:overflow-hidden tw:aspect-square" data-portrait="${esc(s.id)}" aria-hidden="true">
+  ${variant==='thumb'?'':portraitHaze(s.id)}
   <span style="${transform('text')}" class="speaker-portrait-name tw:absolute tw:z-0 tw:grid tw:justify-items-center tw:text-center tw:uppercase" dir="auto">${title}</span>
   ${photo?`<img style="${transform('photo')}" src="${esc(photo)}" class="tw:absolute tw:z-1 tw:inset-x-0 tw:bottom-0 tw:w-full tw:object-contain tw:object-bottom" alt="" decoding="async"${variant==='catalog'?' loading="lazy"':''} onerror="this.remove()">`:''}
   ${variant==='thumb'?'':'<span class="portrait-shine"></span>'}
@@ -1127,7 +1142,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v119</p></details></section>`;
+ <p class="app-version">v121</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1588,10 +1603,39 @@ function dismissSheet(){
  sheetAnchor=null;
  return true;
 }
+// Bind the return flight, scroll position and keyboard focus to the same portrait.
+function prepareSpeakerReturn(){
+ const deck=$('#sh').querySelector?.('.speaker-deck');
+ if(!deck || detailTrail.length)return;
+ const id=deck.querySelector('.is-current [data-portrait]')?.dataset.portrait;
+ if(!id)return;
+ deck.finishMotion?.();
+ if(tab==='home' && focusBeforeSheet?.matches?.('.now-speaker') && focusBeforeSheet.dataset.openSpeaker!==id){
+  tab='sp';
+  render();
+  tabGestures?.syncMarker();
+ }
+ if(tab!=='sp')return;
+ const target=[...$('#v').querySelectorAll('.speaker-card')].find(card=>card.dataset.openSpeaker===id);
+ if(!target)return;
+ const scroller=$('#app-scroll');
+ const bounds=scroller.getBoundingClientRect();
+ const top=bounds.top+(parseFloat(getComputedStyle(scroller).paddingTop)||0)+8;
+ const bottom=Math.min(bounds.bottom,$('#nv').getBoundingClientRect().top)-12;
+ const rect=target.getBoundingClientRect();
+ if(rect.top<top || rect.bottom>bottom){
+  scroller.scrollTop+=rect.top-top-Math.max(0,(bottom-top-rect.height)/2);
+ }
+ sheetScrollY=scroller.scrollTop;
+ focusBeforeSheet=target;
+ sheetAnchor={selector:'.speaker-card[data-open-speaker="'+CSS.escape(id)+'"]',top:target.getBoundingClientRect().top};
+ window.IFMTransitions?.retarget(target);
+}
 function closeSh(animate=true,updateHistory=true){
  const sheet=$('#sh');
  if(sheet.style.display!=='block' || (sheetClosing && animate))return;
  const nested=detailTrail.length>0;
+ if(!nested)prepareSpeakerReturn();
  const finish=()=>{
   if(nested)restorePreviousDetail();
   else dismissSheet();
@@ -1626,7 +1670,7 @@ function closeSh(animate=true,updateHistory=true){
 window.addEventListener('popstate',event=>{
  if($('#sh').style.display!=='block')return;
  const depth=event?.state?.detailDepth||0;
- if(!depth){dismissSheet();return}
+ if(!depth){prepareSpeakerReturn();dismissSheet();return}
  while(detailTrail.length&&depth<detailTrail.length+1)restorePreviousDetail();
 });
 const swipeSheet=$("#sh");
