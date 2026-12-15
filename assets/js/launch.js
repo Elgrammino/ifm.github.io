@@ -232,7 +232,6 @@
         if (!measureLive()) { finish(); return; }
         home.append(current);
         secondary = current.querySelectorAll('.home-view > :not(.ann)');
-        window.IFMRevealText?.(current);
         staged = true;
         scene.style.visibility = 'visible';
       }

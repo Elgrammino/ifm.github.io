@@ -976,7 +976,7 @@ function eventCue(event){
 function nowTitle(event){
  const separator=event.title.indexOf(': ');
  if(event.type!=='lec' || separator<0 || separator>23)return esc(event.title);
- return `<span class="now-title-prefix">${esc(event.title.slice(0,separator+1))}</span> <span class="now-title-subject">${esc(event.title.slice(separator+2))}</span>`;
+ return `${esc(event.title.slice(0,separator+1))} <span class="now-title-subject">${esc(event.title.slice(separator+2))}</span>`;
 }
 function nextEventButton(event){
  const label=eventStartLabel(event);
@@ -1177,7 +1177,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v127</p></details></section>`;
+ <p class="app-version">v128</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1307,7 +1307,6 @@ function turnScheduleDay(content,markup,direction,event){
   content.classList.remove('schedule-turning');
   if(scheduleTurns.get(content)===state)scheduleTurns.delete(content);
  }};
- window.IFMRevealText?.(incoming,Math.round(options.duration*.42));
  scheduleTurns.set(content,state);
  Promise.all(animations.map(animation=>animation.finished)).then(()=>state.finish(),()=>{});
 }
@@ -1340,7 +1339,6 @@ function selectNotesDay(index){
  const content=$('#v .notes-results');
  const marker=$('#v .notes-catalog .schedule-day-marker');
  if(marker)animateDayChange(content,marker,direction);
- window.IFMRevealText?.(content);
 }
 function searchNotes(value){
  if(noteSearch===value)return;
@@ -1426,7 +1424,6 @@ function showNoteView(view,button){
  noteView=view;
  render();
  $('.note-content')?.classList.add('content-enter');
- window.IFMRevealText?.($('.note-content'));
  if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus({preventScroll:true});
 }
 function commitTab(t,prepared){
@@ -1440,7 +1437,6 @@ function commitTab(t,prepared){
   saveResume();
  }
  render(prepared);
- if(document.body.classList.contains('tab-moving'))window.IFMRevealText?.($('#v'),0,!document.body.classList.contains('tab-warping'));
  $("#app-scroll").scrollTop=0;
 }
 function go(t,event){
@@ -1567,7 +1563,6 @@ function sh(h,instant=false,detail){
  if(first||nested){
   const mist=useMist&&sheetMist('in',mistOrigin,{outgoing,source:mistSource});
   const timing=window.IFMMist?.timings;
-  if(!instant)window.IFMRevealText?.(sheet,mist?timing.revealDelay:0);
   if(!mist)sheetMist('in',mistOrigin,{instant:true});
   if(!instant && sheet.animate)animateSheet(sheet,[{opacity:0},{opacity:1}],mist?timing.revealDuration:110,undefined,
    mist?{delay:timing.revealDelay,easing:timing.revealEase}:undefined);
@@ -2318,7 +2313,6 @@ function selectAdmin(section,event){
  renderAdminSection();
  const pane=$('#admin-pane');
  if(!(event?.detail>0)||!pane?.animate)return;
- window.IFMRevealText?.(pane);
  const animation=pane.animate([{opacity:.8},{opacity:1}],{duration:reduceMotion()?90:150,easing:motionEase});
  adminSectionMotion=animation;
  animation.finished.then(()=>{

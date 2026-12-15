@@ -2,60 +2,6 @@
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ru'):null;
-  function revealLetters(title,text,delay,swiped) {
-    // Keep grapheme clusters (combining accents and emoji) intact.
-    const chars=segmenter ? Array.from(segmenter.segment(text),part=>part.segment) : Array.from(text);
-    if(chars.length>70)return;
-    const step=Math.min(53,295/Math.max(1,chars.length-1));
-    let i=0;
-    if(delay===undefined)title.setAttribute('aria-label',text);
-    const content=document.createDocumentFragment();
-    let word;
-    for(const letter of chars) {
-      if(!letter.trim()){content.append(letter);word=null;continue}
-      if(!word){
-        word=document.createElement('span');
-        word.className='speaker-word';
-        if(delay===undefined)word.setAttribute('aria-hidden','true');
-        content.append(word);
-      }
-      const glyph=document.createElement('span');
-      glyph.className='speaker-letter';
-      glyph.textContent=letter;
-      const lag=Math.round(i++*step);
-      if(delay===undefined)glyph.style.setProperty('--lag',lag+'ms');
-      else {
-        // WAAPI effects stay with the live node; outgoing clones never replay them.
-        glyph.animate([
-          {opacity:swiped ? .82 : 0,transform:swiped?'translateY(-.16em)':'translateY(-.82em)'},
-          {opacity:1,transform:'none'}
-        ],{delay:delay+lag,duration:swiped?260:480,easing:'cubic-bezier(.19,1,.22,1)',fill:'backwards'});
-      }
-      word.append(glyph);
-    }
-    title.replaceChildren(content);
-  }
-
-  // Share the speaker entrance, with a bounded glyph budget for long lists.
-  window.IFMRevealText = (root,delay=0,swiped=false) => {
-    if(!root || reduced.matches || document.hidden)return;
-    const titles='h1:not(.view-title),h2,.now-title-prefix,.now-title-subject,.speaker-caption b,.schedule-event-copy strong,.note-preview-copy strong,.event-open b,.event-note label,.dial-title';
-    const copy='.news-item p,.event-ticket p,.note-excerpt,.note-preview-copy small,.speaker-caption small,.schedule-event-copy small,.empty-state p,.event-note .m';
-    let remaining=76,order=0;
-    for(const node of root.querySelectorAll(titles+','+copy)){
-      if(node.querySelector('.now-title-subject') || node.closest('.speaker-identity,[hidden],.schedule-turn-out')||!node.animate)continue;
-      if(order>=18)break;
-      const lag=delay+Math.min(180,order++*32);
-      const text=node.textContent;
-      if(node.matches(titles) && !node.childElementCount && text.trim() && text.length<=remaining && text.length<=70){
-        remaining-=text.length;
-        revealLetters(node,text,lag,swiped);
-      }else if(!swiped){
-        node.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],
-          {duration:380,delay:lag,fill:'backwards',easing:'cubic-bezier(.19,1,.22,1)'});
-      }
-    }
-  };
   window.IFMSpeakerDeck = function mountSpeakerDeck(root, list, index, artwork, select) {
     if (!root || index < 0 || list.length < 2) return;
     const swipe = window.IFMSwipe;
@@ -75,7 +21,29 @@
       infoMotion?.cancel();
       infoMotion=info.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],
         {duration:340,delay:delay+165,fill:'backwards',easing:'cubic-bezier(.19,1,.22,1)'});
-      revealLetters(title,text);
+      // Keep grapheme clusters (combining accents and emoji) intact.
+      const chars=segmenter ? Array.from(segmenter.segment(text),part=>part.segment) : Array.from(text);
+      if(chars.length>70)return;
+      const step=Math.min(53,295/Math.max(1,chars.length-1));
+      let i=0;
+      title.setAttribute('aria-label',text);
+      const content=document.createDocumentFragment();
+      let word;
+      for(const letter of chars) {
+        if(!letter.trim()){content.append(letter);word=null;continue}
+        if(!word){
+          word=document.createElement('span');
+          word.className='speaker-word';
+          word.setAttribute('aria-hidden','true');
+          content.append(word);
+        }
+        const glyph=document.createElement('span');
+        glyph.className='speaker-letter';
+        glyph.textContent=letter;
+        glyph.style.setProperty('--lag',Math.round(i++*step)+'ms');
+        word.append(glyph);
+      }
+      title.replaceChildren(content);
     }
     function populate() {
       for (let offset=-2; offset<=2; offset++) {

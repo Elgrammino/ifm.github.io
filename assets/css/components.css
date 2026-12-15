@@ -460,7 +460,7 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-word {display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .speaker-letter {display:inline-block}
 @media (prefers-reduced-motion:no-preference) {
- .speaker-identity .speaker-letter,.speaker-identity.is-revealing p {
+ .speaker-letter,.speaker-identity.is-revealing p {
    animation:speaker-arrive 480ms cubic-bezier(.19,1,.22,1) backwards;
    animation-delay:calc(var(--arrival,0ms) + var(--lag,0ms));
  }
