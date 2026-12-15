@@ -460,7 +460,7 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-word {display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .speaker-letter {display:inline-block}
 @media (prefers-reduced-motion:no-preference) {
- .speaker-letter,.speaker-identity.is-revealing p {
+ .speaker-identity .speaker-letter,.speaker-identity.is-revealing p {
    animation:speaker-arrive 480ms cubic-bezier(.19,1,.22,1) backwards;
    animation-delay:calc(var(--arrival,0ms) + var(--lag,0ms));
  }
@@ -494,3 +494,15 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .speaker-cell:not(.is-current) .portrait-shine::before,
 .speaker-deck[data-moving] .portrait-shine::before {animation-play-state:paused}
 @media (prefers-reduced-motion:reduce) { .portrait-haze {display:none} }
+
+/* Keep both actions in one stable row, including empty days and search results. */
+.notes-pin {position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);padding-top:4px;margin-bottom:16px;border-radius:0 0 var(--radius-card) var(--radius-card)}
+.notes-pin .notes-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+:is(#v,.app-view) .notes-pin .notes-search {margin:0;min-width:0;padding-inline:10px}
+.notes-pin .notes-search input {width:100%}
+:is(#v,.app-view) .notes-pin .notes-new {padding:8px 12px;min-height:50px;white-space:nowrap}
+:is(#v,.app-view) .notes-pin .schedule-picker {position:static;margin:0;padding-bottom:0}
+@media(max-width:350px) {
+ :is(#v,.app-view) .notes-pin .notes-new {padding-inline:8px}
+ .notes-pin .notes-search svg {display:none}
+}

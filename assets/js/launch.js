@@ -123,7 +123,7 @@
     const started = performance.now();
     const home = scene.querySelector('.launch-card');
     let dust = makeDust(splash, logo.querySelector('img'));
-    let navStarted = false;
+    let navStarted = false, secondary = [];
 
     let frame = 0, mediaTimeout = 0, ending = false;
     let bounds, openingGeometry, dock, live, sealStart, sealFrom, staged = false;
@@ -170,6 +170,7 @@
       clearTimeout(mediaTimeout);
       dust?.remove();
       window.IFMNotice?.stop(nav);
+      for (const node of secondary) node.style.removeProperty('opacity');
       if (staged) origin.append(current);
       const mark = appReady && current.querySelector('.hero .ifm-mark');
       if (mark && logo.querySelector('.live-portal')) {
@@ -230,6 +231,8 @@
       if (!staged) {
         if (!measureLive()) { finish(); return; }
         home.append(current);
+        secondary = current.querySelectorAll('.home-view > :not(.ann)');
+        window.IFMRevealText?.(current);
         staged = true;
         scene.style.visibility = 'visible';
       }
@@ -240,7 +243,8 @@
       if (t >= portalGone) {
         // Only the event ticket passes through the main portal. The header and
         // secondary content settle into their actual positions afterwards.
-        home.style.setProperty('--launch-context',glide(phase(t,portalGone+120,homeArrival)));
+        const opacity = glide(phase(t,portalGone+120,homeArrival));
+        for (const node of secondary) node.style.opacity = opacity;
         if (!navStarted && t >= navStart) {
           navStarted = true;
           document.body.classList.add('launch-reveal');

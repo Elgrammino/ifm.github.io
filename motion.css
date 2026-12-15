@@ -18,7 +18,8 @@
 }
 .launch-logo { position:absolute; top:0; left:0; z-index:1; pointer-events:none; filter:none; transform-origin:0 0; }
 .launch-logo::before,.launch-logo::after { display:none; }
-.splash:not(.launch-active) .launch-logo { top:50%; left:50%; width:128px; transform:translate(-50%,-50%); }
+/* The initial HTML can paint before launch.js starts assembling the logo. */
+.splash .launch-logo { opacity:0; }
 .splash .launch-particles { position:absolute; }
 .launch-status {
   position:absolute; inset:auto 16px max(13%,calc(env(safe-area-inset-bottom) + 62px));
@@ -40,7 +41,7 @@
 .launch-card #v { opacity:1; transition:none; }
 .launch-card .hero .ifm-mark { visibility:hidden; }
 .launch-dust {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.launch-card .home-view > :not(.ann) {opacity:var(--launch-context,0)}
+.launch-card .home-view > :not(.ann) {opacity:0}
 .loading.launch-reveal #nv {opacity:1;transition:none;z-index:31}
 .ifm-mark.has-live-portal::before,.ifm-mark.has-live-portal::after { visibility:hidden; }
 .ifm-mark .live-portal { position:absolute; inset:-25%; width:150%; height:150%; pointer-events:none; }
@@ -541,17 +542,10 @@
 /* Additional motion from ifm-delight-v75, scoped to uncovered interactions. */
 :is(#v,.app-view) summary,:is(#sh,.sheet-mist-source) summary { transform-origin:center; }
 #event-note { transition:border-color 240ms var(--ease-out); }
-@supports(interpolate-size:allow-keywords) {
-  :is(#v,.app-view) .note-tools { interpolate-size:allow-keywords; }
-  :is(#v,.app-view) .note-tools::details-content {
-    block-size:0; overflow:clip;
-    transition:block-size 320ms var(--ease-out),content-visibility 320ms allow-discrete;
-  }
-  :is(#v,.app-view) .note-tools[open]::details-content { block-size:auto; }
+@media(prefers-reduced-motion:no-preference) {
+  .note-tools[open] > :not(summary) { animation:speaker-arrive 260ms var(--ease-out) backwards; }
 }
-@media(prefers-reduced-motion:reduce) {
-  #event-note,:is(#v,.app-view) .note-tools::details-content { transition:none; }
-}
+@media(prefers-reduced-motion:reduce) { #event-note {transition:none} }
 
 /* Notes polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
    https://github.com/heydamir/unslop */

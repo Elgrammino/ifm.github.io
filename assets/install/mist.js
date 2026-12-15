@@ -201,7 +201,7 @@
     if(!view || !sheet || !window.IntersectionObserver)return;
     const source=document.createElement('canvas'), art=new Image();
     const visible=new Set(), states=new Map();
-    let painter, job=0, failed=false;
+    let painter, job=0, failed=false, paintedAt=-Infinity;
     source.width=source.height=240;
     function wake() {
       if(!job && visible.size && !document.hidden && !reduced.matches && !failed)
@@ -214,13 +214,17 @@
       if(!art.naturalWidth)return;
       wake();
       const body=document.body;
-      if(body.matches('.loading,.tab-moving,.sheet-moving,.sheet-leaving') || now<detailScrollUntil)return;
+      if(now-paintedAt+1<1000/60)return;
+      if(body.matches('.loading,.tab-moving,.sheet-moving,.sheet-leaving'))return;
+      paintedAt=now;
       const inSheet=body.classList.contains('sheet-open');
-      // Spread the catalogue over frames instead of uploading the whole grid at once.
-      let budget=2;
+      // Update the large artwork every frame. Alternate small tiles in two
+      // batches, capped on large screens. Do not visit a requeued tile twice.
+      let budget=Math.min(4,Math.ceil(visible.size/2)), remaining=visible.size;
       for(const node of visible) {
+        if(!remaining--)break;
         const state=states.get(node);
-        if(!state || state.inSheet!==inSheet || now<state.next)continue;
+        if(!state || state.inSheet!==inSheet)continue;
         if(state.cell && (!state.cell.classList.contains('is-current') || state.cell.parentElement?.hasAttribute('data-moving')))continue;
         if(!painter) {
           try {painter=makeRenderer(source,false,art)} catch {painter=null}
@@ -228,15 +232,14 @@
         }
         const size=node.width;
         // Resume from the displayed frame after a drag, scroll or background tab.
-        if(state.last)state.phase+=Math.min(.11,(now-state.last)*.001)*state.rate;
+        if(state.last)state.phase+=Math.min(.05,(now-state.last)*.001)*state.rate;
         state.last=now;
         painter.draw(state.phase,.5,.5,0,-1,size);
         state.ctx.drawImage(source,0,source.height-size,size,size,0,0,size,size);
         if(!node.hasAttribute('data-live'))node.setAttribute('data-live','');
-        state.next=now+(state.inSheet?48:76);
         visible.delete(node);
         visible.add(node);
-        if(!--budget)break;
+        if(size>128 || !--budget)break;
       }
     }
     art.onload=wake;
@@ -261,7 +264,7 @@
         const ctx=node.getContext('2d');
         if(!ctx)continue;
         states.set(node,{ctx,cell:node.closest('.speaker-cell'),inSheet:sheet.contains(node),
-          phase:(seed%997)*.113,rate:.86+((seed>>>12)%40)/100,next:0});
+          phase:(seed%997)*.113,rate:.86+((seed>>>12)%40)/100});
         observer.observe(node);
       }
     }
@@ -354,7 +357,7 @@
         }
       }
     }
-    const interval = state.phase === 'idle' ? 42 : 1000 / 60;
+    const interval = state.phase === 'idle' ? 1000 / 30 : 1000 / 60;
     if (transitionRenderer && now - state.last + 1 >= interval &&
         (state.phase !== 'idle' || (now >= detailScrollUntil && !document.querySelector('#sh .speaker-deck[data-moving]')))) {
       const direction = state.phase === 'out' ? -1 : 1;
@@ -465,7 +468,7 @@
   function tick(now) {
     frame = requestAnimationFrame(tick);
     if (transition || document.body.matches('.loading:not(.install-view),.tab-moving,.sheet-moving')) { last = now; return; }
-    const interval = install?.classList.contains('install-acting') ? 76 : install ? 31 : 42;
+    const interval = install?.classList.contains('install-acting') ? 76 : install ? 31 : 1000 / 30 - 1;
     if (last && now - last < interval) return;
     if (last) elapsed += Math.min(.09, (now - last) / 1000);
     last = now;
