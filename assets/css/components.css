@@ -376,29 +376,51 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 @media (prefers-reduced-motion:reduce) { .admin .portrait-layer-switch .btn { transition:none; } }
 .portrait-composer label[hidden] { display:none !important; }
 .forum-countdown {
-  display:grid; position:relative; isolation:isolate; grid-template-columns:repeat(4,minmax(0,1fr));
-  padding-block:24px; margin-block:8px 20px; text-align:center;
-  border-bottom:1px solid var(--ln);
-  background:radial-gradient(ellipse at 16% 50%,#baff4c09,transparent 52%),radial-gradient(ellipse at 90% 50%,#b25aff11,transparent 58%);
+ position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
+ justify-content:center; width:min(100%,390px); aspect-ratio:1; margin:0 auto 16px;
+ container-type:inline-size; color:var(--gold); text-align:center;
 }
-.forum-countdown > span { display:grid; gap:8px; min-width:0; position:relative; }
-.forum-countdown strong {
-  display:flex; align-items:center; justify-content:center;
-  color:var(--gold); font-size:clamp(1.7rem,10vw,3.55rem); font-weight:650; line-height:1;
-  font-variant-numeric:tabular-nums; letter-spacing:0;
+.forum-countdown[hidden],.live-clock[hidden]{display:none}
+.dial-face,.dial-mist {position:absolute;pointer-events:none;z-index:-1}
+.dial-face {width:100%;inset:0}
+.dial-mist {
+ width:138%;aspect-ratio:1;left:-19%;top:-12%;
+ background:url(../participants/ifm-background.webp) center/cover;
+ mask-image:radial-gradient(circle at 50% 45%,transparent 14%,#0004 22%,#000 33%,transparent 49%);
+ opacity:.92;
 }
-.forum-countdown strong > span {
-  width:.59em; text-align:center; display:block;
-  background:linear-gradient(180deg,#fff3d4 5%,#f8dca9 55%,#deb377 100%);
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+.dial-title {font:700 clamp(10px,3.35cqi,14px) var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+.dial-days {display:flex;justify-content:center;font:650 28cqi/1.06 var(--font-heading);margin:0 0 1cqi}
+.dial-days:has(span:nth-child(3)){font-size:23cqi}
+.dial-days span {
+ display:block;background:linear-gradient(#fff7df,#ffd889 85%,#d89a4c);
+ background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
 }
-.forum-countdown strong:has(>span:nth-child(3)) { font-size:clamp(1.15rem,6.45vw,2.4rem); }
-.forum-countdown > span + span strong::before {
-  content:""; position:absolute; left:0; width:3px; height:3px; border-radius:50%;
-  background:var(--gold); transform:translate(-50%,-.12em); opacity:.52; box-shadow:0 .24em var(--gold);
+.dial-label {font-size:5cqi}
+.flip-clock {display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.forum-countdown .flip-clock {margin-top:3cqi}
+.flip-unit {text-align:center;display:grid;gap:4px;position:relative}
+.flip-unit strong {
+ position:relative;display:block;perspective:240px;color:var(--gold);font:700 7cqi/1.45 var(--font-body);
+ width:1.9em;border-radius:.32em;box-shadow:0 0 0 1px #8e739870,0 3px 6px #0005;
+ background:linear-gradient(#432c53,#251731 49%,#3a2549 51%,#281936);
 }
-@media(forced-colors:active){ .forum-countdown strong > span { -webkit-text-fill-color:currentColor; } }
-.forum-countdown small { color:var(--color-text-muted); font-size:clamp(.6875rem,3.1vw,.875rem); font-weight:500; }
+.flip-unit strong::after {
+ content:"";position:absolute;inset:calc(50% - .5px) 0 auto;height:1px;background:#100918bb;z-index:2;
+}
+.flip-unit i {position:absolute;inset:0;font:inherit;background:inherit;border-radius:inherit;clip-path:inset(50% 0 0 0)}
+.flip-unit .flap-top {clip-path:inset(0 0 50% 0)}
+.flip-unit small {font-size:clamp(11px,3.35cqi,14px);color:#e2d4eb}
+.live-clock .flip-unit small {display:none}
+.live-clock .flip-unit strong {font-size:clamp(17px,5vw,22px)}
+.live-clock .flip-unit + .flip-unit::before {content:":";position:absolute;left:-6px;top:50%;transform:translateY(-50%);color:var(--gold)}
+.home-view .ann-head:has(.live-clock){align-items:center}
+:is(#v,.app-view) .home-view .ann:has(.forum-countdown) {margin-block-start:4px}
+.home-view .forum-countdown + .event-ticket .ann-head span{color:var(--gold)}
+.home-view .forum-countdown + .event-ticket .ann-controls{display:grid;grid-template-columns:1fr 50px}
+.home-view .forum-countdown + .event-ticket .st{border-color:var(--color-control-border);color:var(--gold);padding:0;width:100%}
+.home-view .forum-countdown + .event-ticket .st.on svg{fill:currentColor}
+@media(forced-colors:active){.dial-days span{-webkit-text-fill-color:currentColor}}
 .portrait-layer-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
 /* The day selector stays anchored while both complete schedules turn together. */
 .schedule-content.schedule-turning { position:relative; overflow:hidden; isolation:isolate; }

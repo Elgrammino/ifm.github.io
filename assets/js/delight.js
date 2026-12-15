@@ -74,7 +74,8 @@
   function showNotice(el, compact = false, navigation = false) {
     stopNotice(el);
     if (!el?.animate || document.hidden || !el.isConnected) return;
-    const rect = el.getBoundingClientRect();
+    const surface = navigation ? el.querySelector('.nav-reveal') : el;
+    const rect = surface.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     if (reduced.matches || !window.IFMParticles?.noticePainter) {
       el.animate([{opacity:0},{opacity:1}],{duration:100});
@@ -82,9 +83,7 @@
     }
     const duration = compact ? 640 : 890;
     const canvas = document.createElement('canvas');
-    // The active tab's raised curve extends above the bar's layout box.
-    const extra = navigation ? 27 : 0;
-    const radius = Math.max(19,(rect.height+extra)*.515);
+    const radius = Math.max(19,rect.height*.515);
     const startRadius = Math.min(24,radius*.9);
     const side = Math.ceil(radius*3+12);
     const draw = IFMParticles.noticePainter(canvas,side,side);
@@ -93,14 +92,14 @@
     canvas.setAttribute('aria-hidden','true');
     Object.assign(canvas.style,{
       width:side+'px',height:side+'px',left:(rect.left-side/2)+'px',
-      top:(rect.top+(rect.height-extra)/2-side/2)+'px'
+      top:(rect.top+rect.height/2-side/2)+'px'
     });
     body.append(canvas);
     // Keep the text at rest. The moving rim is the right edge of the reveal.
     const sweep = 'cubic-bezier(.36,.03,.22,1)';
-    const shut = navigation ? 'inset(-27px 100% 0 0)' : 'inset(0 100% 0 0 round 14px)';
-    const open = navigation ? 'inset(-27px 0% 0 0)' : 'inset(0 0% 0 0 round 14px)';
-    const animation = el.animate([
+    const shut = navigation ? 'inset(0 100% 0 0)' : 'inset(0 100% 0 0 round 14px)';
+    const open = navigation ? 'inset(0 0% 0 0)' : 'inset(0 0% 0 0 round 14px)';
+    const animation = surface.animate([
       {clipPath:shut},{clipPath:shut,offset:.34,easing:sweep},
       {clipPath:open,offset:.88},{clipPath:open}
     ],{duration,fill:'backwards'});

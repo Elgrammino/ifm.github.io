@@ -140,11 +140,18 @@ small,.m{color:var(--m);font-size:14px}
 input,textarea,select{width:100%;font-size:max(16px,1rem);min-height:var(--target-touch);background:var(--color-field);border:1px solid var(--color-control-border);border-radius:var(--radius-control);padding:var(--space-3);margin:var(--space-1) 0}
 input::placeholder,textarea::placeholder{color:var(--color-text-muted);opacity:1}
 textarea{min-height:140px;resize:vertical}
-nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) var(--nav-bottom) max(4px,env(safe-area-inset-left));z-index:5;
+nav{position:relative;flex:none;--nav-crest:27px;z-index:5;
  overflow-x:clip;overflow-y:visible;
  --nav-surface:color-mix(in srgb,var(--surface) 64%,var(--bg));
  --nav-edge:color-mix(in srgb,var(--color-control-border) 76%,var(--nav-surface));
 }
+/* Keep the entire raised tab inside the portal's clipping box, including on iOS.
+   The negative margin preserves the original height and bottom safe area of #nv. */
+.nav-reveal{
+ position:relative;margin-top:calc(-1 * var(--nav-crest));pointer-events:none;
+ padding:var(--nav-crest) max(4px,env(safe-area-inset-right)) var(--nav-bottom) max(4px,env(safe-area-inset-left));
+}
+.nav-reveal .nav-glass{top:var(--nav-crest)}
 .nav-glass,.nav-curve-glass{
  position:absolute;inset:0;pointer-events:none;background:var(--nav-surface);
 }
@@ -160,12 +167,12 @@ nav{position:relative;flex:none;padding:0 max(4px,env(safe-area-inset-right)) va
 .tab-moving .nav-curve-glass{background:var(--nav-surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 .nav-glass::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,var(--bg))}
 .nav-track{
- position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+ position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
 }
 .nav-marker{position:absolute;inset:0 auto auto 0;width:20%;height:0;pointer-events:none;will-change:transform}
 .app-ready .nav-marker,.app-ready .nav-item{transition:transform var(--motion-slide) var(--nav-ease)}
 .app-ready.tab-dragging .nav-marker,.app-ready.tab-dragging .nav-item{transition:none}
-.nav-curve{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(88px,160%,156px);height:27px}
+.nav-curve{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(88px,160%,156px);height:var(--nav-crest)}
 .nav-curve-glass{
  --nav-curve-shape:polygon(0% 100%,3.3% 100%,4.42% 100%,5.64% 99.83%,6.97% 99.4%,8.4% 98.65%,9.9% 97.53%,11.47% 95.95%,13.11% 93.87%,14.79% 91.21%,15.81% 89.26%,16.8% 87.17%,17.78% 84.87%,18.78% 82.31%,19.85% 79.41%,21% 76.13%,22.28% 72.39%,23.71% 68.13%,25.48% 62.76%,26.91% 58.21%,28.09% 54.29%,29.13% 50.77%,30.13% 47.46%,31.18% 44.15%,32.39% 40.63%,33.86% 36.7%,34.77% 34.37%,35.65% 32.17%,36.53% 30.08%,37.42% 28.1%,38.33% 26.24%,39.28% 24.5%,40.28% 22.85%,41.35% 21.32%,42.64% 19.78%,43.88% 18.59%,45.07% 17.71%,46.21% 17.12%,47.27% 16.75%,48.27% 16.59%,49.19% 16.59%,50.02% 16.7%,50.85% 16.6%,51.76% 16.62%,52.76% 16.81%,53.83% 17.2%,54.96% 17.81%,56.16% 18.68%,57.41% 19.84%,58.7% 21.32%,59.78% 22.85%,60.79% 24.5%,61.74% 26.24%,62.65% 28.1%,63.53% 30.08%,64.4% 32.17%,65.28% 34.37%,66.19% 36.7%,67.66% 40.56%,68.86% 44.02%,69.92% 47.3%,70.92% 50.6%,71.96% 54.13%,73.14% 58.09%,74.57% 62.69%,76.34% 68.13%,77.79% 72.39%,79.07% 76.13%,80.22% 79.41%,81.28% 82.31%,82.29% 84.87%,83.26% 87.17%,84.24% 89.26%,85.26% 91.21%,86.94% 93.88%,88.58% 95.98%,90.15% 97.58%,91.65% 98.74%,93.07% 99.5%,94.41% 99.92%,95.63% 100%,96.75% 100%,100% 100%);
  -webkit-clip-path:var(--nav-curve-shape);clip-path:var(--nav-curve-shape);
@@ -525,6 +532,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <div class="program-status-slot" id="program-status-slot"><aside id="program-status" class="program-status" hidden><details id="program-status-details"><summary onclick="if(this.parentElement.open)holdProgramStatusSpace()"><span role="status">Сохранённая программа</span></summary><div class="program-status-body"><p id="program-status-text"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></div></details></aside></div>
 <nav id="nv" aria-label="Основная навигация">
+ <div class="nav-reveal">
  <span class="nav-glass" aria-hidden="true"></span>
  <div class="nav-track">
   <span class="nav-marker" aria-hidden="true"><span class="nav-curve">
@@ -536,6 +544,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
   <button type="button" data-view="prog" onclick="go('prog',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.7V7m8-3.3V7M4 10h16m-11.5 4h7m-7 3h4"/></svg><span>Расписание</span></span></button>
   <button type="button" data-view="notes" onclick="go('notes',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12M8 16l3.6-.8 7.8-7.8a1.6 1.6 0 0 0-2.3-2.3l-7.8 7.8Z"/></svg><span>Заметки</span></span></button>
   <button type="button" data-view="news" onclick="go('news',event)"><span class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9h8m-8 3.5h8m-8 3.5h5"/></svg><span>Новости</span></span></button>
+ </div>
  </div>
 </nav>
 <div class="app-notices">
@@ -1061,39 +1070,72 @@ function countdownLabel(value,index){
 function countdownDuration([days,hours,minutes,seconds]){
  return 'P'+days+'DT'+hours+'H'+minutes+'M'+seconds+'S';
 }
-function countdownDescription(values){
- return 'До начала форума '+values.map((value,index)=>value+' '+countdownLabel(value,index)).join(' ');
+function countdownDescription(values,live){
+ const parts=values.map((value,index)=>value+' '+countdownLabel(value,index));
+ return live?'До конца события '+parts.slice(1).join(' '):'До начала форума '+parts.join(' ');
 }
-function countdownDigits(value){
- return [...String(value).padStart(2,'0')].map(char=>'<span>'+char+'</span>').join('');
+function dialFace(){
+ const marks=Array.from({length:120},(_,i)=>
+  '<path transform="rotate('+i*3+' 180 180)" stroke="#ffe8be" opacity="'+(i%5?.44:.97)+'" d="M180 31v'+(i%5?4:10)+'"/>'
+ ).join('');
+ const stars=[0,90,180,270].map(angle=>
+  '<path fill="#fff2cd" transform="rotate('+angle+' 180 180)" d="M180 15l3 10 7 3-7 3-3 10-3-10-7-3 7-3Z"/>'
+ ).join('');
+ return '<span class="dial-mist" aria-hidden="true">'+portraitHaze('forum-clock','detail')+'</span>'+
+  '<svg class="dial-face" aria-hidden="true" viewBox="0 0 360 360"><circle cx="180" cy="180" r="152" stroke="#ffe1a3" fill="none" stroke-width="1.5"/><circle cx="180" cy="180" r="158" stroke="#ffe1a3" fill="none" opacity=".56"/>'+marks+stars+'</svg>';
 }
-function forumCountdown(event){
- const values=countdownValues(event.ts);
- return '<time class="forum-countdown" data-countdown="'+event.ts+'" datetime="'+countdownDuration(values)+'" role="timer" aria-label="'+countdownDescription(values)+'">'+values.map((value,index)=>
-  '<span><strong data-countdown-part="'+index+'">'+countdownDigits(value)+'</strong><small>'+countdownLabel(value,index)+'</small></span>'
- ).join('')+'</time>';
+function forumCountdown(target,live=false){
+ const values=countdownValues(target);
+ const clock=values.slice(1).map((value,i)=>
+  '<span class="flip-unit"><strong data-clock="'+(i+1)+'">'+String(value).padStart(2,'0')+'</strong><small>'+['часы','минуты','секунды'][i]+'</small></span>'
+ ).join('');
+ const dial=live?'':dialFace()+'<span class="dial-title">До начала форума</span><strong class="dial-days">'+
+  [...String(values[0])].map(d=>'<span>'+d+'</span>').join('')+'</strong><span class="dial-label">'+countdownLabel(values[0],0)+'</span>';
+ return '<time class="'+(live?'live-clock':'forum-countdown')+'" data-countdown="'+target+'" datetime="'+countdownDuration(values)+'" role="timer" aria-label="'+countdownDescription(values,live)+'">'+dial+'<span class="flip-clock">'+clock+'</span></time>';
+}
+function flipUnit(node,value,animate){
+ const previous=node.firstChild.nodeValue;
+ if(previous===value)return;
+ node.firstChild.nodeValue=value;
+ node.querySelectorAll('i').forEach(layer=>layer.remove());
+ if(!animate || !node.animate)return;
+ // The old upper flap falls first, then the new lower flap unfolds.
+ for(const side of ['bottom','top','incoming']){
+  const flap=document.createElement('i');
+  flap.className='flap-'+side;
+  flap.setAttribute('aria-hidden','true');
+  flap.textContent=side==='incoming'?value:previous;
+  node.append(flap);
+  const incoming=side==='incoming';
+  const frames=side==='bottom'?[{opacity:1},{opacity:1}]:incoming?
+   [{transform:'rotateX(90deg)',filter:'brightness(.5)'},{transform:'rotateX(0deg)',filter:'brightness(1)'}]:
+   [{transform:'rotateX(0deg)'},{transform:'rotateX(-90deg)'}];
+  const motion=flap.animate(frames,{duration:side==='bottom'?380:190,delay:incoming?190:0,easing:incoming?'ease-out':'ease-in',fill:'both'});
+  motion.onfinish=()=>flap.remove();
+ }
 }
 function updateCountdown(animate=true){
  const timer=document.querySelector('#v [data-countdown]');
  if(!timer||document.hidden)return;
- const target=Number(timer.dataset.countdown);
- if(target<=forumNow()){tick();return}
- const values=countdownValues(target), changes=[];
+ const target=Number(timer.dataset.countdown),now=forumNow();
+ if(target<=now){timer.hidden=true;tick();return}
+ const values=countdownValues(target,now);
+ const days=timer.querySelector('.dial-days');
  timer.setAttribute('datetime',countdownDuration(values));
- timer.setAttribute('aria-label',countdownDescription(values));
- timer.querySelectorAll('[data-countdown-part]').forEach((node,index)=>{
-  const value=String(values[index]).padStart(2,'0');
-  if(node.textContent===value)return;
-  node.nextElementSibling.textContent=countdownLabel(values[index],index);
-  if(node.children.length!==value.length){node.innerHTML=countdownDigits(values[index]);return}
-  for(let i=0;i<value.length;i++){
-   const digit=node.children[i],from=digit.textContent;
-   if(from===value[i])continue;
-   changes.push({digit,from});
-   digit.textContent=value[i];
-  }
- });
- if(animate&&changes.length)window.IFMVapor?.(timer,changes);
+ timer.setAttribute('aria-label',countdownDescription(values,!days));
+ const motion=animate&&!reduceMotion()&&!document.body.matches('.loading,.tab-moving,.sheet-open,.install-view');
+ timer.querySelectorAll('[data-clock]').forEach(node=>flipUnit(node,String(values[node.dataset.clock]).padStart(2,'0'),motion));
+ if(!days||days.textContent===String(values[0]))return;
+ const value=String(values[0]),old=days.textContent,changes=[];
+ while(days.children.length>value.length)days.firstElementChild.remove();
+ while(days.children.length<value.length)days.prepend(document.createElement('span'));
+ days.nextElementSibling.textContent=countdownLabel(values[0],0);
+ for(let i=0;i<value.length;i++){
+  const digit=days.children[i],from=old.at(i-value.length);
+  digit.textContent=value[i];
+  if(from && from!==value[i])changes.push({digit,from});
+ }
+ if(motion && changes.length)window.IFMVapor?.(timer,changes);
 }
 const V={
  home(){
@@ -1109,21 +1151,22 @@ const V={
  const canTakeNote = current && featured.type === 'lec';
  const latestNews = S.news[0];
  const date=time=>moscowDate.format(time);
- const status = waiting ? 'До начала форума' : current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
+ const status = waiting ? date(featured.ts) : current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
  const empty = schedule.length ? 'Форум завершён' : D.events.length || S.add.length ? 'Нет доступных событий' : 'Программа скоро появится';
  const days = Math.ceil((T0 - now) / 864e5);
  const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
  return `<section class="home-view" aria-label="Сейчас"><div class="hero"><button type="button" class="ifm-mark" aria-label="Логотип МФИ. Пять быстрых нажатий открывают мини-игры"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></button><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase && !waiting ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
+   ${waiting ? forumCountdown(featured.ts) : ""}
    <div class="event-ticket"><span class="ticket-rim" aria-hidden="true"></span>
-   <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${waiting ? `<time>${tm(schedule[0].ts)} МСК</time>` : ""}${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
-   ${waiting ? forumCountdown(schedule[0]) : featured ? eventCue(featured) : ""}
+   <div class="ann-head"><span class="${current ? 'ann-live' : ''}">${status}</span>${waiting ? `<time>${tm(featured.ts)}–${tm(featured.end)} МСК</time>` : current && !showcase && current.end>now ? forumCountdown(current.end,true) : ""}${showcase ? '<span class="stage-demo">Демо форума</span>' : ''}</div>
+   ${!waiting && featured ? eventCue(featured) : ""}
   ${featured ? `<h2>${nowTitle(featured)}</h2>
   ${speaker ? nowSpeaker(speaker) : ''}
   <div class="ann-controls${canTakeNote?' ann-controls--lecture':''}">
    <button type="button" onclick="openEv('${featured.id}'${canTakeNote ? ',true' : ''})">${canTakeNote ? 'Записать заметку' : 'О событии'}</button>
-   ${canTakeNote ? `<button class="event-details-link" type="button" onclick="openEv('${featured.id}')">О событии <span aria-hidden="true">→</span></button>` : `<button type="button" data-event-id="${featured.id}" onclick="star('${featured.id}')" aria-pressed="${!!fav[featured.id]}">${fav[featured.id] ? 'В расписании' : 'В моё расписание'}</button>`}
+   ${canTakeNote ? `<button class="event-details-link" type="button" onclick="openEv('${featured.id}')">О событии <span aria-hidden="true">→</span></button>` : waiting ? favouriteButton(featured) : `<button type="button" data-event-id="${featured.id}" onclick="star('${featured.id}')" aria-pressed="${!!fav[featured.id]}">${fav[featured.id] ? 'В расписании' : 'В моё расписание'}</button>`}
   </div>
   ${current && next ? nextEventButton(next) : ''}` : `<h2>${empty}</h2>`}
  </div></section>
@@ -1134,7 +1177,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v123</p></details></section>`;
+ <p class="app-version">v125</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -2123,7 +2166,7 @@ function resumeGo(){
 function tickKey(){
  const now=forumNow(),all=EV(),cur=all.find(e=>e.live),nxt=nextEvent(all,now);
  const soon=all.filter(e=>!S.off[e.id]&&fav[e.id]&&!e.over&&!e.live&&e.ts>now&&e.ts-now<=9e5).map(e=>e.id+':'+Math.ceil((e.ts-now)/6e4));
- return [activeScheduleDay(now),cur?.id,nxt?.id,all.filter(e=>e.unknown).map(e=>e.id).join(','),soon.join()].join('|');
+ return [activeScheduleDay(now),cur?.id,cur?.end>now,nxt?.id,all.filter(e=>e.unknown).map(e=>e.id).join(','),soon.join()].join('|');
 }
 let lastTick='';
 function tick(){
