@@ -66,13 +66,13 @@ window.IFMPlan = (() => {
   return `<form id="plan-editor" class="admin-group" oninput="IFMPlan.check(this)" onchange="IFMPlan.check(this)" onsubmit="event.preventDefault();IFMPlan.publish(this)">
    <div class="admin-summary"><h2>Расписание</h2><small>МСК</small></div>
    <div class="plan-days" role="group" aria-label="День форума">${forumDays.map((t,i)=>`<button type="button" class="btn g" aria-pressed="${selected===i}" onclick="IFMPlan.choose(${i})">${19+i} янв</button>`).join('')}</div>
-   <p>Поменяйте время каждого события отдельно. Участники увидят весь день после публикации, без пометок о переносе.</p>
+   <p>День публикуется целиком, без пометок о переносе.</p>
    ${shift?`<p>Время уже учитывает общий сдвиг (${shift} мин).</p>`:''}
-   ${marks?`<p class="plan-alert">При публикации снимутся отметки «Хода форума» за ${19+selected} января (${marks}), включая фактическое начало и завершение.</p>
-   ${rows.some(r=>r.changed)?'<button type="button" class="btn g" onclick="IFMPlan.adopt(this.form)">Взять время участников за основу</button>':''}`:''}
-   ${rows.map((r,i)=>`<section class="plan-row" aria-labelledby="plan-${i}">
+   ${marks?`<p class="plan-alert">Снимутся все отметки «Хода форума» за ${19+selected} января (${marks}).</p>
+   ${rows.some(r=>r.changed)?'<button type="button" class="btn g" onclick="IFMPlan.adopt(this.form)">Взять время участников</button>':''}`:''}
+   ${rows.map((r,i)=>`<section class="plan-row" role="group" aria-labelledby="plan-${i}">
     <h3 id="plan-${i}">${esc(r.title)}${r.off?' · Отменено':''}</h3>
-    <small>План ${range(r.start,r.end)}${r.changed?' · У участников '+range(r.actual,r.finish):''}</small>
+    <small>План ${range(r.start,r.end)}${r.changed?'<br>У участников '+range(r.actual,r.finish):''}</small>
     <div class="plan-times"><label>Начало<input type="time" required value="${clock(r.start)}"></label><label>Конец<input type="time" required value="${clock(r.end)}"></label></div>
     <label class="plan-next"><input type="checkbox"${r.end>=1440?' checked':''}>Конец на следующий день</label>
     <small class="plan-alert" role="alert"></small>
