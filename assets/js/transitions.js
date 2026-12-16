@@ -30,6 +30,7 @@
     const previous = active;
     active = undefined;
     if (!previous) return;
+    previous.stopMist?.();
     previous.node.remove();
     for (const animation of previous.animations) animation.cancel();
     restorePortraits(previous);
@@ -43,6 +44,10 @@
 
   function restorePortraits(flight) {
     for (const [element, visibility] of flight.hidden) element.style.visibility = visibility;
+    // Start on uncover, including an opening interrupted by a scroll or Back.
+    const target=flight.hidden[1]?.[0];
+    if(target && !flight.returning && !reduce.matches)target.querySelector('.portrait-shine')?.animate(
+      [{opacity:0},{opacity:1}],{duration:780,easing:'cubic-bezier(.33,0,.24,1)'});
     flight.hidden.length = 0;
   }
 
@@ -55,14 +60,14 @@
 
   function begin(image, from, to, destination, returning = false, duration = flightDuration) {
     const node = image.cloneNode(true);
-    const mist=image.querySelector('canvas.portrait-haze[data-live]');
-    if(mist)node.querySelector('canvas.portrait-haze').getContext('2d')?.drawImage(mist,0,0);
+    const stopMist=window.IFMMist?.followPortrait?.(destination,node,image,returning);
     node.classList.add('portrait-flight');
     node.setAttribute('inert','');
     node.setAttribute('aria-hidden','true');
     node.removeAttribute('id');
     for (const child of node.querySelectorAll('[id]')) child.removeAttribute('id');
-    node.querySelector('.portrait-shine')?.remove();
+    const shine=node.querySelector('.portrait-shine');
+    if(!returning)shine?.remove();
     const img = node.querySelector('img');
     if (img) img.loading = 'eager';
     Object.assign(node.style,{
@@ -75,6 +80,15 @@
     const flight = node.animate(returning ? poses.reverse() : poses,
       {duration,easing:returning?'cubic-bezier(.32,.08,.23,1)':openEase,fill:'both'});
     const animations = [flight];
+    if(returning && shine){
+      const live=destination.querySelector('.portrait-shine');
+      const opacity=live?getComputedStyle(live).opacity:0;
+      // Match the angular position of the moving highlight at Back.
+      const orbit=live?.getAnimations?.({subtree:true}).find(a=>a.animationName==='portrait-orbit');
+      const reverse=shine.getAnimations?.({subtree:true}).find(a=>a.animationName==='portrait-orbit');
+      if(orbit && reverse)reverse.currentTime=orbit.currentTime;
+      animations.push(shine.animate([{opacity},{opacity:0}],{duration:duration*.65,fill:'both',easing:'ease-out'}));
+    }
     // Move only the artwork in the copy, preserving the editor's layer transforms.
     const backdrop = document.createElement('span');
     backdrop.style.cssText = 'position:absolute;inset:0;background:inherit;z-index:-1';
@@ -86,7 +100,7 @@
       const frames = [{translate:'0 0'}, {translate:'0 '+amount+'px',offset:.27}, {translate:'0 0'}];
       animations.push(layer.animate(frames,{duration,direction:returning?'reverse':'normal',easing:'ease-in-out'}));
     }
-    active = {node,hidden:[],animations,from,to};
+    active = {node,hidden:[],animations,from,to,stopMist,returning};
     return flight;
   }
 

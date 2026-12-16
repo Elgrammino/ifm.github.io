@@ -194,13 +194,41 @@
   document.getElementById('sh')?.addEventListener('scroll', () => {
     detailScrollUntil = performance.now() + 150;
   }, {passive:true});
-  // One shared texture and shader. Keep the last frame in each visible portrait
-  // so dragging never requires a shader pass, readback or a new WebGL context.
+  // Share the shader output with the moving copy. No second WebGL pass.
+  const mirrors=new WeakMap();
+  function followPortrait(detail,copy,origin,returning) {
+    const target=detail.querySelector('canvas.portrait-haze');
+    const mirror=copy.querySelector('canvas.portrait-haze');
+    const tile=origin.querySelector('canvas.portrait-haze');
+    if(!target || !mirror || !tile || reduced.matches)return;
+    mirror.width=target.width;
+    mirror.height=target.height;
+    const ctx=mirror.getContext('2d');
+    if(!ctx)return;
+    const initial=returning?target:tile;
+    if(initial.hasAttribute('data-live')){
+      ctx.drawImage(initial,0,0,mirror.width,mirror.height);
+      mirror.setAttribute('data-live','');
+      // A quick tap can interrupt the catalogue's initial crossfade.
+      const opacity=Number(getComputedStyle(initial).opacity);
+      if(opacity<1)mirror.animate([{opacity},{opacity:1}],{
+        duration:Math.max(120,600*(1-opacity)),easing:'ease-out'
+      });
+    }else mirror.removeAttribute('data-live');
+    mirrors.set(target,{mirror,ctx});
+    return ()=>{
+      mirrors.delete(target);
+      if(returning && tile.isConnected && mirror.hasAttribute('data-live')){
+        tile.getContext('2d')?.drawImage(mirror,0,0,tile.width,tile.height);
+        tile.setAttribute('data-live','');
+      }
+    };
+  }
   function watchPortraits() {
     const view=document.getElementById('v'), sheet=document.getElementById('sh');
-    if(!view || !sheet || !window.IntersectionObserver)return;
+    if(!view || !sheet || install || !window.IntersectionObserver)return;
     const source=document.createElement('canvas'), art=new Image();
-    const visible=new Set(), states=new Map();
+    const visible=new Set(), states=new Map(), phases=new Map();
     let painter, job=0, failed=false, paintedAt=-Infinity;
     source.width=source.height=240;
     function wake() {
@@ -215,7 +243,9 @@
       wake();
       const body=document.body;
       if(now-paintedAt+1<1000/60)return;
-      if(body.matches('.loading,.tab-moving,.sheet-moving,.sheet-leaving'))return;
+      // Keep the dial alive during the introduction and the portrait during
+      // its flight. A tab drag keeps the last image until the gesture settles.
+      if(body.classList.contains('tab-dragging'))return;
       paintedAt=now;
       const inSheet=body.classList.contains('sheet-open');
       // Update the large artwork every frame. Alternate small tiles in two
@@ -225,18 +255,29 @@
         if(!remaining--)break;
         const state=states.get(node);
         if(!state || state.inSheet!==inSheet)continue;
-        if(state.cell && (!state.cell.classList.contains('is-current') || state.cell.parentElement?.hasAttribute('data-moving')))continue;
+        if(state.cell && !state.cell.classList.contains('is-current'))continue;
         if(!painter) {
           try {painter=makeRenderer(source,false,art)} catch {painter=null}
           if(!painter){failed=true;return}
         }
         const size=node.width;
-        // Resume from the displayed frame after a drag, scroll or background tab.
-        if(state.last)state.phase+=Math.min(.05,(now-state.last)*.001)*state.rate;
-        state.last=now;
-        painter.draw(state.phase,.5,.5,0,-1,size);
+        // Keep a speaker's phase across catalogue, detail, and return.
+        // Fade velocity in after a pause instead of catching up in one frame.
+        const flow=state.flow;
+        const dt=now-flow.last;
+        if(!flow.last || dt>100)flow.started=now;
+        const ramp=Math.min(1,(now-flow.started)/520);
+        flow.phase+=Math.min(.05,Math.max(0,dt)*.001)*flow.rate*ramp*ramp*(3-2*ramp);
+        flow.last=now;
+        painter.draw(flow.phase,.5,.5,0,-1,size);
         state.ctx.drawImage(source,0,source.height-size,size,size,0,0,size,size);
         if(!node.hasAttribute('data-live'))node.setAttribute('data-live','');
+        const flight=mirrors.get(node);
+        if(flight){
+          const {mirror,ctx}=flight;
+          ctx.drawImage(source,0,source.height-size,size,size,0,0,mirror.width,mirror.height);
+          if(!mirror.hasAttribute('data-live'))mirror.setAttribute('data-live','');
+        }
         visible.delete(node);
         visible.add(node);
         if(size>128 || !--budget)break;
@@ -263,8 +304,13 @@
         const seed=Number(node.dataset.seed);
         const ctx=node.getContext('2d');
         if(!ctx)continue;
-        states.set(node,{ctx,cell:node.closest('.speaker-cell'),inSheet:sheet.contains(node),
-          phase:(seed%997)*.113,rate:.86+((seed>>>12)%40)/100});
+        let flow=phases.get(seed);
+        if(!flow){
+          flow={phase:(seed%997)*.113,rate:.86+((seed>>>12)%40)/100,last:0};
+          if(phases.size>=96)phases.delete(phases.keys().next().value);
+          phases.set(seed,flow);
+        }
+        states.set(node,{ctx,cell:node.closest('.speaker-cell'),inSheet:sheet.contains(node),flow});
         observer.observe(node);
       }
     }
@@ -459,7 +505,7 @@
     if (transition?.phase !== 'out') stopTransition();
   }
 
-  window.IFMMist = { startTransition, stopTransition, settleBackground, dismissBackground, warm,
+  window.IFMMist = { followPortrait, startTransition, stopTransition, settleBackground, dismissBackground, warm,
     timings:{ duration, revealDelay, revealDuration, revealEase, returnEase } };
   function pause() {
     cancelAnimationFrame(frame);
