@@ -572,6 +572,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/tab-gestures.js"></script>
 <script src="assets/vendor/moveable/moveable.min.js"></script><script src="assets/js/portrait-editor.js"></script>
 <script src="assets/js/content-editor.js"></script>
+<script src="assets/js/plan-editor.js"></script>
 <script src="assets/js/launch.js"></script>
 <script src="assets/js/countdown.js"></script>
 <script src="assets/js/speaker-deck.js"></script>
@@ -1200,7 +1201,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v130</p></details></section>`;
+ <p class="app-version">v131</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1701,6 +1702,7 @@ function prepareSpeakerReturn(){
 function closeSh(animate=true,updateHistory=true){
  const sheet=$('#sh');
  if(sheet.style.display!=='block' || (sheetClosing && animate))return;
+ if(adm&&adminTab==='plan'&&!IFMEditor.confirmLeave())return;
  const nested=detailTrail.length>0;
  if(!nested)prepareSpeakerReturn();
  const finish=()=>{
@@ -2303,7 +2305,7 @@ async function signIn(){
   admPanel('live');
  }catch(e){REMOTE.logout();toast('Не удалось войти. Проверьте учётную запись и соединение.')}
 }
-const ADMIN_TABS={live:'Ход форума',news:'Новости',props:'Реквизит',program:'Программа',speakers:'Спикеры',forum:'О форуме',...(pushClient?.enabled?{push:'Пуши'}:{})};
+const ADMIN_TABS={live:'Ход форума',plan:'Расписание',news:'Новости',props:'Реквизит',program:'Программа',speakers:'Спикеры',forum:'О форуме',...(pushClient?.enabled?{push:'Пуши'}:{})};
 function pushCard(){
  const apple=/(iPhone|iPad|iPod)/i.test(navigator.userAgent||'')||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  if(apple&&!installed)return '<section class="cd"><h2>Оповещения МФИ</h2><p>На iPhone добавьте IFM на главный экран, откройте с иконки и включите уведомления здесь.</p></section>';
@@ -2363,6 +2365,7 @@ let adminTab='live';
 let adminOwner;
 let adminNewsDraft={title:'',text:''};
 function adminScreen(legacy=false){
+ if(adminTab==='plan')return IFMPlan.form();
  if(adminTab==='forum')return IFMEditor.forumForm();
  if(adminTab==='speakers')return IFMEditor.speakerForm();
  if(!legacy&&adminTab==='program')return IFMEditor.eventForm();
@@ -2387,6 +2390,13 @@ ${esc(adminNewsDraft.text)}</textarea></label>
   <div class="admin-fields admin-pair admin-shift-actions"><button class="btn g" onclick="shift(-1)">Сдвинуть раньше</button><button class="btn g" onclick="shift(1)">Сдвинуть позже</button></div>
   <button class="btn g admin-danger" onclick="if(confirm('Сбросить общие изменения программы, новости и ссылки?'))save('Общие изменения сброшены',()=>IFM.state(null))">Сбросить общие изменения</button></div></details>`;
 }
+function exitEditor(){
+ if(!IFMEditor.confirmLeave())return;
+ const plan=$('#plan-editor');
+ if(plan)delete plan.dataset.dirty;
+ REMOTE.logout();
+ closeSh();
+}
 function admPanel(section=adminTab){
  adminTab=section;
  const sheet=$('#sh');
@@ -2395,12 +2405,16 @@ function admPanel(section=adminTab){
  <div class="pad admin" id="admin-editor"><header class="admin-heading"><h1>Редактор форума</h1>
  <div class="admin-switch" role="group" aria-label="Разделы редактора">${Object.entries(ADMIN_TABS).map(([key,label])=>`<button type="button" data-admin-tab="${key}" aria-pressed="${section===key}" onclick="selectAdmin('${key}',event)">${label}</button>`).join('')}</div></header>
  <div class="admin-pane" id="admin-pane">${adminScreen()}</div>
- <button class="btn g" type="button" onclick="REMOTE.logout();closeSh()">Выйти из редактора</button></div>`;
+ <button class="btn g" type="button" onclick="exitEditor()">Выйти из редактора</button></div>`;
  if(mist)sheet.prepend(mist);
  else sheetMist('in',undefined,{instant:true});
  sheet.scrollTop=0;
  sheet.querySelector?.('[data-admin-tab][aria-pressed="true"]')?.focus({preventScroll:true});
- updateLivePreview();
+ refreshAdminInputs();
+}
+function refreshAdminInputs(){
+ if(adminTab==='plan')IFMPlan.check($('#admin-pane #plan-editor'));
+ else if(adminTab==='live')updateLivePreview();
 }
 function renderAdminSection(){
  const pane=$('#admin-pane');
@@ -2411,7 +2425,7 @@ function renderAdminSection(){
  pane.innerHTML=adminScreen();
  pane.querySelectorAll('details').forEach((el,i)=>{el.open=!!openDetails[i]});
  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
- updateLivePreview();
+ refreshAdminInputs();
 }
 function selectAdmin(section,event){
  if(!Object.hasOwn(ADMIN_TABS,section)||adminTab===section)return;
@@ -2454,6 +2468,7 @@ function admLive(){
  const actions=[['start','Началось сейчас'],['going','Уже идёт'],['delay','Задерживается'],['end','Закончилось'],['time','Назначить время начала'],['reset','Снять отметки события']];
  return `<form class="admin-group" aria-labelledby="live-heading" onsubmit="event.preventDefault();liveSet($('#lv-action').value)">
  <div class="admin-summary"><h2 id="live-heading">Ход программы</h2><small>Время Москвы</small></div>
+ <p class="m">Здесь отмечайте задержки и фактическое время. Для правки плана откройте «Расписание».</p>
  <div class="admin-schedule" id="admin-overview">${liveOverview(list,e)}</div>
  <label>Событие<select id="lv-e" onchange="adminEvent(this.value)">${list.map(x=>`<option value="${x.id}"${x===e?' selected':''}>${19+x.day} янв, ${tm(x.ts)} · ${esc(x.title)}</option>`).join('')}</select></label>
  <label>Действие<select id="lv-action" onpointerdown="this.dataset.openedByPointer='true'" onkeydown="delete this.dataset.openedByPointer" onchange="selectLiveAction(this)">${actions.map(([value,label])=>`<option value="${value}"${value===action?' selected':''}>${label}</option>`).join('')}</select></label>

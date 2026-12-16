@@ -2,7 +2,7 @@
 (() => {
  let speakerId='',eventId='',photo='',readingPhoto=false,photoTask=0;
  document.addEventListener('input',event=>{const form=event.target.closest('#speaker-editor,#event-editor');if(form){form.dataset.dirty='true';const status=form.querySelector('.editor-save-status');if(status)status.textContent='Есть изменения'}});
- function confirmLeave(){const form=document.querySelector('#speaker-editor,#event-editor');return !form?.dataset.dirty||confirm('Есть несохранённые изменения. Перейти без сохранения?')}
+ function confirmLeave(){const form=document.querySelector('#admin-editor :is(#speaker-editor,#event-editor,#plan-editor)');return !form?.dataset.dirty||confirm('Есть несохранённые изменения. Перейти без сохранения?')}
  const input=(name,label,value='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}"${name==='name'||name==='title'?' required':''}></label>`;
  const text=(name,label,value='')=>`<label>${label}<textarea name="${name}" rows="4">${esc(value)}</textarea></label>`;
  function photoControls(){

@@ -456,3 +456,42 @@ test('a settling swipe can be caught and reversed before the card closes',async(
  assert.equal(sheet.style.display,'none');
  assert.equal(frames.size,0);
 });
+
+// Exercise the same plan transaction as the organizer, without a remote write.
+async function planFixture(state={},day=0){
+ const {ctx}=await live(state);
+ const source=fs.readFileSync(path.join(root,'assets/js/plan-editor.js'),'utf8');
+ vm.runInContext(source,ctx);
+ const api=ctx.window.IFMPlan,s=vm.runInContext('S',ctx),base=api.getDay(s,day);
+ return {ctx,s,api,base,rows:base.rows.map(r=>({...r}))};
+}
+test('plan rejects conflicts, preserves other dates and publishes without a live cue or news',async()=>{
+ const {ctx,s,api,base,rows}=await planFixture({live:{a1:{delay:15},b1:{delay:20}},events:{a1:{...data.events[0],desc:'Описание'}}});
+ Object.assign(rows[0],{start:600,end:660});
+ assert.throws(()=>api.apply(s,base,rows),/Пересечение/);
+ assert.equal(s.live.a1.delay,15);
+ Object.assign(rows[1],{start:540,end:585});
+ api.apply(s,base,rows);
+ assert.equal(s.live.a1,undefined);assert.equal(s.live.b1.delay,20);
+ assert.equal(s.events.a1.desc,'Описание');assert.equal(s.news.length,0);
+ assert.deepEqual(times(ctx,['a1','a2']),[['a2','09:00','',null],['a1','10:00','',false]]);
+});
+test('plan preserves overnight events and blocks collisions with the following day',async()=>{
+ const {s,api,base,rows}=await planFixture({},1);
+ const party=rows.find(r=>r.id==='b6');
+ assert.equal(party.end,1500);
+ party.end=2100;
+ assert.throws(()=>api.apply(s,base,rows),/Пересечение/);
+ party.end=1560;api.apply(s,base,rows);
+ assert.equal(s.events.b6.d,240);
+});
+test('plan handles global shift once, allows cancelled overlap and rejects a stale day',async()=>{
+ const {ctx,s,api,base,rows}=await planFixture({shift:15,off:{a2:true}});
+ Object.assign(rows[0],{start:600,end:660});
+ s.live.a1={delay:5};
+ assert.throws(()=>api.apply(s,base,rows),/изменилось/);
+ delete s.live.a1;
+ api.apply(s,base,rows);
+ assert.equal(s.off.a2,true);assert.equal(s.shift,15);
+ assert.deepEqual(times(ctx,['a1']),[['a1','10:00','',null]]);
+});

@@ -515,3 +515,21 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
  :is(#v,.app-view) .notes-pin .notes-new {padding-inline:8px}
  .notes-pin .notes-search svg {display:none}
 }
+
+/* Organizer: edit planned times independently of live cues. */
+#plan-editor {display:grid;min-width:0}
+#plan-editor p,.plan-row h3 {margin:0;overflow-wrap:anywhere}
+#plan-editor p,.plan-row small {color:var(--m);font-size:var(--size-caption);line-height:1.45}
+#plan-editor .plan-alert {color:var(--gold)}
+#plan-editor :is(.plan-alert,.plan-status):empty {display:none}
+.plan-days,.plan-times {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plan-days .btn {padding:8px 0;min-height:48px;font-size:var(--size-caption)}
+#plan-editor [aria-pressed=true] {background:var(--gold);color:var(--ink-on-gold)}
+.plan-row {display:grid;gap:8px;padding:16px 0 8px;border-top:1px solid var(--ln);min-width:0}
+.plan-row h3 {font-size:1rem}
+.plan-times {grid-template-columns:repeat(2,minmax(0,1fr))}
+#plan-editor input[type=time] {inline-size:100%;padding:8px;font-size:16px;font-variant-numeric:tabular-nums}
+#plan-editor [aria-invalid=true] {border-color:var(--gold)}
+#plan-editor .plan-next {display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;color:var(--m)}
+#plan-editor input[type=checkbox] {appearance:auto;inline-size:20px;min-height:20px;height:20px;flex:none;accent-color:var(--gold)}
+#plan-editor button:disabled {opacity:.5}
