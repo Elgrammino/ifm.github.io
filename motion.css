@@ -140,6 +140,7 @@
   #nv [data-view="prog"] .nav-item > span { font-size:var(--size-nav-compact); letter-spacing:-.025em; }
 }
 .notes-view .btn,.notes-view summary { min-height:44px; }
+.notes-view .note-content { position:relative; }
 .notes-view .subview {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));
 }

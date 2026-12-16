@@ -426,6 +426,9 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .schedule-content.schedule-turning { position:relative; overflow:hidden; isolation:isolate; }
 .schedule-turn-page { transform-origin:50% 100%; }
 .schedule-turn-out { position:absolute; inset:0 0 auto; pointer-events:none; }
+/* The live scroller includes space after the list. Allow the outgoing copy
+   to retain the same bottom offset even when the next day is shorter. */
+.schedule-turn-out[data-scrolled]::after { content:""; display:block; height:100vh; }
 .schedule-view .schedule-day-marker { transition-duration:560ms; transition-timing-function:cubic-bezier(.4,0,.2,1); }
 @media (prefers-reduced-motion:reduce) { .schedule-view .schedule-day-marker { transition:none; } }
 

@@ -265,7 +265,8 @@
         // Fade velocity in after a pause instead of catching up in one frame.
         const flow=state.flow;
         const dt=now-flow.last;
-        if(!flow.last || dt>100)flow.started=now;
+        // Slow frames are not pauses. Restart only on first paint or explicit resume.
+        if(flow.started==null)flow.started=now;
         const ramp=Math.min(1,(now-flow.started)/520);
         flow.phase+=Math.min(.05,Math.max(0,dt)*.001)*flow.rate*ramp*ramp*(3-2*ramp);
         flow.last=now;
@@ -320,7 +321,10 @@
         if(records.some(r=>r.target===root || r.target.classList?.contains('speaker-deck')))scan(root);
       }).observe(root,{childList:true,subtree:true});
     }
-    document.addEventListener('visibilitychange',wake);
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)for(const flow of phases.values())flow.started=null;
+      else wake();
+    });
     reduced.addEventListener?.('change',wake);
     window.addEventListener('pageshow',wake);
   }

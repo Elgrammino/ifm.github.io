@@ -131,7 +131,7 @@
         draw();
       },()=>{});
     }
-    function go(step,velocity=0,width=cells[2].offsetWidth*.93+7) {
+    function go(step,velocity=0,width=cells[2].offsetWidth*.93+7,instant=false) {
       cancelAnimationFrame(drawFrame);
       drawFrame=0;
       cancelGlide();
@@ -148,14 +148,17 @@
         });
         populate();
         select(list[index]);
-        reveal();
+        if(instant){
+          infoMotion?.cancel();
+          identity.classList.remove('is-revealing');
+        }else reveal();
         updateControls();
-        if(!reduced.matches)navigator.vibrate?.(7);
+        if(!instant && !reduced.matches)navigator.vibrate?.(7);
       }
-      if(Math.abs(position)>1.65 || reduced.matches)position=0;
+      if(instant || Math.abs(position)>1.65 || reduced.matches)position=0;
       const previousOpacity=Number(identity.style.opacity||1);
       draw();
-      if(!step && !reduced.matches && previousOpacity<1) {
+      if(!instant && !step && !reduced.matches && previousOpacity<1) {
         for(const el of [identity,info])el.animate([{opacity:previousOpacity},{opacity:1}],{duration:150,easing:'ease-out'});
       }
       settle(velocity,width);
@@ -174,9 +177,9 @@
       const button=document.createElement('button');
       button.type='button';
       button.setAttribute('aria-label',speakerCardName(s));
-      button.onclick=()=>{
+      button.onclick=event=>{
         const delta=wrap(i-index);
-        go(delta>list.length/2 ? delta-list.length : delta);
+        go(delta>list.length/2 ? delta-list.length : delta,0,undefined,event.detail===0);
       };
       const mark=document.createElement('span');
       button.append(mark);
@@ -186,7 +189,7 @@
     deck.onkeydown=e=>{
       if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
       e.preventDefault();
-      go(e.key==='ArrowRight'?1:-1);
+      go(e.key==='ArrowRight'?1:-1,0,undefined,true);
     };
     deck.addEventListener('touchstart',e=>{
       if(!e.cancelable || e.touches.length!==1)return;

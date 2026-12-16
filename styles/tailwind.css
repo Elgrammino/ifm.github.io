@@ -7,13 +7,12 @@
 @layer utilities {
   @media (prefers-reduced-motion: no-preference) {
     .app-update.is-new:not([hidden]),
-    .content-enter,
-    .note-tools[open] .note-actions {
+    .content-enter {
       @apply tw:animate-in tw:fade-in tw:slide-in-from-bottom-[6px];
       animation-duration: var(--motion-ui);
       animation-timing-function: var(--ease-out);
     }
-    .tab-moving :is(.content-enter,.note-tools .note-actions) { animation:none; }
+    .tab-moving .content-enter { animation:none; }
   }
 }
 

@@ -1137,6 +1137,29 @@ function updateCountdown(animate=true){
  }
  if(motion && changes.length)window.IFMVapor?.(timer,changes);
 }
+function homeReminders(schedule,now){
+ const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
+ return soon.length ? `<section><h2>Скоро в вашем расписании</h2>${soon.map(e => `<button type="button" class="cd reminder" onclick="openEv('${e.id}')"><small>Через ${Math.max(1, Math.ceil((e.ts - now) / 6e4))} мин · ${tm(e.ts)}</small><br><strong>${esc(e.title)}</strong></button>`).join('')}</section>` : '';
+}
+function updateHomeStar(id){
+ const home=tab==='home' && $('#v')?.querySelector?.('.home-view');
+ if(!home)return false;
+ const button=home.querySelector('[data-event-id]');
+ if(button?.dataset.eventId===id){
+  if(button.classList.contains('st'))syncSpeakerStar(button);
+  else{
+   button.setAttribute('aria-pressed',String(!!fav[id]));
+   button.textContent=fav[id]?'В расписании':'В моё расписание';
+  }
+ }
+ const ann=home.querySelector('.ann');
+ if(ann.nextElementSibling?.querySelector('.reminder'))ann.nextElementSibling.remove();
+ const reminders=homeReminders(EV().filter(e=>!S.off[e.id]),forumNow());
+ if(reminders)ann.insertAdjacentHTML('afterend',reminders);
+ if(!pendingViewRefresh)lastViewMarkup=V.home();
+ tabGestures?.warm();
+ return true;
+}
 const V={
  home(){
  const now = forumNow();
@@ -1154,7 +1177,7 @@ const V={
  const status = waiting ? date(featured.ts) : current ? 'Идёт сейчас' : next ? (now < schedule[0]?.ts ? 'Старт программы' : 'Следующее событие') : 'Программа форума';
  const empty = schedule.length ? 'Форум завершён' : D.events.length || S.add.length ? 'Нет доступных событий' : 'Программа скоро появится';
  const days = Math.ceil((T0 - now) / 864e5);
- const soon = schedule.filter(e => fav[e.id] && !e.over && !e.live && e.ts > now && e.ts - now <= 15 * 6e4);
+
  return `<section class="home-view" aria-label="Сейчас"><div class="hero"><button type="button" class="ifm-mark" aria-label="Логотип МФИ. Пять быстрых нажатий открывают мини-игры"><img src="assets/install/ifm-logo.svg" width="52" height="52" alt=""></button><span aria-label="Международный форум иллюзионистов">МФИ 2027</span>${featured ? `<time class="now-date">${date(featured.ts)}</time>` : ""}</div>
  <header class="pad now-intro"><h1>Сейчас</h1>${featured ? (days > 0 && !showcase && !waiting ? `<p>До форума: ${days} ${plural(days,'день','дня','дней')}</p>` : "") : "<p>19–21 января 2027 · Санкт-Петербург</p>"}</header>
  <section class="ann" aria-label="Анонс события">
@@ -1170,14 +1193,14 @@ const V={
   </div>
   ${current && next ? nextEventButton(next) : ''}` : `<h2>${empty}</h2>`}
  </div></section>
- ${soon.length ? `<section><h2>Скоро в вашем расписании</h2>${soon.map(e => `<button type="button" class="cd reminder" onclick="openEv('${e.id}')"><small>Через ${Math.max(1, Math.ceil((e.ts - now) / 6e4))} мин · ${tm(e.ts)}</small><br><strong>${esc(e.title)}</strong></button>`).join('')}</section>` : ''}
+ ${homeReminders(schedule,now)}
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  ${pushClient?.enabled?pushCard():''}
- <details class="forum-links"><summary>О форуме</summary>
+ <details class="forum-links"><summary onclick="toggleForumLinks(event,this)">О форуме</summary>
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v129</p></details></section>`;
+ <p class="app-version">v130</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1198,7 +1221,7 @@ const V={
  },
  notes(catalog){
  const saved = noteView === 'saved';
- const controls = `<div class="pad subview" role="group" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this)">Моё расписание</button></div>`;
+ const controls = `<div class="pad subview" role="group" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this,event)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this,event)">Моё расписание</button></div>`;
  const heading = `<section class="utility-view notes-view"><h1 class="tab-title view-title">Заметки</h1>${controls}<div class="note-content">`;
  if (saved) {
   const events = EV().filter(event => fav[event.id]);
@@ -1256,13 +1279,17 @@ function animateDayChange(content,marker,direction){
 }
 const scheduleTurns=new WeakMap();
 function turnScheduleDay(content,markup,direction,event){
+ const scroller=$('#app-scroll');
  const previous=scheduleTurns.get(content);
  const visible=previous && Number(getComputedStyle(previous.outgoing).opacity)>Number(getComputedStyle(previous.incoming).opacity)?previous.outgoing:previous?.incoming;
  const presentation=visible?getComputedStyle(visible):null;
  const from={transform:presentation?.transform||'none',opacity:Number(presentation?.opacity??1)};
  const outgoing=document.createElement('div');
  outgoing.className='schedule-turn-page schedule-turn-out';
+ // Keep the old page at the reader's offset while the new day starts at zero.
+ const readingOffset=scroller.scrollTop+(visible?.scrollTop||0);
  outgoing.innerHTML=visible?visible.innerHTML:content.innerHTML;
+ scroller.scrollTop=0;
  previous?.finish();
  if(!direction||reduceMotion()||event?.detail===0||!content.animate){content.innerHTML=markup;return}
  for(const node of outgoing.querySelectorAll('[id]'))node.removeAttribute('id');
@@ -1286,6 +1313,11 @@ function turnScheduleDay(content,markup,direction,event){
   page.style.maxHeight=visibleHeight+'px';
   page.style.overflow='hidden';
  }
+ if(readingOffset>0){
+  outgoing.setAttribute('data-scrolled','');
+  content.style.minHeight=visibleHeight+'px';
+  outgoing.scrollTop=readingOffset;
+ }
  const animations=[
   outgoing.animate([
    from,
@@ -1304,6 +1336,7 @@ function turnScheduleDay(content,markup,direction,event){
   animations.forEach(animation=>animation.cancel());
   outgoing.remove();
   if(incoming.parentNode===content)incoming.replaceWith(...incoming.childNodes);
+  content.style.removeProperty('min-height');
   content.classList.remove('schedule-turning');
   if(scheduleTurns.get(content)===state)scheduleTurns.delete(content);
  }};
@@ -1320,7 +1353,6 @@ function selectDay(index,event){
  if(content){
   const markup=scheduleContent();
   updateForumDay(marker,index);
-  $('#app-scroll').scrollTop=0;
   turnScheduleDay(content,markup,direction,event);
   lastViewMarkup=V.prog(markup);
   $('#v').dispatchEvent(new Event('ifm:day-change'));
@@ -1329,7 +1361,7 @@ function selectDay(index,event){
  saveResume();
  $('#app-scroll').scrollTop=0;
 }
-function selectNotesDay(index){
+function selectNotesDay(index,event){
  if(!Number.isInteger(index) || !forumDays[index])return;
  const direction=Math.sign(index-activeNotesDay(noteEntries()));
  notesDay=index;
@@ -1338,7 +1370,8 @@ function selectNotesDay(index){
  render();
  const content=$('#v .notes-results');
  const marker=$('#v .notes-catalog .schedule-day-marker');
- if(marker)animateDayChange(content,marker,direction);
+ if(event?.detail===0)marker?.getAnimations?.().forEach(motion=>motion.finish());
+ else if(marker)animateDayChange(content,marker,direction);
 }
 function searchNotes(value){
  if(noteSearch===value)return;
@@ -1419,11 +1452,11 @@ function render(prepared){
  updateNav();
  tabGestures?.warm();
 }
-function showNoteView(view,button){
+function showNoteView(view,button,event){
  if(noteView===view)return;
  noteView=view;
  render();
- $('.note-content')?.classList.add('content-enter');
+ if(event?.detail!==0)$('.note-content')?.classList.add('content-enter');
  if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus({preventScroll:true});
 }
 function commitTab(t,prepared){
@@ -1905,15 +1938,50 @@ function syncSpeakerStar(button){
  button.setAttribute('aria-label',(saved?'Удалить из моего расписания: ':'Добавить в моё расписание: ')+title);
  button.innerHTML=icon('star',saved);
 }
+// Measure before the synchronous update, then animate only the surviving rows.
+function savedExit(source){
+ const row=source?.closest?.('.saved-day .ev');
+ if(!row?.animate || triggerFromKeyboard)return;
+ const rect=row.getBoundingClientRect();
+ const positions=new Map();
+ function rows(){
+  return $('#v').querySelectorAll('.saved-day h2,.saved-day .ev');
+ }
+ const key=node=>node.id||node.querySelector('[data-open-event]').dataset.openEvent;
+ for(const node of rows())positions.set(key(node),node.getBoundingClientRect().top);
+ return ()=>{
+  const parent=$('#v .note-content');
+  if(!parent)return;
+  const reduced=reduceMotion();
+  const base=parent.getBoundingClientRect();
+  const moves=Array.from(rows(),node=>[node,positions.get(key(node))-node.getBoundingClientRect().top]);
+  row.setAttribute('inert','');
+  row.setAttribute('aria-hidden','true');
+  Object.assign(row.style,{position:'absolute',margin:0,pointerEvents:'none',top:rect.top-base.top+'px',
+   left:rect.left-base.left+'px',width:rect.width+'px',height:rect.height+'px'});
+  parent.append(row);
+  const end=reduced?{opacity:0}:{opacity:0,transform:'scale(.97)'};
+  const exit=row.animate([{opacity:1},end],{duration:reduced?110:180,easing:motionEase,fill:'both'});
+  exit.finished.then(()=>row.remove(),()=>row.remove());
+  for(const [node,dy] of moves)if(dy && !reduced)node.animate(
+   [{transform:'translateY('+dy+'px)'},{transform:'none'}],
+   {duration:260,delay:100,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
+  if(!moves.length)parent.lastElementChild.previousElementSibling?.animate(
+   [{opacity:0},{opacity:1}],{duration:reduced?100:180,delay:reduced?0:120,fill:'backwards',easing:motionEase});
+ };
+}
 function star(id,source){
  fav[id]=!fav[id];L('fav',fav);
+ const exit=!fav[id] && tab==='notes' && noteView==='saved'?savedExit(source):null;
+ const updatedHome=updateHomeStar(id);
  if(source?.closest?.('.speaker-appearance')){
   syncSpeakerStar(source);
   acknowledgeFavourite(source,fav[id]);
   pendingViewRefresh=true;
   return;
  }
- render();
+ if(!updatedHome)render();
+ if(exit){exit();return}
  const button=document.querySelector(`[data-event-id="${id}"]`);
  button?.focus?.({preventScroll:true});
  acknowledgeFavourite(button,fav[id]);
@@ -1924,10 +1992,52 @@ function toggleEventFavourite(id,button){
  button.setAttribute("aria-pressed",String(fav[id]));
  button.textContent=fav[id]?"В расписании":"В моё расписание";
  acknowledgeFavourite(button,fav[id]);
- refreshVisitorView();
+ if(!updateHomeStar(id))refreshVisitorView();
 }
 function noteHint(fieldId){
  return '<small id="'+fieldId+'-hint" class="note-hint" role="status" aria-atomic="true"><span>Записи хранятся на этом устройстве.</span><span class="note-saved" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранено на устройстве</span></small>';
+}
+// Native disclosure semantics, with reversible pointer transitions.
+const disclosureMotions=new WeakMap();
+function revealPanel(host,nodes,open,apply,enter,leave,offset,instant=false,stagger=0){
+ const previous=disclosureMotions.get(host);
+ const reduced=reduceMotion();
+ const direct=instant || !host.animate || document.hidden;
+ const states=previous && !direct ? nodes.map(node=>{
+  const style=getComputedStyle(node);
+  return {opacity:style.opacity,transform:style.transform};
+ }):null;
+ previous?.motions.forEach(animation=>animation.cancel());
+ disclosureMotions.delete(host);
+ if(direct){apply(open);return}
+ if(open)apply(true);
+ const hidden=reduced?{opacity:0}:{opacity:0,transform:'translateY('+offset+'px)'};
+ const shown=reduced?{opacity:1}:{opacity:1,transform:'none'};
+ const motions=nodes.map((node,i)=>node.animate(
+  [states?.[i]||(open?hidden:shown),open?shown:hidden],
+  {duration:reduced?110:open?enter:leave,delay:reduced||!open||states?0:Math.floor(i/2)*stagger,
+   easing:motionEase,fill:'both'}));
+ const state={open,motions};
+ disclosureMotions.set(host,state);
+ Promise.all(motions.map(m=>m.finished)).then(()=>{
+  if(disclosureMotions.get(host)!==state)return;
+  disclosureMotions.delete(host);
+  if(!open)apply(false);
+  motions.forEach(m=>m.cancel());
+ },()=>{});
+}
+function toggleForumLinks(event,summary){
+ event.preventDefault();
+ const host=summary.parentElement;
+ const open=!(disclosureMotions.get(host)?.open??host.open);
+ // Each heading and its card arrive together, then organizers and version.
+ revealPanel(host,[...host.children].slice(1),open,value=>host.open=value,220,150,6,event.detail===0,35);
+}
+function toggleDraft(event,summary){
+ event.preventDefault();
+ const host=summary.parentElement;
+ const open=!(disclosureMotions.get(host)?.open??host.open);
+ revealPanel(host,[...host.children].slice(1),open,value=>host.open=value,220,150,-8,event.detail===0);
 }
 function eventNote(event,fieldId="event-note",label=event.type==="lec"?"Заметка к лекции":"Заметка к событию"){
  return `<div class="event-note"><label for="${fieldId}">${esc(label)}</label><textarea id="${fieldId}" data-note-id="${event.id}" aria-describedby="${fieldId}-hint" placeholder="Что хочется запомнить?" oninput="saveNote('${event.id}',this.value)">${esc(notes[event.id]||"")}</textarea>${noteHint(fieldId)}</div>`;
@@ -1939,7 +2049,7 @@ function speakerAppearance(event){
   <div class="speaker-slot"><button type="button" class="speaker-lecture" data-open-event="${id}" onclick="openEv('${id}')">
    <small>${when}</small><strong>${esc(event.title)} <span aria-hidden="true">›</span></strong>
    ${change?`<small class="eta">${esc(change)}</small>`:''}</button>${favouriteButton(event)}</div>
-  <details class="speaker-draft"><summary class="btn"><span>${notes[id]?.trim()?'Открыть заметку':'Записать заметку'}</span><span>Свернуть заметку</span></summary>
+  <details class="speaker-draft"><summary class="btn" onclick="toggleDraft(event,this)"><span>${notes[id]?.trim()?'Открыть заметку':'Записать заметку'}</span><span>Свернуть заметку</span></summary>
    <h2>Мои заметки</h2>${eventNote(event,'speaker-note-'+id,event.title)}</details>
  </section>`;
 }
@@ -2433,13 +2543,18 @@ function liveSet(kind){
   }
  });
 }
+function toggleProductDelay(select){
+ const field=$('#pp-delay'),show=select.value==='after';
+ $('#pp-m').disabled=!show;
+ revealPanel(field,[field],show,value=>field.hidden=!value,180,125,-6,select.dataset.keyboard==='1');
+}
 function admProd(){
  const sp=speakers().filter(s=>s&&typeof s.id==='string');
  return `<form class="admin-group" onsubmit="event.preventDefault();addProd()"><h2>Ссылка на реквизит</h2>
  <label>Спикер<select id="pp-s">${sp.map(s=>`<option value="${esc(s.id)}">${esc(speakerName(s))}</option>`).join('')}</select></label>
  <label>Название реквизита<input id="pp-n" required></label><label>Описание<input id="pp-d"></label>
  <label>Магазин<input id="pp-sn" required></label><label>Ссылка<input id="pp-u" type="url" inputmode="url" placeholder="https://" required></label>
- <label>Когда показать<select id="pp-w" onchange="$('#pp-delay').hidden=$('#pp-m').disabled=this.value!=='after'"><option value="now">Сразу</option><option value="after">После лекции</option></select></label>
+ <label>Когда показать<select id="pp-w" onpointerdown="this.dataset.keyboard=''" onkeydown="this.dataset.keyboard='1'" onchange="toggleProductDelay(this)"><option value="now">Сразу</option><option value="after">После лекции</option></select></label>
  <div class="admin-fields" id="pp-delay" hidden><label>Минут после лекции<input id="pp-m" type="number" min="0" max="1440" value="60" inputmode="numeric" disabled></label></div>
  <button class="btn" type="submit">Опубликовать ссылку</button></form>
  ${S.prod.length?`<section class="admin-group"><h2>Опубликованные ссылки</h2><div class="admin-list">${S.prod.map(p=>`<div class="row pr"><div class="b"><b>${esc(p.n)}</b><br><small>${esc(speakerName(SP(p.sp)))} · ${Number.isInteger(p.after)?'через '+p.after+' мин после лекции':'сразу'}</small></div><button class="btn g" onclick="if(confirm('Убрать ссылку на реквизит?'))save('Ссылка удалена',s=>{s.prod=s.prod.filter(x=>x.id!=='${p.id}')})">Удалить</button></div>`).join('')}</div></section>`:''}`;

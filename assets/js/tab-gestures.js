@@ -194,6 +194,29 @@
       warm();
     }
 
+    // A touch may be a tap or vertical scroll. Keep its samples when the
+    // reveal finishes. On a real swipe let the reveal finish inside the page
+    // while the outer layer follows the finger on the horizontal axis.
+    function finishTap(swiping=false) {
+      if(!playback)return;
+      const [entry, exit, flare]=playback;
+      playback=undefined;
+      exit.cancel();
+      flare.cancel();
+      if(swiping && entry.playState!=='finished'){
+        const layer=entry.effect.target===current?current.querySelector('#v'):entry.effect.target;
+        const carry=layer.animate(entry.effect.getKeyframes().map(({transform,opacity})=>({
+          transform,opacity,transformOrigin:'50% 0'
+        })),{duration:entry.effect.getTiming().duration,easing:settleCurve});
+        carry.currentTime=entry.currentTime||0;
+      }
+      entry.cancel();
+      adjacent.replaceChildren();
+      overlay.hidden=light.hidden=true;
+      body.classList.remove('tab-moving','tab-warping');
+      if(!swiping)warm();
+    }
+
     function navigate(target, animate = true) {
       const index = tabs.indexOf(target);
       const direction = Math.sign(index - tabs.indexOf(getTab()));
@@ -251,7 +274,7 @@
       ];
       playback = animations;
       Promise.all(animations.map(animation => animation.finished)).then(() => {
-        if (playback === animations) reset();
+        if (playback === animations) finishTap();
       }, () => {});
     }
 
@@ -337,7 +360,7 @@
       suppressClickUntil = 0;
       if (event.pointerType === 'mouse' || busy() || event.target.closest?.(ignored)) return;
       const bounds = scroller.getBoundingClientRect();
-      if (playback) reset();
+
       const interrupted = glide;
       const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
       hand = {
@@ -367,6 +390,7 @@
         const axis = intent(dx,dy);
         if (busy() || axis === 'scroll') {hand=undefined;return}
         if (axis !== 'swipe') return;
+        finishTap(true);
         hand.active = true;
         if (!reduce.matches) body.classList.add('tab-moving', 'tab-dragging');
         scroller.setPointerCapture(event.pointerId);
