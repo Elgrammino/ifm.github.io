@@ -475,7 +475,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 @media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
 @media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}#install-portal{display:none}}
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
-</style><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="assets/css/components.css"></head><body class="loading">
+</style><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/onboarding/guide.css"><link rel="stylesheet" href="assets/onboarding/scenes.css"></head><body class="loading">
 <div class="ifm-atmosphere tw:fixed tw:inset-0 tw:-z-10 tw:overflow-hidden tw:pointer-events-none" aria-hidden="true">
  <canvas id="ifm-mist" class="tw:block tw:size-full"></canvas>
 </div>
@@ -571,7 +571,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
 <script src="assets/vendor/moveable/moveable.min.js"></script><script src="assets/js/portrait-editor.js"></script>
-<script src="assets/js/content-editor.js"></script>
+<script defer src="assets/onboarding/scenes.js"></script><script defer src="assets/onboarding/guide.js"></script><script src="assets/js/content-editor.js"></script>
 <script src="assets/js/plan-editor.js"></script>
 <script src="assets/js/launch.js"></script>
 <script src="assets/js/countdown.js"></script>
@@ -1201,7 +1201,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v133</p></details></section>`;
+ <p class="app-version">v134</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -2405,7 +2405,7 @@ function admPanel(section=adminTab){
  <div class="pad admin" id="admin-editor"><header class="admin-heading"><h1>Редактор форума</h1>
  <button id="admin-sections-toggle" type="button" class="btn g" aria-expanded="false" aria-controls="admin-sections" onclick="this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'))">Разделы</button>
  <div class="admin-switch" id="admin-sections" role="group" aria-label="Разделы редактора">${Object.entries(ADMIN_TABS).map(([key,label])=>`<button type="button" data-admin-tab="${key}" aria-pressed="${section===key}" onclick="selectAdmin('${key}',event)">${label}</button>`).join('')}</div></header>
- <div class="admin-pane" id="admin-pane">${adminScreen()}</div>
+ <button class="btn g" type="button" onclick="if(!window.IFMGuide?.replay())toast('Просмотр пока недоступен')">Просмотреть тутор</button><div class="admin-pane" id="admin-pane">${adminScreen()}</div>
  <button class="btn g" type="button" onclick="exitEditor()">Выйти из редактора</button></div>`;
  if(mist)sheet.prepend(mist);
  else sheetMist('in',undefined,{instant:true});
