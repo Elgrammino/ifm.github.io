@@ -1201,7 +1201,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v132</p></details></section>`;
+ <p class="app-version">v133</p></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -2342,7 +2342,7 @@ function pushOrganizerForm(){
  return `<form class="admin-group" onsubmit="event.preventDefault();sendIFMPush(this)"><h2>Важное оповещение</h2>
   <p>Сначала обновите расписание. Этот пуш увидят подписанные устройства, даже если IFM закрыт.</p>
   <label>Текст<textarea name="text" rows="2" maxlength="140" placeholder="Например: лекция начнётся в 17:20 МСК" required></textarea></label>
-  <label>Куда открыть<select name="eventId"><option value="">Новости</option>${EV().map(e=>`<option value="${esc(e.id)}">${19+e.day} янв · ${esc(e.title)}</option>`).join('')}</select></label>
+  <label>Куда перейти по нажатию<select name="eventId"><option value="">Новости</option>${EV().map(e=>`<option value="${esc(e.id)}">${19+e.day} янв · ${esc(e.title)}</option>`).join('')}</select></label>
   <button class="btn" type="submit">Отправить уведомление</button>
  </form>`;
 }
@@ -2410,7 +2410,7 @@ function admPanel(section=adminTab){
  if(mist)sheet.prepend(mist);
  else sheetMist('in',undefined,{instant:true});
  sheet.scrollTop=0;
- sheet.querySelector?.('[data-admin-tab][aria-pressed="true"]')?.focus({preventScroll:true});
+ sheet.querySelector?.('#admin-sections-toggle')?.focus({preventScroll:true});
  refreshAdminInputs();
 }
 function refreshAdminInputs(){
@@ -2430,19 +2430,17 @@ function renderAdminSection(){
 }
 function selectAdmin(section,event){
  if(!Object.hasOwn(ADMIN_TABS,section))return;
- if(section==='plan'){
-  const toggle=$('#admin-sections-toggle');
-  toggle.setAttribute('aria-expanded','false');
-  if(adminTab===section){toggle.focus({preventScroll:true});return}
- }
+ const toggle=$('#admin-sections-toggle');
+ if(adminTab!==section&&!IFMEditor.confirmLeave())return;
+ toggle.setAttribute('aria-expanded','false');
+ toggle.focus({preventScroll:true});
  if(adminTab===section)return;
- if(!IFMEditor.confirmLeave())return;
  adminSectionMotion?.cancel();
  adminSectionMotion=undefined;
  adminTab=section;
  for(const button of document.querySelectorAll('[data-admin-tab]'))button.setAttribute('aria-pressed',String(button.dataset.adminTab===section));
  renderAdminSection();
- if(section==='plan'){ $('#sh').scrollTop=0;$('#admin-sections-toggle').focus({preventScroll:true}) }
+ $('#sh').scrollTop=0;
  const pane=$('#admin-pane');
  if(!(event?.detail>0)||!pane?.animate)return;
  const animation=pane.animate([{opacity:.8},{opacity:1}],{duration:reduceMotion()?90:150,easing:motionEase});
@@ -2475,8 +2473,8 @@ function admLive(){
  const action=e.live?'end':e.over?'time':'start';
  const actions=[['start','Началось сейчас'],['going','Уже идёт'],['delay','Задерживается'],['end','Закончилось'],['time','Назначить время начала'],['reset','Снять отметки события']];
  return `<form class="admin-group" aria-labelledby="live-heading" onsubmit="event.preventDefault();liveSet($('#lv-action').value)">
- <div class="admin-summary"><h2 id="live-heading">Ход программы</h2><small>Время Москвы</small></div>
- <p class="m">Здесь отмечайте задержки и фактическое время. Для правки плана откройте «Расписание».</p>
+ <div class="admin-summary"><h2 id="live-heading">Ход программы</h2><small>МСК</small></div>
+ <p class="m">Для изменения плана откройте «Расписание». Здесь отмечайте задержки и фактическое время.</p>
  <div class="admin-schedule" id="admin-overview">${liveOverview(list,e)}</div>
  <label>Событие<select id="lv-e" onchange="adminEvent(this.value)">${list.map(x=>`<option value="${x.id}"${x===e?' selected':''}>${19+x.day} янв, ${tm(x.ts)} · ${esc(x.title)}</option>`).join('')}</select></label>
  <label>Действие<select id="lv-action" onpointerdown="this.dataset.openedByPointer='true'" onkeydown="delete this.dataset.openedByPointer" onchange="selectLiveAction(this)">${actions.map(([value,label])=>`<option value="${value}"${value===action?' selected':''}>${label}</option>`).join('')}</select></label>

@@ -517,17 +517,17 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 }
 
 /* Compact section picker while editing a day. */
-#admin-sections-toggle {display:none}
-#admin-editor:has(#plan-editor) .admin-heading {grid-template-columns:minmax(0,1fr) auto;align-items:center}
-#admin-editor:has(#plan-editor) h1 {font-size:clamp(1rem,5vw,1.375rem);overflow-wrap:anywhere}
-#admin-editor:has(#plan-editor) #admin-sections-toggle {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 12px;font-size:var(--size-caption)}
+
+#admin-editor .admin-heading {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#admin-editor h1 {font-size:clamp(1rem,5vw,1.375rem);overflow-wrap:anywhere}
+#admin-editor #admin-sections-toggle {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 12px;font-size:var(--size-caption)}
 #admin-sections-toggle::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #admin-sections-toggle[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
-#admin-editor:has(#plan-editor) #admin-sections-toggle[aria-expanded=false]+.admin-switch {display:none}
+#admin-editor #admin-sections-toggle[aria-expanded=false]+.admin-switch {display:none}
 #admin-editor .admin-switch {grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
 #admin-editor .admin-switch button {min-width:0;padding:8px 4px;font-size:var(--size-caption)}
 @media(min-width:560px){#admin-editor .admin-switch {grid-template-columns:repeat(3,minmax(0,1fr))}}
-#sh #admin-editor:has(#plan-editor) {gap:16px;padding-top:0}
+#sh #admin-editor {gap:16px;padding-top:0}
 #sh #plan-editor {display:grid;min-width:0;gap:8px;padding:16px;grid-template-columns:minmax(0,1fr)}
 #plan-editor p,.plan-row h3 {margin:0;overflow-wrap:anywhere}
 #plan-editor p,.plan-row small {color:var(--m);font-size:var(--size-caption);line-height:1.45}
@@ -536,7 +536,7 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 #plan-editor .admin-summary {align-items:center}
 #plan-editor .admin-summary small {color:var(--m)}
 .plan-days,.plan-times {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#sh #plan-editor .btn,#sh #admin-editor:has(#plan-editor)>.btn {width:100%;min-width:0;min-height:48px;padding:8px;font-size:var(--size-caption);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#sh .admin .admin-group .btn,#sh #admin-editor>.btn {width:100%;min-width:0;min-height:48px;padding:8px;font-size:var(--size-caption);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 #plan-editor [aria-pressed=true] {background:var(--gold);color:var(--ink-on-gold);border-color:transparent}
 .plan-row {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:16px 0 0;margin-top:8px;border-top:1px solid var(--ln);min-width:0}
 .plan-row h3 {font-size:1rem;line-height:1.35}
@@ -548,5 +548,71 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 #plan-editor [aria-invalid=true] {border-color:var(--gold)}
 #plan-editor .plan-next {display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;color:var(--m)}
 #plan-editor input[type=checkbox] {appearance:auto;inline-size:20px;min-height:20px;height:20px;flex:none;accent-color:var(--gold);padding:0}
-#plan-editor button:disabled {opacity:.55}
+
 @media(max-width:359px){#sh #plan-editor {padding:12px}#plan-editor input[type=time] {padding-inline:4px}}
+
+/* Shared organizer form rhythm, including optional push and nested tools. */
+#sh #admin-editor .admin-pane {gap:16px}
+#sh #admin-editor .admin-group:not(#plan-editor),#sh .organizer-login .login-form {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px;
+}
+#admin-editor :is(.editor-heading,.editor-workspace,.editor-fields,.portrait-composer,.editor-photo-actions,.admin-news-list,.admin-news-item,.admin-resource,.speaker-product,.admin-list,.admin-schedule) {
+ grid-template-columns:minmax(0,1fr);min-width:0;
+}
+#admin-editor :is(.admin-pane,.admin-group,.editor-fields) :is(h2,h3,p,summary,small,strong) {overflow-wrap:anywhere}
+#admin-editor .admin-group h2 {margin:0;font-size:var(--size-subheading);font-weight:700;line-height:1.25}
+#admin-editor .admin-group h3 {margin:0;font-size:1rem;font-weight:650;line-height:1.35}
+#admin-editor .admin-group:not(#plan-editor) p:not(.admin-preview) {font-size:var(--size-caption);line-height:1.45;color:var(--m)}
+
+#admin-editor .admin-group label:not(.plan-next,.editor-check,.editor-upload) {gap:4px;font-size:var(--size-caption);color:var(--m);font-weight:600}
+#sh .admin .admin-group:not(#plan-editor) :is(input:not([type=checkbox],[type=range],[type=file]),textarea,select) {
+ box-sizing:border-box;inline-size:100%;min-width:0;max-width:100%;min-height:48px;
+ margin:0;padding:10px 12px;color:var(--color-text);font-size:max(16px,1rem);font-weight:400;line-height:1.4;border-radius:var(--radius-control);
+}
+#sh .admin .admin-group:not(#plan-editor) select {padding-right:36px;text-overflow:ellipsis}
+#sh .admin .admin-group:not(#plan-editor) input[type=time] {padding-block:0;line-height:normal;font-variant-numeric:tabular-nums}
+#sh .admin .admin-group textarea {resize:vertical;min-height:88px}
+#sh .admin .admin-group label:has(>input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:48px}
+#sh .admin .admin-group input[type=checkbox] {appearance:auto;flex:none;width:20px;min-height:20px;height:20px;padding:0;accent-color:var(--gold)}
+#admin-editor .editor-savebar {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:none}
+#admin-editor .admin-group :is(.admin-preview,.admin-schedule) {padding:0 0 16px;border:0;border-bottom:1px solid var(--ln)}
+
+#admin-editor .admin-timing {margin-top:4px;gap:12px}
+#admin-editor .admin-timing small {font-size:var(--size-caption)}
+#admin-editor .admin-timing time {font-size:1rem;font-weight:700}
+#admin-editor .admin-summary {align-items:center}
+#admin-editor .admin-summary small {color:var(--m)}
+#admin-editor .admin-pair {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px 8px}
+#admin-editor .admin-group summary {min-height:48px;cursor:pointer;padding:12px 0;font-size:1rem;line-height:1.4;color:var(--gold);font-weight:600}
+#sh #admin-editor details.admin-group {padding-block:8px}
+#sh #admin-editor details.admin-group[open]>.admin-group {margin-top:8px;border:0;border-top:1px solid var(--ln);border-radius:0;padding:16px 0 0;background:none}
+#admin-editor .admin-list .pr {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0}
+#admin-editor .admin-fields {gap:8px}
+#admin-editor :is(.admin-resource,.speaker-product) {margin:8px 0 16px;padding:12px;gap:12px;background:var(--color-field)}
+#admin-editor .speaker-product .admin-resource {padding:12px 0 0;border:0;border-top:1px solid var(--ln);border-radius:0;background:none;margin:0}
+#admin-editor [data-resources]:empty {margin-top:8px}
+#admin-editor .portrait-layer-switch {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;background:none;border:0}
+#sh #admin-editor .portrait-layer-switch .btn {padding:8px 2px;border:1px solid var(--color-control-border);border-radius:var(--radius-control)}
+#admin-editor .portrait-layer-switch [aria-pressed=true] {border-color:transparent;background:var(--gold);color:var(--ink-on-gold)}
+#admin-editor .portrait-composer {gap:12px;padding-bottom:16px}
+#sh #admin-editor .editor-upload {
+ position:relative;display:grid;place-items:center;min-height:48px;padding:8px;
+ border:1px solid var(--color-control-border);border-radius:var(--radius-control);
+ background:var(--surface-strong);color:var(--color-text);font-weight:700;cursor:pointer;
+}
+#admin-editor .editor-upload:focus-within {outline:2px solid var(--gold);outline-offset:2px}
+#admin-editor .editor-upload:active {opacity:.8}
+#admin-editor .portrait-editor-stage {overflow:clip;overflow-clip-margin:10px}
+#admin-editor .editor-status:empty {display:none}
+#admin-editor .editor-upload input[type=file] {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+#admin-editor .btn:disabled {opacity:.55}
+#admin-editor :is(button,summary):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+#admin-editor :is(button,summary):active:not(:disabled) {opacity:.8}
+@media(max-width:359px){
+ #sh #admin-editor .admin-group:not(#plan-editor),#sh .organizer-login .login-form {padding:12px}
+ #admin-editor .admin-pair,#admin-editor .admin-timing {grid-template-columns:minmax(0,1fr)}
+ #sh #admin-editor .portrait-layer-switch .btn {font-size:.8125rem}
+}
+@media(min-width:960px){
+ #admin-editor .editor-workspace {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
