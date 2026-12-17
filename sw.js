@@ -1,6 +1,6 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-137';
+const CACHE = PREFIX + 'app-138';
 const ASSETS = [
  './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/scenes.js','./assets/onboarding/scenes.css',
  './assets/onboarding/media/cat-1.webp',

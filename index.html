@@ -1205,13 +1205,13 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v137</p></div></details></section>`;
+ <p class="app-version">v138</p></div></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
   return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title view-title">Расписание</h1>
    ${forumDayPicker(selected)}
-   <div class="schedule-content">${contents}
+   <div class="schedule-content"><div class="day-page">${contents}</div>
    </div>
   </section>`;
  },
@@ -1338,7 +1338,7 @@ function refreshSchedule(content,markup,active){
  dayDeck?.reset();
  const key=content.contains(active) && (active.dataset.openEvent?'data-open-event':active.dataset.eventId?'data-event-id':'');
  const top=key ? active.getBoundingClientRect().top : 0;
- content.innerHTML=markup;
+ content.querySelector('.day-page').innerHTML=markup;
  const marker=$('#v .schedule-day-marker');
  updateForumDay(marker,activeScheduleDay());
  if(key){
@@ -2361,7 +2361,7 @@ function admPanel(section=adminTab){
  const mist=sheet.querySelector('.sheet-mist-layer.settled');
  sheet.innerHTML=`<button class="btn g back" type="button" onclick="closeSh()">‹ Назад</button>
  <div class="pad admin" id="admin-editor"><header class="admin-heading"><h1>Редактор форума</h1>
- <button id="admin-sections-toggle" type="button" class="btn g" aria-expanded="false" aria-controls="admin-sections" onclick="this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'))">Разделы</button>
+ <button id="admin-sections-toggle" type="button" class="btn g" aria-expanded="false" aria-controls="admin-sections" onclick="this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'))">${ADMIN_TABS[section]}</button>
  <div class="admin-switch" id="admin-sections" role="group" aria-label="Разделы редактора">${Object.entries(ADMIN_TABS).map(([key,label])=>`<button type="button" data-admin-tab="${key}" aria-pressed="${section===key}" onclick="selectAdmin('${key}',event)">${label}</button>`).join('')}</div></header>
  <button class="btn g" type="button" onclick="if(!window.IFMGuide?.replay())toast('Просмотр пока недоступен')">Просмотреть тутор</button><div class="admin-pane" id="admin-pane">${adminScreen()}</div>
  <button class="btn g" type="button" onclick="exitEditor()">Выйти из редактора</button></div>`;
@@ -2396,6 +2396,7 @@ function selectAdmin(section,event){
  adminSectionMotion?.cancel();
  adminSectionMotion=undefined;
  adminTab=section;
+ toggle.textContent=ADMIN_TABS[section];
  for(const button of document.querySelectorAll('[data-admin-tab]'))button.setAttribute('aria-pressed',String(button.dataset.adminTab===section));
  renderAdminSection();
  $('#sh').scrollTop=0;

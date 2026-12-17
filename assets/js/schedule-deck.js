@@ -16,8 +16,19 @@
       marker.style.removeProperty('transform');
       content.classList.remove('schedule-turning');
       content.style.removeProperty('height');
-      if (page) content.replaceChildren(...page.el.childNodes);
-      else content.innerHTML = markup(index);
+      // Keep the arriving page and its text on the same compositing layer.
+      for (const other of pages) if (other !== page) other.el.remove();
+      if (page) {
+        page.el.classList.remove('schedule-turn-page');
+        page.el.removeAttribute('style');
+        page.el.removeAttribute('data-scrolled');
+        page.el.inert = false;
+      } else {
+        const live = document.createElement('div');
+        live.className = 'day-page';
+        live.innerHTML = markup(index);
+        content.append(live);
+      }
       if (content.isConnected) scroller.scrollTop = top;
     }
 
@@ -31,16 +42,15 @@
       const rect = content.getBoundingClientRect();
       const height = Math.max(1, scroller.getBoundingClientRect().bottom - rect.top);
       const pages = [from, to].map(index => {
-        const el = document.createElement('div');
-        el.className = 'schedule-turn-page';
+        const el = index === from ? content.querySelector('.day-page') : document.createElement('div');
+        el.className = 'day-page schedule-turn-page';
         el.inert = true;
-        if (index === from) el.append(...content.childNodes);
-        else el.innerHTML = html;
+        if (index !== from) el.innerHTML = html;
         return {el, index};
       });
       content.style.height = height + 'px';
       content.classList.add('schedule-turning');
-      content.replaceChildren(...pages.map(p => p.el));
+      content.append(pages[1].el);
       if (scroll) {
         pages[0].el.setAttribute('data-scrolled','');
         pages[0].el.scrollTop = scroll;
@@ -77,7 +87,8 @@
       p.end = index === p.to ? 1 : 0;
       const delta = (p.at-p.end)*p.sign*p.width;
       if (Math.abs(delta)<.5 || reduced.matches) return finish(index);
-      const options = swipe.settleOptions(p.width, delta, velocity);
+      const options = velocity ? swipe.settleOptions(p.width, delta, velocity) :
+        {duration:Math.max(150,340*Math.abs(p.at-p.end)),easing:'cubic-bezier(.36,0,.24,1)',fill:'both'};
       const end = frames(p,p.end);
       const animations = p.animations = frames(p,p.at).map(([el,pose],i) =>
         el.animate([pose,end[i][1]],options));
@@ -92,16 +103,15 @@
     function show(from, to, html, event, velocity) {
       if (event?.detail === 0 || reduced.matches || !view.animate) {
         finish(from);
-        view.querySelector('.schedule-content').innerHTML = html;
+        view.querySelector('.schedule-content .day-page').innerHTML = html;
         scroller.scrollTop = 0;
         return;
       }
       if (pair?.animations) {
         pair.queued = null;
         if (!pair.pages.some(p => p.index === to)) {
-          // A third tap finishes the visible step quickly, without a cut.
+          // Let the visible step settle at its current speed before continuing.
           pair.queued = {to,html};
-          pair.animations.forEach(a => a.updatePlaybackRate(3));
           return;
         }
       }
