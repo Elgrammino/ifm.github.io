@@ -1,6 +1,6 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-134';
+const CACHE = PREFIX + 'app-137';
 const ASSETS = [
  './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/scenes.js','./assets/onboarding/scenes.css',
  './assets/onboarding/media/cat-1.webp',
@@ -23,6 +23,7 @@ const ASSETS = [
  './assets/css/tailwind.css','./assets/css/components.css',
  './assets/games/catoff.html','./assets/games/myra.html','./assets/games/pawlevov.html','./assets/games/pawlevov-atlas.png',
  './assets/install/particles.js',
+ './assets/js/schedule-deck.js',
  './assets/js/tab-gestures.js','./assets/js/launch.js','./assets/js/countdown.js','./assets/js/speaker-deck.js','./assets/js/content-editor.js','./assets/js/plan-editor.js','./assets/js/portrait-editor.js','./assets/vendor/moveable/moveable.min.js','./assets/js/transitions.js','./assets/js/delight.js','./assets/js/card-surfaces.js',
  './assets/js/storage.js','./assets/js/firebase-config.js','./assets/js/remote.js','./assets/js/push-config.js','./assets/js/push.js',
  './assets/icons/icon-180.png','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./assets/install/ifm-logo.svg','./assets/install/ifm-ring.svg','./assets/install/mist.js',

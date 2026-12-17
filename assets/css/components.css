@@ -320,12 +320,14 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 
 .app-version { margin:24px 0 8px; text-align:center; font-size:.75rem; color:var(--m); }
 
-/* Keep the initial layout at the same safe-area offset as its sticky header. */
-.schedule-view {
-  --schedule-safe-top:env(safe-area-inset-top,0px);
-  padding-block-start:max(24px,var(--schedule-safe-top));
+/* The scroller already supplies the safe area. Match the other tabs'
+   24px inset at rest and keep the strip still when the list is scrolled. */
+.schedule-view .schedule-picker {top:24px}
+/* Prevent scrolling text from peeking through the four rounded corners. */
+.schedule-view .schedule-picker::before {
+ content:"";position:absolute;inset:0 0 8px;z-index:-1;background:var(--bg);pointer-events:none;
 }
-.schedule-view .schedule-picker { top:var(--schedule-safe-top); }
+#app-scroll:has(.schedule-view) {clip-path:inset(calc(24px + env(safe-area-inset-top,0px)) 0 0)}
 
 .admin-resource,.speaker-product { display:grid; gap:8px; margin-block:16px; padding:16px; border:1px solid var(--color-border); border-radius:var(--radius-control); min-width:0; }
 .portrait-editor-stage { position:relative; isolation:isolate; margin:24px 0; }
@@ -333,8 +335,6 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .portrait-editor-stage .speaker-portrait-name,.portrait-editor-stage .speaker-portrait img { touch-action:none; user-select:none; -webkit-user-drag:none; }
 .portrait-layer-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .portrait-layer-switch [aria-pressed=true] { background:var(--gold); color:var(--ink-on-gold); }
-.portrait-composer output { float:right; font-variant-numeric:tabular-nums; }
-.portrait-composer input[type=range] { width:100%; min-height:48px; accent-color:var(--gold); padding:0; }
 .portrait-editor-stage .moveable-control { width:16px; height:16px; margin-top:-8px; margin-left:-8px; }
 .portrait-editor-stage .moveable-control-box { --moveable-color:var(--gold); z-index:5; }
 /* Content editing follows the same IFM materials, with a quiet tool hierarchy. */
@@ -346,10 +346,14 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .editor-workspace { display:grid; gap:24px; min-width:0; }
 .portrait-editor-stage { margin:0; touch-action:none; }
 .portrait-editor-stage .portrait-shine { display:none; }
+.portrait-editor-stage[data-snap-x]::before,
+.portrait-editor-stage[data-snap-y]::after {
+ content:"";position:absolute;z-index:4;pointer-events:none;
+ background:var(--lime);box-shadow:0 0 0 1px #110b1966;
+}
+.portrait-editor-stage[data-snap-x]::before {inset:0 auto 0 50%;width:1px;transform:translateX(-50%)}
+.portrait-editor-stage[data-snap-y]::after {inset:50% 0 auto;height:1px;transform:translateY(-50%)}
 .portrait-composer { padding-bottom:24px; border-bottom:1px solid var(--color-border); }
-.portrait-composer>label:has(output) { grid-template-columns:1fr auto; align-items:center; }
-.portrait-composer>label input[type=range] { grid-column:1 / -1; }
-.portrait-composer output { float:none; min-width:4ch; text-align:right; color:var(--color-text-muted); font-size:.8125rem; }
 .portrait-layer-switch { gap:4px; padding:4px; border:1px solid var(--color-border); background:var(--color-field); border-radius:12px; }
 .admin .portrait-layer-switch .btn { border:0; border-radius:8px; transition:background-color 150ms ease,color 150ms ease,transform 120ms cubic-bezier(.23,1,.32,1); }
 .portrait-layer-switch .btn:active,.editor-photo-actions .btn:active { transform:scale(.97); }
@@ -422,15 +426,13 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .home-view .forum-countdown + .event-ticket .st.on svg{fill:currentColor}
 @media(forced-colors:active){.dial-days span{-webkit-text-fill-color:currentColor}}
 .portrait-layer-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
-/* The day selector stays anchored while both complete schedules turn together. */
-.schedule-content.schedule-turning { position:relative; overflow:hidden; isolation:isolate; }
-.schedule-turn-page { transform-origin:50% 100%; }
-.schedule-turn-out { position:absolute; inset:0 0 auto; pointer-events:none; }
-/* The live scroller includes space after the list. Allow the outgoing copy
-   to retain the same bottom offset even when the next day is shorter. */
-.schedule-turn-out[data-scrolled]::after { content:""; display:block; height:100vh; }
-.schedule-view .schedule-day-marker { transition-duration:560ms; transition-timing-function:cubic-bezier(.4,0,.2,1); }
-@media (prefers-reduced-motion:reduce) { .schedule-view .schedule-day-marker { transition:none; } }
+/* A schedule has no permanent side previews. Clip both pages to the
+   viewport below the date strip until the selected list takes over. */
+.schedule-view .schedule-days {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.schedule-view .schedule-day-marker {transition:none}
+.schedule-content.schedule-turning {position:relative;overflow:hidden;isolation:isolate;overflow-anchor:none}
+.schedule-turn-page {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.schedule-turn-page[data-scrolled]::after {content:"";display:block;height:100vh}
 
 /* Speaker detail — leave scrolling and back navigation outside the artwork. */
 .speaker-deck {
@@ -542,14 +544,11 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .plan-row h3 {font-size:1rem;line-height:1.35}
 .plan-times {grid-template-columns:repeat(2,minmax(0,1fr))}
 #plan-editor .plan-times label {gap:4px;color:var(--m)}
-#plan-editor input[type=time] {box-sizing:border-box;min-width:0;width:100%;max-width:100%;height:48px;padding:0 8px;font-size:16px;line-height:normal;font-variant-numeric:tabular-nums;text-align:center;border-radius:var(--radius-control)}
-#plan-editor input[type=time]::-webkit-date-and-time-value {text-align:center;min-width:0;margin:0}
-#plan-editor input[type=time]::-webkit-datetime-edit {padding:0}
 #plan-editor [aria-invalid=true] {border-color:var(--gold)}
 #plan-editor .plan-next {display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;color:var(--m)}
 #plan-editor input[type=checkbox] {appearance:auto;inline-size:20px;min-height:20px;height:20px;flex:none;accent-color:var(--gold);padding:0}
 
-@media(max-width:359px){#sh #plan-editor {padding:12px}#plan-editor input[type=time] {padding-inline:4px}}
+@media(max-width:359px){#sh #plan-editor {padding:12px}}
 
 /* Shared organizer form rhythm, including optional push and nested tools. */
 #sh #admin-editor .admin-pane {gap:16px}
@@ -565,12 +564,31 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 #admin-editor .admin-group:not(#plan-editor) p:not(.admin-preview) {font-size:var(--size-caption);line-height:1.45;color:var(--m)}
 
 #admin-editor .admin-group label:not(.plan-next,.editor-check,.editor-upload) {gap:4px;font-size:var(--size-caption);color:var(--m);font-weight:600}
-#sh .admin .admin-group:not(#plan-editor) :is(input:not([type=checkbox],[type=range],[type=file]),textarea,select) {
+#sh .admin .admin-group:not(#plan-editor) :is(input:not([type=checkbox],[type=range],[type=file],[type=time]),textarea,select) {
  box-sizing:border-box;inline-size:100%;min-width:0;max-width:100%;min-height:48px;
  margin:0;padding:10px 12px;color:var(--color-text);font-size:max(16px,1rem);font-weight:400;line-height:1.4;border-radius:var(--radius-control);
 }
 #sh .admin .admin-group:not(#plan-editor) select {padding-right:36px;text-overflow:ellipsis}
-#sh .admin .admin-group:not(#plan-editor) input[type=time] {padding-block:0;line-height:normal;font-variant-numeric:tabular-nums}
+/* iOS supplies an intrinsic size and padding for the native time control.
+   Let the grid own the width, retaining the native picker and validation. */
+#sh #admin-editor .admin-group label:has(>input[type=time]) {
+ min-inline-size:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 48px;
+}
+#sh #admin-editor .admin-group input[type=time] {
+ -webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;
+ width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;
+ margin:0;padding:0 6px;color:var(--color-text);font-size:max(16px,1rem);line-height:normal;text-align:center;
+ font-weight:400;font-variant-numeric:tabular-nums;border-radius:var(--radius-control);
+}
+/* Keep even a content-box date picker inside its column on iPhone. */
+@supports (-webkit-touch-callout:none) {
+ #sh #admin-editor .admin-group input[type=time] {
+  padding:0;border:0;box-shadow:inset 0 0 0 1px var(--color-field-border);
+ }
+ #sh #admin-editor .admin-group input[type=time][aria-invalid=true] {box-shadow:inset 0 0 0 1px var(--gold)}
+}
+#admin-editor input[type=time]::-webkit-date-and-time-value {text-align:center;min-width:0;margin:0;padding:0}
+#admin-editor input[type=time]::-webkit-datetime-edit {padding:0}
 #sh .admin .admin-group textarea {resize:vertical;min-height:88px}
 #sh .admin .admin-group label:has(>input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:48px}
 #sh .admin .admin-group input[type=checkbox] {appearance:auto;flex:none;width:20px;min-height:20px;height:20px;padding:0;accent-color:var(--gold)}
@@ -595,6 +613,23 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 #sh #admin-editor .portrait-layer-switch .btn {padding:8px 2px;border:1px solid var(--color-control-border);border-radius:var(--radius-control)}
 #admin-editor .portrait-layer-switch [aria-pressed=true] {border-color:transparent;background:var(--gold);color:var(--ink-on-gold)}
 #admin-editor .portrait-composer {gap:12px;padding-bottom:16px}
+.portrait-axis {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ column-gap:12px;min-width:0;
+}
+#admin-editor .portrait-axis label {grid-column:1;align-self:end}
+#sh #admin-editor .portrait-axis .axis-reset {
+ grid-column:2;grid-row:1 / 3;align-self:center;min-width:60px;min-height:48px;
+ padding:4px;border:1px solid var(--color-control-border);border-radius:var(--radius-control);
+ background:var(--color-field);color:var(--gold);font-size:.875rem;font-weight:600;
+ font-variant-numeric:tabular-nums;touch-action:manipulation;
+}
+#sh #admin-editor .portrait-axis input[type=range] {
+ grid-column:1;width:100%;height:44px;min-height:44px;accent-color:var(--gold);
+ background:transparent;padding:0;border:0;margin:0;touch-action:pan-y;
+}
+#admin-editor .portrait-axes {display:grid;gap:4px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#admin-editor .portrait-editor-stage {width:min(100%,max(210px,45svh));justify-self:center}
 #sh #admin-editor .editor-upload {
  position:relative;display:grid;place-items:center;min-height:48px;padding:8px;
  border:1px solid var(--color-control-border);border-radius:var(--radius-control);

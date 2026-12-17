@@ -125,6 +125,8 @@ small,.m{color:var(--m);font-size:14px}
 .forum-links summary::after{content:"";flex:none;width:8px;height:8px;margin-inline-end:3px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg);transition:transform var(--motion-ui) var(--ease-out)}
 .forum-links[open] summary::after{transform:translateY(2px) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){.forum-links summary::after{transition:none}}
+.forum-body{display:flow-root}
+.forum-body[data-folding]{overflow:hidden}
 .forum-links .cd { margin-inline: 0; width: 100%; }
 .row{display:flex;gap:12px;align-items:center}.b{flex:1;min-width:0;overflow-wrap:anywhere}
 .chip{flex:none;min-height:var(--target-touch);border:1px solid var(--color-control-border);background:var(--surface);border-radius:99px;padding:var(--space-2) var(--space-4);font-weight:700}
@@ -147,7 +149,9 @@ nav{position:relative;flex:none;--nav-crest:27px;z-index:5;
 }
 /* Keep the entire raised tab inside the portal's clipping box, including on iOS.
    The negative margin preserves the original height and bottom safe area of #nv. */
+/* Keep the final reveal mask and compositing layer when the portal leaves. */
 .nav-reveal{
+ clip-path:inset(0);transform:translateZ(0);
  position:relative;margin-top:calc(-1 * var(--nav-crest));pointer-events:none;
  padding:var(--nav-crest) max(4px,env(safe-area-inset-right)) var(--nav-bottom) max(4px,env(safe-area-inset-left));
 }
@@ -187,7 +191,7 @@ nav button{
  border:0;background:none;color:var(--m);font-size:var(--size-nav);line-height:1.15;font-weight:var(--weight-action);
  border-radius:var(--radius-control);
 }
-.nav-item{display:flex;min-width:0;flex-direction:column;align-items:center;gap:4px}
+.nav-item{display:flex;line-height:.875rem;min-width:0;flex-direction:column;align-items:center;gap:4px}
 .nav-icon{display:block;width:20px;height:20px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform 120ms var(--ease-out)}
 nav button:active .nav-icon{transform:scale(.9);transition-duration:0s}
 nav button.on{color:var(--lime)}
@@ -570,6 +574,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <script src="assets/js/push.js"></script>
 <script src="assets/install/particles.js"></script>
 <script src="assets/js/tab-gestures.js"></script>
+<script src="assets/js/schedule-deck.js"></script>
 <script src="assets/vendor/moveable/moveable.min.js"></script><script src="assets/js/portrait-editor.js"></script>
 <script defer src="assets/onboarding/scenes.js"></script><script defer src="assets/onboarding/guide.js"></script><script src="assets/js/content-editor.js"></script>
 <script src="assets/js/plan-editor.js"></script>
@@ -959,8 +964,7 @@ function scheduleEntry(event){
   </button>${favouriteButton(event)}
  </li>`;
 }
-function scheduleContent(){
- const selected=activeScheduleDay();
+function scheduleContent(selected=activeScheduleDay()){
  const all=EV(), events=all.filter(event=>event.day===selected);
  const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
  return count?`<div class="schedule-legend"><span>Время · МСК</span><span>${countLabel}</span></div>
@@ -990,7 +994,7 @@ function forumDayPicker(selected, isNotes=false){
  const key=isNotes?'note-day':'day';
  const select=isNotes?'selectNotesDay':'selectDay';
  const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index},event)"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
- return `<div class="schedule-picker"><div class="schedule-days" role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
+ return `<div class="schedule-picker"><div class="schedule-days"${isNotes?'':' data-no-tab-swipe'} role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
 }
 const byNoteRecency=(a,b)=>b.updatedAt-a.updatedAt||b.ts-a.ts;
 function activeNotesDay(entries){
@@ -1197,11 +1201,11 @@ const V={
  ${homeReminders(schedule,now)}
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  ${pushClient?.enabled?pushCard():''}
- <details class="forum-links"><summary onclick="toggleForumLinks(event,this)">О форуме</summary>
+ <details class="forum-links"><summary onclick="toggleForumLinks(event,this)">О форуме</summary><div class="forum-body">
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v134</p></details></section>`;
+ <p class="app-version">v137</p></div></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();
@@ -1278,89 +1282,27 @@ function animateDayChange(content,marker,direction){
   {duration:230,easing}
  );
 }
-const scheduleTurns=new WeakMap();
-function turnScheduleDay(content,markup,direction,event){
- const scroller=$('#app-scroll');
- const previous=scheduleTurns.get(content);
- const visible=previous && Number(getComputedStyle(previous.outgoing).opacity)>Number(getComputedStyle(previous.incoming).opacity)?previous.outgoing:previous?.incoming;
- const presentation=visible?getComputedStyle(visible):null;
- const from={transform:presentation?.transform||'none',opacity:Number(presentation?.opacity??1)};
- const outgoing=document.createElement('div');
- outgoing.className='schedule-turn-page schedule-turn-out';
- // Keep the old page at the reader's offset while the new day starts at zero.
- const readingOffset=scroller.scrollTop+(visible?.scrollTop||0);
- outgoing.innerHTML=visible?visible.innerHTML:content.innerHTML;
- scroller.scrollTop=0;
- previous?.finish();
- if(!direction||reduceMotion()||event?.detail===0||!content.animate){content.innerHTML=markup;return}
- for(const node of outgoing.querySelectorAll('[id]'))node.removeAttribute('id');
- outgoing.setAttribute('inert','');
- outgoing.setAttribute('aria-hidden','true');
- const incoming=document.createElement('div');
- incoming.className='schedule-turn-page schedule-turn-in';
- incoming.innerHTML=markup;
- content.classList.add('schedule-turning');
- content.replaceChildren(incoming,outgoing);
- const bounds=content.getBoundingClientRect();
- const tabButton=document.querySelector('#nv [data-view="prog"]');
- const tabBounds=tabButton?.getBoundingClientRect();
- const pivotX=tabBounds?tabBounds.left+tabBounds.width/2-bounds.left:bounds.width/2;
- const pivotY=(tabBounds?tabBounds.bottom+8:window.innerHeight)-bounds.top;
- for(const page of [incoming,outgoing])page.style.transformOrigin=pivotX+'px '+pivotY+'px';
- const options={duration:560,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'};
- // Capture only the visible page, so rows below the dock cannot rotate back into view.
- const visibleHeight=Math.max(1,(tabBounds?.top||window.innerHeight)-bounds.top);
- for(const page of [incoming,outgoing]){
-  page.style.maxHeight=visibleHeight+'px';
-  page.style.overflow='hidden';
- }
- if(readingOffset>0){
-  outgoing.setAttribute('data-scrolled','');
-  content.style.minHeight=visibleHeight+'px';
-  outgoing.scrollTop=readingOffset;
- }
- const animations=[
-  outgoing.animate([
-   from,
-   {offset:.32,transform:`rotate(${-direction*28}deg)`,opacity:from.opacity},
-   {offset:.45,transform:`rotate(${-direction*44}deg)`,opacity:0},
-   {transform:`rotate(${-direction*56}deg)`,opacity:0}
-  ],options),
-  incoming.animate([
-   {transform:`rotate(${direction*56}deg)`,opacity:0},
-   {offset:.45,transform:`rotate(${direction*30}deg)`,opacity:0},
-   {offset:.62,transform:`rotate(${direction*18}deg)`,opacity:1},
-   {transform:'rotate(0deg)',opacity:1}
-  ],options)
- ];
- const state={incoming,outgoing,finish(){
-  animations.forEach(animation=>animation.cancel());
-  outgoing.remove();
-  if(incoming.parentNode===content)incoming.replaceWith(...incoming.childNodes);
-  content.style.removeProperty('min-height');
-  content.classList.remove('schedule-turning');
-  if(scheduleTurns.get(content)===state)scheduleTurns.delete(content);
- }};
- scheduleTurns.set(content,state);
- Promise.all(animations.map(animation=>animation.finished)).then(()=>state.finish(),()=>{});
-}
-function selectDay(index,event){
+const dayDeck=window.IFMScheduleDeck?.({
+ view:$('#v'),scroller:$('#app-scroll'),count:forumDays.length,
+ current:activeScheduleDay,markup:scheduleContent,select:selectDay
+});
+function selectDay(index,event,velocity=0){
  if(!Number.isInteger(index) || !forumDays[index])return;
- const direction=Math.sign(index-activeScheduleDay());
+ const from=activeScheduleDay();
  day=index;
- if(!direction)return;
- const marker=$('#v .schedule-day-marker');
- const content=marker&&$('#v .schedule-content');
- if(content){
+ if(index===from)return;
+ const marker=$('#v .schedule-view .schedule-day-marker');
+ if(marker && dayDeck){
   const markup=scheduleContent();
   updateForumDay(marker,index);
-  turnScheduleDay(content,markup,direction,event);
+  dayDeck.show(from,index,markup,event,velocity);
   lastViewMarkup=V.prog(markup);
   $('#v').dispatchEvent(new Event('ifm:day-change'));
-
- }else render();
+ }else{
+  render();
+  $('#app-scroll').scrollTop=0;
+ }
  saveResume();
- $('#app-scroll').scrollTop=0;
 }
 function selectNotesDay(index,event){
  if(!Number.isInteger(index) || !forumDays[index])return;
@@ -1393,6 +1335,7 @@ function updateNav(){
  });
 }
 function refreshSchedule(content,markup,active){
+ dayDeck?.reset();
  const key=content.contains(active) && (active.dataset.openEvent?'data-open-event':active.dataset.eventId?'data-event-id':'');
  const top=key ? active.getBoundingClientRect().top : 0;
  content.innerHTML=markup;
@@ -1461,6 +1404,7 @@ function showNoteView(view,button,event){
  if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus({preventScroll:true});
 }
 function commitTab(t,prepared){
+ if(tab==="prog")dayDeck?.reset();
  if(t!==tab){
   const tabHadFocus=document.activeElement?.closest?.("#nv");
   const welcome=$("#install-welcome");
@@ -2001,16 +1945,20 @@ function noteHint(fieldId){
 }
 // Native disclosure semantics, with reversible pointer transitions.
 const disclosureMotions=new WeakMap();
-function revealPanel(host,nodes,open,apply,enter,leave,offset,instant=false,stagger=0){
+function revealPanel(host,nodes,open,apply,enter,leave,offset,instant=false,stagger=0,body=null){
  const previous=disclosureMotions.get(host);
  const reduced=reduceMotion();
  const direct=instant || !host.animate || document.hidden;
+ // Measure before cancelling a fold so a second tap starts at the visible height.
+ const fold=body && !direct && !reduced && (!open || previous);
+ const height=fold ? body.getBoundingClientRect().height : 0;
  const states=previous && !direct ? nodes.map(node=>{
   const style=getComputedStyle(node);
   return {opacity:style.opacity,transform:style.transform};
  }):null;
  previous?.motions.forEach(animation=>animation.cancel());
  disclosureMotions.delete(host);
+ body?.removeAttribute('data-folding');
  if(direct){apply(open);return}
  if(open)apply(true);
  const hidden=reduced?{opacity:0}:{opacity:0,transform:'translateY('+offset+'px)'};
@@ -2019,12 +1967,21 @@ function revealPanel(host,nodes,open,apply,enter,leave,offset,instant=false,stag
   [states?.[i]||(open?hidden:shown),open?shown:hidden],
   {duration:reduced?110:open?enter:leave,delay:reduced||!open||states?0:Math.floor(i/2)*stagger,
    easing:motionEase,fill:'both'}));
+ if(fold){
+  // Let the scroll container follow the shrinking content instead of clamping
+  // its entire scroll offset in the frame that removes the details.
+  const end=open ? body.getBoundingClientRect().height : 0;
+  body.setAttribute('data-folding','');
+  motions.push(body.animate([{height:height+'px'},{height:end+'px'}],
+   {duration:300,easing:'cubic-bezier(.33,0,.24,1)',fill:'both'}));
+ }
  const state={open,motions};
  disclosureMotions.set(host,state);
  Promise.all(motions.map(m=>m.finished)).then(()=>{
   if(disclosureMotions.get(host)!==state)return;
   disclosureMotions.delete(host);
   if(!open)apply(false);
+  body?.removeAttribute('data-folding');
   motions.forEach(m=>m.cancel());
  },()=>{});
 }
@@ -2033,7 +1990,8 @@ function toggleForumLinks(event,summary){
  const host=summary.parentElement;
  const open=!(disclosureMotions.get(host)?.open??host.open);
  // Each heading and its card arrive together, then organizers and version.
- revealPanel(host,[...host.children].slice(1),open,value=>host.open=value,220,150,6,event.detail===0,35);
+ const body=host.querySelector('.forum-body');
+ revealPanel(host,[...body.children],open,value=>host.open=value,220,180,6,event.detail===0,35,body);
 }
 function toggleDraft(event,summary){
  event.preventDefault();

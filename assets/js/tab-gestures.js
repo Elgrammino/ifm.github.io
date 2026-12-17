@@ -42,7 +42,15 @@
     const slope = Math.min(.78,Math.max(.12,speed*duration*.00018/distance));
     return {duration,fill:'both',easing:'cubic-bezier(.18,'+slope+',.32,1)'};
   }
-  window.IFMSwipe = {intent,rawOffset,sample,releasePlan,settleOptions};
+  // A signed slot offset drives both the portrait carousel and the day lists.
+  function deckPose(d, spacing = 93, perspective = 850) {
+    const a = Math.min(1,Math.abs(d));
+    return {
+      transform:'translateX(calc('+d*spacing+'% + '+d*7+'px)) perspective('+perspective+'px) rotateY('+(-23*d)+'deg) scale('+(1-.07*a)+')',
+      opacity:1-.27*a
+    };
+  }
+  window.IFMSwipe = {intent,rawOffset,sample,releasePlan,settleOptions,deckPose};
 
   window.IFMTabGestures = ({ tabs, getTab, preview, fit, commit }) => {
     const scroller = document.querySelector('#app-scroll');

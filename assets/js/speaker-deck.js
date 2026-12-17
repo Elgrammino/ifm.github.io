@@ -70,7 +70,7 @@
       const shift=reduced.matches?0:Math.sign(d)*a;
       // Individual translate leaves the administrator's transforms intact.
       return [
-        [cell,{transform:'translateX(calc('+d*93+'% + '+d*7+'px)) perspective(850px) rotateY('+(-23*d)+'deg) scale('+(1-.07*a)+')',opacity:1-.27*a}],
+        [cell,swipe.deckPose(d)],
         [cell.photo,{translate:(-10*shift)+'px 0px'}],
         [cell.name,{translate:(6*shift)+'px 0px'}]
       ];
