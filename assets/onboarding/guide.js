@@ -98,7 +98,7 @@
       clear();
       highlighted = nodes;
       highlighted.forEach(node => node.classList.add('mur-guide-target'));
-      if (reveal && highlighted.length === 1 && !highlighted[0].closest('#nv')) {
+      if (reveal && highlighted.length === 1 && !highlighted[0].closest('#nv,.schedule-picker')) {
         highlighted[0].scrollIntoView({block:'center',inline:'nearest'});
       }
       if (!reveal) actor?.point(highlighted[0],pose);
@@ -169,16 +169,12 @@
       savedEvent='.saved-day [data-open-event='+CSS.escape(eventId)+']';
       const selector='.schedule-content button[data-event-id='+CSS.escape(eventId)+']';
       when('.schedule-content:not(.schedule-turning) button[data-event-id='+CSS.escape(eventId)+']', () => {
-        show('Хочешь попасть на эту лекцию? Нажми на звёздочку вот здесь.',{selector,tap:notesTab,stance:'star'});
+        show('Хочешь попасть на эту лекцию? Нажми на звёздочку вот здесь.',{selector,tap:savedTab,stance:'star'});
       });
     }
-    function notesTab() {
-      show('Лекция теперь в твоём плане. Нажми «Заметки».',
-        {selector:'#nv [data-view="notes"]',tap:()=>when('.notes-view .subview',savedTab)});
-    }
     function savedTab() {
-      show('А здесь открой «Моё расписание».',
-        {selector:'.notes-view .subview button:nth-child(2)',tap:()=>when(savedEvent,savedLecture)});
+      show('Лекция добавлена. Нажми «Моё расписание», чтобы её увидеть.',
+        {selector:'.schedule-view [data-schedule-view="saved"]',tap:()=>when(savedEvent,savedLecture)});
     }
     let savedEvent;
     function savedLecture() {
@@ -186,7 +182,7 @@
         {selector:savedEvent,tap:()=>when('#sh #event-note',note)});
     }
     function note(field) {
-      show('Здесь можно записать заметку к этой лекции. Попробуй!',
+      show('Здесь можно записать мысль с лекции. Потом найдёшь её в «Заметках».',
         {selector:'#sh #event-note',stance:'sheet',next:()=>{
           closeSh(false,false);
           show('Во время форума открывай «Сейчас». Нажми вот сюда.',

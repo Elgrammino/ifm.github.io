@@ -817,7 +817,7 @@ const navButtons=Array.from(document.querySelectorAll?.("#nv [data-view]")||[]);
 const navMarker=$("#nv .nav-marker");
 const ICON={star:'<path d="m12 2 3.1 6.4 7.1 1-5.1 5 .9 7.1-6-3.3-6 3.3.9-7.1-5.1-5 7.1-1z"/>'};
 const icon=(name,filled=false)=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"${filled?' style="fill:currentColor"':''}>${ICON[name]}</svg>`;
-let D={events:[],speakers:[],links:[],dealers:[]},S=IFM.state(L('s')),fav=IFM.record(L('fav'),v=>typeof v==='boolean'),notes=IFM.record(L('notes'),v=>typeof v==='string'),tab='home',noteView='notes',day,seen=Number(L('seen'))||0,adm=0,tp=0,tt,launchOffline=navigator.onLine===false;
+let D={events:[],speakers:[],links:[],dealers:[]},S=IFM.state(L('s')),fav=IFM.record(L('fav'),v=>typeof v==='boolean'),notes=IFM.record(L('notes'),v=>typeof v==='string'),tab='home',scheduleView='all',day,seen=Number(L('seen'))||0,adm=0,tp=0,tt,launchOffline=navigator.onLine===false;
 const moscowTime=new Intl.DateTimeFormat("ru",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
 const moscowDate=new Intl.DateTimeFormat("ru",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
 const moscowWeekday=new Intl.DateTimeFormat("ru",{weekday:"long",timeZone:"Europe/Moscow"});
@@ -985,6 +985,14 @@ function scheduleEntry(event){
   </button>${favouriteButton(event)}
  </li>`;
 }
+function savedSchedule(){
+  const events = EV().filter(event => fav[event.id]);
+  const groups=forumDays.map((time,index)=>{
+   const items=events.filter(event=>event.day===index);
+   return items.length?'<section class="saved-day" aria-labelledby="saved-day-'+index+'"><h2 id="saved-day-'+index+'">'+moscowDate.format(time)+'</h2>'+items.map(card).join('')+'</section>':'';
+  }).join('');
+  return `<p class="m pad">Напоминание за 15 минут появляется на экране «Сейчас», пока приложение открыто.</p>${groups || '<div class="cd m">Сохраните событие звёздочкой в расписании, и оно появится здесь.</div>'}`;
+}
 function scheduleContent(selected=activeScheduleDay()){
  const all=EV(), events=all.filter(event=>event.day===selected);
  const count=events.length, countLabel=count+' '+plural(count,'событие','события','событий');
@@ -1011,11 +1019,11 @@ function nextEventButton(event){
   <span class="next-event-meta"><span>Дальше</span>${time}</span><strong>${esc(event.title)}</strong>
  </button>`;
 }
-function forumDayPicker(selected, isNotes=false){
+function forumDayPicker(selected, isNotes=false, controls=""){
  const key=isNotes?'note-day':'day';
  const select=isNotes?'selectNotesDay':'selectDay';
  const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index},event)"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
- return `<div class="schedule-picker"><div class="schedule-days"${isNotes?'':' data-no-tab-swipe'} role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
+ return `<div class="schedule-picker">${controls}<div class="schedule-days"${isNotes?'':' data-no-tab-swipe'} role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
 }
 const byNoteRecency=(a,b)=>b.updatedAt-a.updatedAt||b.ts-a.ts;
 function activeNotesDay(entries){
@@ -1226,14 +1234,19 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v142</p></div></details></section>`;
+ <p class="app-version">v143</p></div></details></section>`;
  },
- prog(contents=scheduleContent()){
-  const selected=activeScheduleDay();
+ prog(contents){
+  const saved=scheduleView==='saved';
+  const controls=`<div class="subview" role="group" aria-label="Расписание">
+   <button type="button" class="btn g" data-schedule-view="all" aria-pressed="${!saved}" onclick="showScheduleView('all',event)">Общее</button>
+   <button type="button" class="btn g" data-schedule-view="saved" aria-pressed="${saved}" onclick="showScheduleView('saved',event)">Моё расписание</button>
+  </div>`;
+  const picker=saved?`<div class="schedule-picker">${controls}</div>`:forumDayPicker(activeScheduleDay(),false,controls);
+  const list=saved?savedSchedule():`<div class="day-page">${contents??scheduleContent()}</div>`;
   return `<section class="schedule-view" aria-labelledby="schedule-title"><h1 id="schedule-title" class="tab-title view-title">Расписание</h1>
-   ${forumDayPicker(selected)}
-   <div class="schedule-content"><div class="day-page">${contents}</div>
-   </div>
+   ${picker}
+   <div class="schedule-content ${saved?'saved-content':'general-content'}">${list}</div>
   </section>`;
  },
  sp(){
@@ -1246,17 +1259,7 @@ const V={
   return `<h1 class="tab-title view-title">Спикеры</h1>${cards?`<div class="pad speaker-grid">${cards}</div>`:'<div class="cd m">Информация о спикерах скоро появится.</div>'}`;
  },
  notes(catalog){
- const saved = noteView === 'saved';
- const controls = `<div class="pad subview" role="group" aria-label="Личное"><button class="btn g" aria-pressed="${!saved}" onclick="showNoteView('notes',this,event)">Записи</button><button class="btn g" aria-pressed="${saved}" onclick="showNoteView('saved',this,event)">Моё расписание</button></div>`;
- const heading = `<section class="utility-view notes-view"><h1 class="tab-title view-title">Заметки</h1>${controls}<div class="note-content">`;
- if (saved) {
-  const events = EV().filter(event => fav[event.id]);
-  const groups=forumDays.map((time,index)=>{
-   const items=events.filter(event=>event.day===index);
-   return items.length?'<section class="saved-day" aria-labelledby="saved-day-'+index+'"><h2 id="saved-day-'+index+'">'+moscowDate.format(time)+'</h2>'+items.map(card).join('')+'</section>':'';
-  }).join('');
-  return `${heading}<p class="m pad">Напоминание за 15 минут появляется на экране «Сейчас», пока приложение открыто.</p>${groups || '<div class="cd m">Сохраните событие звёздочкой в расписании, и оно появится здесь.</div>'}</div></section>`;
- }
+ const heading = '<section class="utility-view notes-view"><h1 class="tab-title view-title">Заметки</h1><div class="note-content">';
  const result=catalog??buildNotesCatalog();
  const exportHidden=result.hasNotes?'':' hidden';
  return `${heading}<div class="pad notes-catalog">
@@ -1394,12 +1397,12 @@ function render(prepared){
  const active=document.activeElement;
  const filterKey=active?.dataset?.filterKey;
  if(tab==='news'){seen=S.news[0]?.ts||0;L('seen',seen)}
- const markup=tab==='prog'?scheduleContent():tab==='notes'&&noteView==='notes'?buildNotesCatalog():undefined;
+ const markup=tab==='prog'&&scheduleView==='all'?scheduleContent():tab==='notes'?buildNotesCatalog():undefined;
  const html=V[tab](markup);
  if(html!==lastViewMarkup){
   const view=$("#v");
-  const content=tab==='prog'&&view.querySelector?.('.schedule-content');
-  const noteResults=tab==='notes'&&noteView==='notes'&&view.querySelector?.('.notes-results');
+  const content=tab==='prog'&&scheduleView==='all'&&view.querySelector?.('.general-content');
+  const noteResults=tab==='notes'&&view.querySelector?.('.notes-results');
   if(content)refreshSchedule(content,markup,active);
   else if(noteResults)refreshNotesCatalog(view,noteResults,markup,active);
   else{
@@ -1417,12 +1420,14 @@ function render(prepared){
  updateNav();
  tabGestures?.warm();
 }
-function showNoteView(view,button,event){
- if(noteView===view)return;
- noteView=view;
+function showScheduleView(view,event){
+ if(scheduleView===view)return;
+ dayDeck?.reset();
+ scheduleView=view;
  render();
- if(event?.detail!==0)$('.note-content')?.classList.add('content-enter');
- if(button === document.activeElement || !button.isConnected) $(".subview [aria-pressed=\"true\"]")?.focus({preventScroll:true});
+ $('#app-scroll').scrollTop=0;
+ if(event?.detail!==0)$('#v .schedule-content')?.classList.add('content-enter');
+ $('#v .subview [aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function commitTab(t,prepared){
  if(tab==="prog")dayDeck?.reset();
@@ -1917,7 +1922,7 @@ function savedExit(source){
  const key=node=>node.id||node.querySelector('[data-open-event]').dataset.openEvent;
  for(const node of rows())positions.set(key(node),node.getBoundingClientRect().top);
  return ()=>{
-  const parent=$('#v .note-content');
+  const parent=$('#v .saved-content');
   if(!parent)return;
   const reduced=reduceMotion();
   const base=parent.getBoundingClientRect();
@@ -1939,7 +1944,7 @@ function savedExit(source){
 }
 function star(id,source){
  fav[id]=!fav[id];L('fav',fav);
- const exit=!fav[id] && tab==='notes' && noteView==='saved'?savedExit(source):null;
+ const exit=!fav[id] && tab==='prog' && scheduleView==='saved'?savedExit(source):null;
  const updatedHome=updateHomeStar(id);
  if(source?.closest?.('.speaker-appearance')){
   syncSpeakerStar(source);

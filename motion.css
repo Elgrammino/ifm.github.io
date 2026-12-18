@@ -140,11 +140,11 @@
   #nv [data-view="prog"] .nav-item > span { font-size:var(--size-nav-compact); letter-spacing:-.025em; }
 }
 .notes-view .btn,.notes-view summary { min-height:44px; }
-.notes-view .note-content { position:relative; }
-.notes-view .subview {
+.notes-view .note-content,.saved-content { position:relative; }
+.schedule-view .subview {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));
 }
-.notes-view .subview .btn {
+.schedule-view .subview .btn {
   min-width:0; padding:var(--space-2);
   font-size:var(--size-caption); font-weight:var(--weight-action); overflow-wrap:anywhere;
 }
@@ -463,7 +463,7 @@
 }
 
 /* Hallmark · notes polish · app scope · IFM brand */
-.notes-view .saved-day h2 { margin:var(--space-4) var(--space-4) var(--space-2); font-size:var(--size-subheading); }
+.schedule-view .saved-day h2 { margin:var(--space-4) var(--space-4) var(--space-2); font-size:var(--size-subheading); }
 .note-excerpt { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--size-caption); line-height:var(--leading-body); font-weight:400; }
 .note-feature .note-excerpt { grid-column:1 / -1; }
 .notes-view .note-preview:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
@@ -550,18 +550,18 @@
 
 /* Notes polish guided by Unslop, Damir Sokolovsky — CC BY 4.0.
    https://github.com/heydamir/unslop */
-.notes-view {
+.notes-view,.schedule-view {
   --notes-rule:color-mix(in srgb,var(--color-text) 14%,transparent);
   --notes-hover:color-mix(in srgb,var(--color-text) 6%,transparent);
   --weight-action:600;
 }
 .notes-view .tab-title { font-weight:600; }
-.notes-view .subview { gap:8px; margin-bottom:16px; }
-.notes-view .subview .btn {
+.schedule-view .subview { gap:8px; margin-bottom:8px; }
+.schedule-view .subview .btn {
   min-height:44px; border-radius:8px; font-size:14px; font-weight:500;
   background:transparent; color:var(--color-text-muted); border-color:var(--notes-rule);
 }
-.notes-view .subview .btn[aria-pressed=true] {
+.schedule-view .subview .btn[aria-pressed=true] {
   background:var(--surface); color:var(--color-text); border-color:var(--color-control-border);
 }
 .notes-toolbar { margin-bottom:8px; gap:8px; }
@@ -595,7 +595,7 @@
 .notes-view .note-row strong { font-weight:600; font-size:16px; }
 .notes-view .note-chevron { color:var(--color-text-muted); }
 .notes-view .note-cover { border-color:var(--notes-rule); border-radius:8px; }
-.notes-view .notes-free h2,.notes-view .saved-day h2 {
+.notes-view .notes-free h2,.schedule-view .saved-day h2 {
   font-family:var(--font-body); font-weight:500; font-size:18px; line-height:1.4;
   margin-top:24px;
 }
@@ -603,9 +603,9 @@
 .notes-view .note-tools summary { font-weight:500; font-size:14px; padding-block:12px; }
 .notes-view .note-actions .btn { font-weight:500; font-size:14px; border-radius:8px; }
 .notes-view .notes-empty { border-color:var(--notes-rule); font-weight:400; }
-.notes-view .event-open b { font-weight:600; }
-.notes-view .ev { border-color:var(--notes-rule); border-radius:var(--radius-card); }
-.notes-view .event-open small { font-weight:400; }
+.saved-content .event-open b { font-weight:600; }
+.saved-content .ev { border-color:var(--notes-rule); border-radius:var(--radius-card); }
+.saved-content .event-open small { font-weight:400; }
 .notes-view :is(.note-preview,.btn,.schedule-day):focus-visible {
   outline:2px solid var(--color-action); outline-offset:2px;
 }

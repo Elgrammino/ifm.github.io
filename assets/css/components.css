@@ -26,7 +26,6 @@
 :is(#v,.app-view) .schedule-event { padding:16px 8px 16px 0; }
 :is(#v,.app-view) .schedule-time,:is(#v,.app-view) .schedule-event-copy { gap:8px; }
 :is(#v,.app-view) .schedule-row .st { width:48px; height:48px; }
-:is(#v,.app-view) .notes-view .subview { margin-bottom:24px; }
 :is(#v,.app-view) .notes-view :is(.btn,summary),:is(#v,.app-view) .notes-search input { min-height:48px; }
 :is(#v,.app-view) .notes-new { padding:8px 16px; }
 :is(#v,.app-view) .notes-search { padding-inline:16px; margin-bottom:24px; }
@@ -34,7 +33,7 @@
 :is(#v,.app-view) .notes-view .note-preview { column-gap:8px; }
 :is(#v,.app-view) .notes-view .note-feature { padding:16px; margin-bottom:8px; }
 :is(#v,.app-view) .notes-view .note-row { padding-block:16px; }
-:is(#v,.app-view) .notes-view :is(.notes-free,.saved-day) h2 { margin-block:24px 8px; }
+:is(#v,.app-view) :is(.notes-free,.saved-day) h2 { margin-block:24px 8px; }
 :is(#v,.app-view) .note-actions,:is(#sh,.sheet-mist-source) .note-actions { gap:8px; margin-block:16px; }
 :is(#v,.app-view) .news-item { padding:16px; gap:8px; }
 :is(#v,.app-view) .news-item h2,:is(#v,.app-view) .news-item p { margin:0; }
@@ -198,10 +197,10 @@
 .admin-group :is(input,select,textarea),.notes-search { border-color:var(--color-field-border); }
 
 /* H003: reserve label width and stack scheduling actions before they wrap. */
-.notes-view .subview .btn,.admin-shift-actions .btn { white-space:nowrap; }
+.schedule-view .subview .btn,.admin-shift-actions .btn { white-space:nowrap; }
 .admin .admin-shift-actions { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); }
 @media(max-width:359px) {
-  .notes-view .subview { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
+  .schedule-view .subview { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
 }
 
 /* Offline state owns a dock row, so it cannot cover a card or its actions. */
@@ -322,6 +321,13 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 
 /* The scroller already supplies the safe area. Match the other tabs'
    24px inset at rest and keep the strip still when the list is scrolled. */
+:is(#v,.app-view) .saved-content :is(.cd,h2) { margin-inline:0; }
+.saved-content > .pad { padding-inline:0; }
+@media (max-width:360px) {
+  :is(#v,.app-view) .saved-content .ev { padding-inline:10px; gap:4px; }
+  .saved-content .event-open { gap:6px; }
+  .saved-content .tm { width:5ch; }
+}
 .schedule-view .schedule-picker {top:24px}
 /* Prevent scrolling text from peeking through the four rounded corners. */
 .schedule-view .schedule-picker::before {
