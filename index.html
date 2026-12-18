@@ -28,6 +28,11 @@ body.installed .app-scroll{overscroll-behavior:none}
 body.tab-moving .cd,body.tab-moving .next-event{transition:transform 150ms ease-out,opacity 150ms ease-out}
 body.tab-moving .cd:active,body.tab-moving .cd:has(.event-open:active,.st:active){opacity:1;transform:none}
 html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;color-scheme:dark;font-kerning:normal}button,a,[role="button"]{touch-action:manipulation}button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:active,.cd[onclick]:active{opacity:.8}
+@media (any-pointer:coarse){
+ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+ :is(input,textarea,[contenteditable]:not([contenteditable=false])){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+ a[href]{-webkit-touch-callout:default}
+}
 .skip{position:absolute;left:16px;top:-100px;z-index:40;padding:10px 14px;background:var(--gold);color:var(--ink-on-gold)}.skip:focus-visible{top:calc(8px + env(safe-area-inset-top))}
 .btn,.chip,.st,.ann-controls button{transition:transform 120ms var(--ease-out)}
 .btn:active,.chip:active,.st:active,.ann-controls button:active{transform:scale(.97);transition-duration:0s}
@@ -795,11 +800,12 @@ if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  if(installScreen.querySelector)stageInstallPortal(installScreen);
 }
 if(murPreview){
- document.body.classList.add('mur-rehearsal');
+ document.body.classList.add('mur-rehearsal','mur-opening');
  for(const [key,value] of [['--mur-top',murPreview.safeTop],['--mur-bottom',murPreview.safeBottom]]){
   if(value)document.body.style.setProperty(key,value);
  }
 }
+const murSplash=murPreview && $("#splash").cloneNode(true);
 const launch=!document.body.classList.contains('install-view') &&
  window.IFMLaunch?.($("#splash"),revealApp,murPreview?(t,ring)=>window.IFMMurStage?.launchFrame(t,ring):undefined);
 const forumNow=()=>previewLecture ? Date.parse('2027-01-20T17:10:00+03:00') : Date.now();
@@ -1220,7 +1226,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v140</p></div></details></section>`;
+ <p class="app-version">v142</p></div></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();

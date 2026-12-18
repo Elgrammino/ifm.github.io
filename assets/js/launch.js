@@ -305,7 +305,7 @@
       const fade = 1 - glide(phase(t, scanEnd + 90, portalGone));
       const small = glide(phase(t, floorArrival, floorArrival+580));
 
-      if (distant && t >= floorArrival) revealHome(t, ringY + rimEdge, distant);
+      if (!guestFrame && distant && t >= floorArrival) revealHome(t, ringY + rimEdge, distant);
       if (ending) return;
       if (small > 0) particles.launchDock(logo, small);
       particles.portal(progress > 0 ? {
@@ -313,7 +313,7 @@
         opacity:Math.min(1, opening * 5) * fade
       } : null, now);
       guestFrame?.(t,{cy:ringY,rx,ry});
-      if (elapsed >= end) { finish(); return; }
+      if (elapsed >= (guestFrame ? portalGone : end)) { finish(); return; }
       frame = requestAnimationFrame(tick);
     }
 
