@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d1d">
+  <title>IFM 2027 · Неожиданный гость</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#100c19;color:#f5eef8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse at 50% 70%,#1c1425 0,#100c19 58%,#090711 100%)}
+    .demo{max-width:620px;min-height:100vh;min-height:100svh;min-width:0;margin:auto;display:grid;grid-template-rows:auto minmax(235px,1fr) auto;
+          padding:max(8px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom))}
+    header,footer{margin:0 clamp(16px,5vw,28px)}
+    header{display:flex;align-items:center;justify-content:space-between;min-height:52px;position:relative;z-index:1}
+    .logo{display:block;width:52px;height:52px;object-fit:contain}
+    button{min-height:44px;border:1px solid #524660;border-radius:12px;background:#1a1424;color:#f1e4f7;font:inherit;cursor:pointer}
+    button:focus-visible{outline:2px solid #d5f48d;outline-offset:3px}
+    #reset{font-size:.875rem;padding:0 12px;color:#c7b9d1;background:transparent}
+    #reset:disabled{opacity:.52}
+    .stage{position:relative;min-width:0;min-height:235px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+    .stage[data-phase="dragging"]{cursor:grabbing}
+    .stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .art-label{position:absolute;top:clamp(7px,4vh,30px);width:100%;margin:0;text-align:center;color:#bba8c7;
+        font-size:.66rem;font-weight:650;letter-spacing:.18em;text-transform:uppercase;pointer-events:none}
+    footer{min-height:130px;display:grid;grid-template-rows:minmax(62px,auto) 44px;gap:12px;align-content:end}
+    .line{min-height:62px;display:flex;align-items:center;justify-content:center;text-align:center}
+    .line[hidden]{display:flex;visibility:hidden}
+    .dialog{width:min(100%,390px);min-height:62px;display:block;padding:9px 16px 10px;border:1px solid #4d3e60;
+       border-radius:14px;background:#1e172c;color:#fff4ea;line-height:1.28;text-align:left}
+    .dialog strong{display:block;color:#ffcf80;font-size:.73rem;letter-spacing:.04em;margin-bottom:3px}
+    #advance{justify-self:center;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;font-weight:650}
+    #advance:disabled{opacity:.45}
+    #advance svg{width:15px;height:15px;color:#d4f28d}
+    #advance[data-end]{visibility:hidden}
+    h1{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(min-width:650px){.demo{max-height:900px;min-height:min(100svh,900px)}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="demo">
+    <header>
+      <img class="logo" src="../install/ifm-logo.svg" alt="МФИ 2027">
+      <button id="reset" type="button" disabled>Сначала</button>
+    </header>
+    <div class="stage" aria-label="Портал. Потяни вниз, чтобы увидеть гостя." data-phase="idle">
+      <h1>Неожиданный гость</h1>
+      <p class="art-label">Неожиданный гость</p>
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <footer>
+      <div class="line" id="line" hidden aria-live="polite"></div>
+      <button id="advance" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Свайпни вниз</span>
+      </button>
+    </footer>
+  </main>
+  <template id="ifm-rim">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="rim" x1="0" x2="1" y1=".45" y2=".55" gradientUnits="objectBoundingBox">
+      <stop stop-color="#b5ec55"/>
+      <stop offset=".45" stop-color="#fff0b4"/>
+      <stop offset=".62" stop-color="#e8c5ff"/>
+      <stop offset="1" stop-color="#a56afa"/>
+    </linearGradient>
+    <filter id="light" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <g fill="none" stroke="url(#rim)">
+    <circle cx="64" cy="64" r="52" stroke-width="8" opacity=".62" filter="url(#light)"/>
+    <circle cx="64" cy="64" r="52" stroke-width="2.1"/>
+    <circle cx="64" cy="64" r="55" stroke-width=".7" stroke-dasharray="31 5 9 10 66 8 17 4" opacity=".56"/>
+    <path d="M12 82c-4-10-4-20-2-29m5-12c6-11 13-19 25-26m46-1c11 5 18 11 25 21m6 11c5 11 6 22 3 33m-8 17c-7 11-16 18-29 22m-30 2c-9-2-16-5-23-11" stroke-width="1" stroke-linecap="round" opacity=".54"/>
+    <path d="M8 70l-3 6m5-31-3-3m18-22 4-6m17 1 4-8m40 8 7-3m15 19 6 1m5 21 3 5m-8 25 6 2m-15 17 2 6m-20 8-2 6m-29-4-2 6m-25-13-5 4m-12-19-6 2" stroke-width="1" stroke-linecap="round" opacity=".6"/>
+  </g>
+</svg>
+  </template>
+  <script src="mur-ataev.js"></script>
+  <script src="mur-portal-gesture.js"></script>
+  <script src="mur-portal-visual.js"></script>
+</body>
+</html>

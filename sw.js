@@ -1,24 +1,9 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-138';
+const CACHE = PREFIX + 'app-139';
 const ASSETS = [
- './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/scenes.js','./assets/onboarding/scenes.css',
- './assets/onboarding/media/cat-1.webp',
- './assets/onboarding/media/cat-10.webp',
- './assets/onboarding/media/cat-11.webp',
- './assets/onboarding/media/cat-12.webp',
- './assets/onboarding/media/cat-13.webp',
- './assets/onboarding/media/cat-14.webp',
- './assets/onboarding/media/cat-15.webp',
- './assets/onboarding/media/cat-16.webp',
- './assets/onboarding/media/cat-2.webp',
- './assets/onboarding/media/cat-3.webp',
- './assets/onboarding/media/cat-4.webp',
- './assets/onboarding/media/cat-5.webp',
- './assets/onboarding/media/cat-6.webp',
- './assets/onboarding/media/cat-7.webp',
- './assets/onboarding/media/cat-8.webp',
- './assets/onboarding/media/cat-9.webp',
+ './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/portal.html',
+ './assets/onboarding/mur-ataev.js','./assets/onboarding/mur-portal-gesture.js','./assets/onboarding/mur-portal-visual.js',
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css','./assets/css/components.css',
  './assets/games/catoff.html','./assets/games/myra.html','./assets/games/pawlevov.html','./assets/games/pawlevov-atlas.png',

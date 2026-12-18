@@ -1,74 +1,27 @@
-/* Сохраняем canvas #ifm-mist и CSS-туман самой PWA. Ничего не клонируем. */
-body.ifm-guide-running > :where(:not(.ifm-atmosphere,#ifm-guide)) { visibility:hidden !important }
-#v .forum-links [data-ifm-replay] {
-  display:flex; align-items:center; justify-content:space-between;
-  gap:12px; text-align:left; color:var(--gold); cursor:pointer;
+.mur-preview {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:0;
+  width:min(100%,520px); height:100dvh; max-width:none; max-height:none;
+  border:0; background:#100c19; color:var(--color-text);
 }
-#ifm-guide::backdrop { background:transparent }
-#ifm-guide {
-  position:fixed; inset:0; width:100%; max-width:none; height:100vh; height:100dvh;
-  max-height:none; margin:0; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
-    env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
-  border:0; overflow:hidden; overscroll-behavior:contain;
-  color:var(--color-text); font:inherit; background:rgb(17 11 25 / .12);
+.mur-preview[open] {display:flex;flex-direction:column}
+.mur-preview::backdrop {background:#08060dee}
+.mur-preview iframe {width:100%; min-height:0; flex:1; border:0}
+.mur-preview .mur-preview-exit {
+  align-self:flex-end; margin:max(8px,env(safe-area-inset-top)) 12px 6px;
+  min-height:44px; padding:6px 14px; flex:none;
 }
-#ifm-guide[open] {
-  display:grid; grid-template-columns:min(100%,520px);
-  grid-template-rows:56px minmax(0,1fr) 64px; justify-content:center;
+.mur-coach {
+  box-sizing:border-box; width:min(calc(100% - 24px),480px);
+  display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center;
+  gap:10px; margin:8px auto; padding:10px; flex:none;
+  border:1px solid var(--color-control-border); border-radius:16px;
+  color:var(--color-text); background:var(--surface);
 }
-#ifm-guide [hidden] { display:none !important }
-#ifm-guide img { -webkit-user-drag:none }
-#ifm-guide :focus-visible:not(#ifm-guide-stage) { outline:2px solid var(--lime); outline-offset:2px }
-#ifm-guide #ifm-guide-stage:focus { outline:none }
-/* При выключенной анимации / отсутствии WebGL — штатная текстура IFM.
-   На выходе убирается до появления настоящего главного экрана. */
-body.ifm-guide-running:not(.mur-reveal) > .ifm-atmosphere:not(.is-rendering) ~ #ifm-guide {
-  background:linear-gradient(180deg,#110b19ee,#110b19b8 45%,#110b19ed),url(../participants/ifm-background.webp) center/cover;
-}
-@media (prefers-reduced-motion:reduce) {
-  body.ifm-guide-running:not(.mur-reveal) > #ifm-guide {
-    background:linear-gradient(180deg,#110b19ee,#110b19b8 45%,#110b19ed),url(../participants/ifm-background.webp) center/cover;
-  }
-}
-#ifm-guide-stage {
-  position:relative; isolation:isolate; overflow:hidden;
-  min-height:0; min-width:0; width:100%; height:100%;
-  touch-action:pinch-zoom; user-select:none; -webkit-user-select:none;
-}
-#ifm-guide-stage :is(input,textarea,[contenteditable]) {
-  touch-action:auto; -webkit-user-select:text; user-select:text; font-size:max(16px,1rem);
-}
-#ifm-guide .ig-head, #ifm-guide .ig-bar {
-  display:flex; align-items:center; justify-content:space-between;
-  padding-inline:16px; gap:4px;
-}
-#ifm-guide .ig-head { position:relative; padding-top:4px }
-#ifm-guide .ig-head .ifm-mark { width:48px }
-#ifm-guide .ig-step {
-  position:absolute; left:50%; transform:translateX(-50%); font-variant-numeric:tabular-nums;
-  color:var(--m); font-size:.875rem; white-space:nowrap; letter-spacing:.04em;
-}
-#ifm-guide .ig-control {
-  display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;
-  background:none; color:inherit; padding:6px; min-height:44px; min-width:44px;
-  font:600 .9375rem/1.25 var(--font-body); border:none; border-radius:12px;
-}
-#ifm-guide .ig-control:disabled { visibility:hidden; pointer-events:none }
-#ifm-guide .ig-back { color:var(--m) }
-#ifm-guide .ig-next { color:var(--gold); font-weight:750; font-size:1rem }
-#ifm-guide .ig-next svg { animation:ig-tip 1.65s ease-in-out infinite }
-#ifm-guide .ig-tip { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-@keyframes ig-tip { 0%,50%,100% { transform:translateY(-2px) } 25% { transform:translateY(3px) } }
-@media (max-height:560px) {
-  #ifm-guide[open] { grid-template-rows:46px minmax(0,1fr) 46px }
-  #ifm-guide .ig-head .ifm-mark { width:38px }
-}
-@media (max-width:350px) {
-  #ifm-guide .ig-head, #ifm-guide .ig-bar { padding-inline:10px }
-  #ifm-guide .ig-next { font-size:.9375rem }
-}
-@media (prefers-reduced-motion: reduce) {
-  #ifm-guide *, #ifm-guide *::before, #ifm-guide *::after {
-    animation:none !important; transition-duration:0s !important;
-  }
-}
+.mur-coach strong {font-size:.875rem; color:var(--gold)}
+.mur-coach canvas {width:58px; height:auto}
+.mur-coach p {margin:2px 0; font-size:.875rem; line-height:1.35}
+.mur-coach-actions:not(:empty) {display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.mur-coach-actions button {min-height:44px}
+#sh .mur-coach-sheet {position:sticky; top:0; z-index:6; width:100%; margin-top:0}
+.mur-guide-target {outline:2px solid var(--gold); outline-offset:-2px}
+#nv .mur-guide-target {outline:2px solid var(--gold); outline-offset:-2px}
