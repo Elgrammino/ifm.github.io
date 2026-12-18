@@ -1,4 +1,32 @@
-// Coordinates follow the archive rig (192 x 176, source paths at half scale).
+// Source pixels and pivots match mur-ataev.js before its 1/2 raster scale.
+const R=Math.PI/180;
+const AX=.56, SOLE=161, W=192;
+const FAR={s:[209,141],e:[218,172],w:[229,209]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angle=(x,y)=>Math.atan2(y,x);
+const degrees=a=>((a/R+180)%360+360)%360-180;
+
+// Two-bone reach with a slightly bent elbow. The wrist then aims the index,
+// not the forearm, so its ray still meets a target outside the arm's reach.
+export function aimPoint(at, view, goal) {
+  const x=2*((goal.x-at.x)*W/(at.w*view)+AX*W-16),y=2*((goal.y-at.y)*W/at.w+SOLE-8);
+  const {s,e,w}=FAR, dx=x-s[0],dy=y-s[1], distance=Math.max(1,Math.hypot(dx,dy));
+  const l1=Math.hypot(e[0]-s[0],e[1]-s[1]),l2=Math.hypot(w[0]-e[0],w[1]-e[1]);
+  // Leave enough space for the paw before the target, if it is close by.
+  const reach=clamp(distance-46,l1*.9,l1+l2-2);
+  const facing=angle(dx,dy);
+  const a=facing+Math.acos(clamp((l1*l1+reach*reach-l2*l2)/(2*l1*reach),-1,1));
+  const elbow=[s[0]+l1*Math.cos(a),s[1]+l1*Math.sin(a)];
+  const wrist=[s[0]+reach*Math.cos(facing),s[1]+reach*Math.sin(facing)];
+  const b=angle(wrist[0]-elbow[0],wrist[1]-elbow[1]);
+  const ray=angle(x-wrist[0],y-wrist[1]);
+  const a0=angle(e[0]-s[0],e[1]-s[1]),b0=angle(w[0]-e[0],w[1]-e[1]);
+  const world=(px,py)=>({x:at.x+at.w*view*((16+px/2)/W-AX),y:at.y+at.w*(8+py/2-SOLE)/W});
+  return {
+    farShoulder:degrees(a-a0),farElbow:degrees(b-a-(b0-a0)),farWrist:degrees(ray-b+b0-Math.PI/2),
+    wrist:world(...wrist),tip:world(wrist[0]+.82*44*Math.cos(ray),wrist[1]+.82*44*Math.sin(ray))
+  };
+}
 export function createMurStage() {
   const sprite=document.createElement('canvas');
   sprite.className='mur-actor';
@@ -16,14 +44,16 @@ export function createMurStage() {
   const large=()=>Math.min(innerWidth*1.2,innerHeight*.62,570);
   const floor=()=>innerHeight-nav.offsetHeight;
   const center=()=>({x:innerWidth*.5,y:innerHeight*.82,w:large()});
-  const stand=side=>({x:innerWidth*(side ? .79:.37),y:floor(),w:size()});
-  let mode='intro',frame,current,pose={},kind,target;
-  function draw(at,values) {
+  const stand=side=>({x:innerWidth*(side ? .76:.30),y:floor(),w:size()});
+  let mode='intro',frame,current,pose={},view=1,kind,target,refresh;
+  function draw(at,values,side=1) {
     current=at;
     pose=values;
+    view=side;
     sprite.hidden=false;
     sprite.style.width=at.w+'px';
-    sprite.style.transform=`translate3d(${at.x-at.w*.56}px,${at.y-at.w*161/192}px,0)`;
+    sprite.style.transformOrigin=(AX*100)+'% 50%';
+    sprite.style.transform=`translate3d(${at.x-at.w*AX}px,${at.y-at.w*SOLE/W}px,0) scaleX(${side})`;
     cat.renderPose(values);
   }
   function between(a,b,t) {
@@ -51,38 +81,75 @@ export function createMurStage() {
     sprite.style.clipPath=t>=2290?'none':`inset(${cut}px 0 0)`;
     draw(at,{head:-4,nearElbow:14});
   }
-  function gesture(){
-    if(kind==='greet')return {head:-4,nearElbow:14};
-    if(!target)return {head:4,nearElbow:-20};
-    const rect=target.getBoundingClientRect();
-    const dx=rect.left+rect.width/2-stand(kind==='sheet').x;
-    const down=!!target.closest('#nv');
-    const left=kind==='sheet'||(kind!=='calendar'&&dx<0);
-    const gaze={head:down?9:-8,gazeY:down ? .9 :-.85,gazeX:Math.max(-1,Math.min(1,dx/90))};
-    if(left)return {...gaze,nearShoulder:down?10:65,nearElbow:down?5:78,pointNear:1};
-    return {...gaze,farShoulder:down?(dx>90?-36:-12):-73,farElbow:down?-6:kind==='star'?-39:-58,pointFar:1};
+  function goalFor(node){
+    if(!node?.isConnected)return null;
+    const rect=node.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    return {x:rect.left+rect.width/2,y:clamp(rect.top+rect.height/2,0,innerHeight)};
+  }
+  function turn(from,to,p){
+    if(from===to)return to;
+    const narrow=.36;
+    return p<.5?mix(from,Math.sign(from)*narrow,step(p,0,.5)):
+      mix(to*narrow,to,step(p,.5,1));
   }
   function point(node,stance='home'){
     if(mode==='final'||mode==='pull')return;
     mode='guide';kind=stance;target=node;
     sprite.style.clipPath='none';
     cancelAnimationFrame(frame);
-    const destination=()=>stance==='greet'?center():stand(stance==='sheet');
-    const from=current||destination(),initial=pose;
-    let start;
+    const destination=()=>stance==='greet'?center():stand(stance==='sheet'||stance==='right');
+    let from=current||destination(),initial=pose;
+    const base=destination(),firstGoal=goalFor(node);
+    let face=firstGoal&&firstGoal.x<base.x-8?-1:1;
+    let oldView=view,started=performance.now(), turning=oldView!==face;
+    refresh=()=>tick(performance.now());
     function tick(now){
-      start??=now;
-      const p=reduced.matches?1:phase(now-start,0,460);
-      const at=between(from,destination(),ease(p));
+      const goal=goalFor(target), dest=destination();
+      if(goal&&Math.abs(goal.x-dest.x)>14&&Math.sign(goal.x-dest.x)!==face){
+        from=current||dest;initial=pose;
+        face=Math.sign(goal.x-dest.x);oldView=view;started=now;turning=true;
+      }
+      const p=reduced.matches?1:phase(now-started,0,460);
+      const at=between(from,dest,ease(p));
+      const side=turn(oldView,face,p);
+      const values=MurAtaev.mix(initial,{...MurAtaev.idle(reduced.matches?0:now/1000),
+        ...(kind==='greet'?{head:-4,nearElbow:14}:{head:4,nearElbow:-20})},ease(p));
+      if(goal){
+        const dx=(goal.x-at.x)*face,dy=goal.y-(at.y-at.w*.43);
+        const point=aimPoint(at,face,goal);
+        const reach=step(p,turning ? .49 : .03,1);
+        values.head=mix(values.head,clamp(dy/15,-11,11),reach);
+        values.gazeX=clamp(dx/75,-1,1)*reach;
+        values.gazeY=clamp(dy/60,-1,1)*reach;
+        for(const key of ['farShoulder','farElbow','farWrist']){
+          const before=initial[key]||0;
+          values[key]=turning
+            ? (p<.5?mix(before,0,step(p,0,.47)):point[key]*reach)
+            : before+degrees((point[key]-before)*R)*reach;
+        }
+        values.pointFar=turning
+          ? (p<.5?mix(initial.pointFar||0,0,step(p,0,.42)):reach)
+          : mix(initial.pointFar||0,1,reach);
+      }
       const walking=Math.abs(from.x-at.x)>1&&p<1;
       const cycle=Math.sin(4*Math.PI*p)*Math.sin(Math.PI*p);
-      const values=MurAtaev.mix(initial,{...MurAtaev.idle(reduced.matches?0:now/1000),...gesture()},ease(p));
       if(walking){values.nearHip=cycle*20;values.farHip=-cycle*20;}
-      draw(at,values);
+      draw(at,values,side);
       if(!reduced.matches)frame=requestAnimationFrame(tick);
     }
-    tick(performance.now());
+    tick(started);
   }
+  // With reduced motion there is no idle loop, but reflow still retargets the hand.
+  const reflow=()=>{if(mode==='guide'&&reduced.matches)refresh?.();};
+  addEventListener('resize',reflow);
+  addEventListener('scroll',reflow,true);
+  function motionChanged(){
+    if(mode!=='guide')return;
+    cancelAnimationFrame(frame);
+    refresh?.();
+  }
+  reduced.addEventListener('change',motionChanged);
   async function pullNav(){
     mode='pull';
     const from=center(),to=stand(false),initial=pose;
@@ -114,17 +181,20 @@ export function createMurStage() {
     rotate(far?218:143,172,currentPose[arm+'Elbow']||0);
     rotate(far?209:150,141,currentPose[arm+'Shoulder']||0);
     rotate(190,207,currentPose.spine||0);
-    return {x:at.x+at.w*((16+x/2)/192-.56),y:at.y+at.w*(y/2-153)/192};
+    return {x:at.x+at.w*view*((16+x/2)/W-AX),y:at.y+at.w*(y/2+8-SOLE)/W};
   }
   async function farewell(){
     mode='final';
+    removeEventListener('resize',reflow);
+    removeEventListener('scroll',reflow,true);
+    reduced.removeEventListener('change',motionChanged);
     document.body.classList.add('mur-ending');
-    const from=current,initial=pose,at=center(),w=at.w;
+    const from=current,initial=pose,at=center(),w=at.w,oldView=view;
     const cloth=makeSilk();
     const pocket={nearShoulder:-10,nearElbow:-96,head:10,gazeY:1};
     const toss={nearShoulder:60,nearElbow:67,head:-12,gazeY:-1};
     const hold={nearShoulder:28,nearElbow:12};
-    await animate(750,p=>draw(between(from,at,ease(p)),MurAtaev.mix(initial,pocket,step(p,.36,1))));
+    await animate(750,p=>draw(between(from,at,ease(p)),MurAtaev.mix(initial,pocket,step(p,.36,1)),turn(oldView,1,p)));
     await animate(600,p=>{
       draw(at,MurAtaev.mix(pocket,hold,ease(p)));
       cloth.show(paw(),w*.23*p,w*.31*p,p*4);
@@ -174,7 +244,7 @@ export function createMurStage() {
     await animate(1580,p=>{
       const walk=step(p,.1,.95),stride=Math.sin(9*Math.PI*walk);
       draw({...at,x:mix(at.x,-w*.58,walk),y:at.y-6*Math.abs(stride)},
-        {...MurAtaev.mix(snap,{...hold,head:-8,gazeX:-1},step(p,0,.3)),nearHip:21*stride,farHip:-21*stride});
+        {...MurAtaev.mix(snap,{...hold,head:-8,gazeX:-1},step(p,0,.3)),nearHip:21*stride,farHip:-21*stride},turn(1,-1,step(p,.06,.29)));
       cloth.show(paw(),w*.17,w*.27,15+walk*14);
       stars.forEach(({star,x,y},i)=>{
         const travel=step(p,.06,1);

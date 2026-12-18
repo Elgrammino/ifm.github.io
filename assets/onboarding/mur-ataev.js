@@ -307,6 +307,29 @@
       L(fur6,235,212,239,218);L(fur0,230,219,228,225,232,230,236,227);
       L(fur1,226,231,229,235);L(fur2,239,223,239,227);
     }
+    // A single outline grows from the cuff. The three curled digits and thumb
+    // belong to the same palm as the extending index, not to a painted-on fist.
+    function pointingPaw(near,amount){
+      const x=near?155:229,y=near?205:209;
+      const d=near?1:.82;
+      const tip=28+16*amount;
+      const path=coords=>coords.map((v,i)=>v*d+(i%2?y:x));
+      const shape=(c,...v)=>F(c,...path(v));
+      const fill=(c,...v)=>P(c,...path(v));
+      const line=(c,...v)=>L(c,...path(v));
+      shape(fur3,-10,-2,7,-4,12,1,16,8,16,18,12,23,9,23,5,21,
+        5,tip-4,3,tip,-3,tip,-6,tip-4,-6,23,-12,21,-16,16,-16,10,-13,4);
+      fill(fur4,-10,0,6,-2,12,3,13,11,11,16,7,17,6,12,0,13,-4,19,-9,17,-12,13,-12,6);
+      fill(fur5,-8,3,2,1,8,4,9,9,4,10,0,8,-3,13,-8,13,-10,9);
+      fill(fur5,-5,18,0,14,4,16,3,tip-5,0,tip-2,-3,tip-4);
+      fill(fur6,-4,19,-1,17,1,18,0,tip-6,-3,tip-5);
+      fill(fur4,8,14,13,13,13,18,10,20,7,20);
+      line(fur1,7,7,12,9,14,9);
+      line(fur1,8,13,12,14,14,14);
+      line(fur0,6,18,10,19,12,19);
+      line(fur1,-12,13,-9,17,-5,18);
+      line(fur6,-8,6,-4,5,0,6);
+    }
     function arm(p,near){
       const k=near?'near':'far';
       pivot(near?150:209,141,p[k+'Shoulder'],()=>{
@@ -341,12 +364,8 @@
             L(black,131,174,139,171,147,171,154,174);L(light,137,167,144,165,151,167);
             L(rust,128,171,130,186,135,197);L(light,136,172,140,171);L(gold,129,175,130,184);
             pivot(155,205,p.nearWrist,()=>{
-              nearFist();
-              if(p.pointNear>.25){
-                const tip=232+22*p.pointNear;
-                F(fur3,155,227,163,227,166,tip-4,164,tip,159,tip,157,tip-4);
-                L(fur6,159,232,161,tip-3);
-              }
+              if(p.pointNear>.04)pointingPaw(true,clamp(p.pointNear,0,1));
+              else nearFist();
             });
             F(deep,132,200,138,193,149,189,161,188,166,192,170,206,161,202,149,204,140,209,135,214);
             P(shade,135,201,146,192,158,190,164,192,167,202,153,201,137,209);
@@ -360,12 +379,8 @@
             P(shade,214,178,224,169,229,185,222,191,228,202,219,205);
             L(rust,225,169,230,184,234,196);L(gold,229,181,231,188);
             pivot(229,209,p.farWrist,()=>{
-              farFist();
-              if(p.pointFar>.25){
-                const tip=231+22*p.pointFar;
-                F(fur3,225,225,233,225,235,tip-4,232,tip,228,tip,226,tip-4);
-                L(fur6,229,229,231,tip-3);
-              }
+              if(p.pointFar>.04)pointingPaw(false,clamp(p.pointFar,0,1));
+              else farFist();
             });
             F(deep,216,198,231,192,235,194,238,207,228,210,218,218);
             P(shade,223,197,232,193,235,205,226,207);

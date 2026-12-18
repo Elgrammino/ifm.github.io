@@ -66,7 +66,7 @@
     const actions = panel.querySelector('.mur-coach-actions');
     const art = import(new URL('mur-ataev.js',root)).then(() => import(new URL('mur-stage.mjs',root)))
       .then(module => window.IFMMurStage = module.createMurStage()).catch(error => console.error('Мур',error));
-    let highlighted = [], targetSelector = '', nextStep, eventId, cancelWait, actor, complete = false, pose = 'home';
+    let highlighted = [], targetSelector = '', aimSelector = '', nextStep, eventId, cancelWait, actor, complete = false, pose = 'home';
     const close = () => parent.IFMGuide.finish(window);
     skip.onclick=close;
     const scroller = document.querySelector('#app-scroll');
@@ -93,7 +93,7 @@
       highlighted = [];
     }
     function mark(reveal = false) {
-      const nodes = targetSelector ? [...document.querySelectorAll(targetSelector)] : [];
+      const nodes = aimSelector ? [...document.querySelectorAll(aimSelector)] : [];
       if (nodes.length === highlighted.length && nodes.every((node,i)=>node===highlighted[i])) return;
       clear();
       highlighted = nodes;
@@ -117,12 +117,12 @@
       cancelWait?.();
       panel.hidden=false;
       panel.classList.toggle('mur-greeting',stance==='greet');
-      document.body.classList.toggle('mur-aside',stance==='sheet');
+      document.body.classList.toggle('mur-aside',stance==='sheet'||stance==='right');
       panel.classList.toggle('mur-compact',!!selector);
 
       speech.textContent = text;
       actions.replaceChildren();
-      targetSelector = selector;
+      targetSelector = aimSelector = selector;
       nextStep = tap;
       pose = stance;
       mark(true);
@@ -186,7 +186,7 @@
         {selector:'#sh #event-note',stance:'sheet',next:()=>{
           closeSh(false,false);
           show('Во время форума открывай «Сейчас». Нажми вот сюда.',
-            {selector:'#nv [data-view="home"]',tap:()=>when('.home-view',home)});
+            {selector:'#nv [data-view="home"]',stance:'right',tap:()=>when('.home-view',home)});
         }});
       field.scrollIntoView({block:'center'});
     }
