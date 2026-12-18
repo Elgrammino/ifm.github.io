@@ -1,9 +1,9 @@
 const PREFIX = 'ifm2027:' + self.registration.scope + ':';
 const DEMO_PREFIX = 'ifm2027:' + new URL('./demo/', self.registration.scope).href + ':';
-const CACHE = PREFIX + 'app-139';
+const CACHE = PREFIX + 'app-140';
 const ASSETS = [
- './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/portal.html',
- './assets/onboarding/mur-ataev.js','./assets/onboarding/mur-portal-gesture.js','./assets/onboarding/mur-portal-visual.js',
+ './assets/onboarding/guide.js','./assets/onboarding/guide.css','./assets/onboarding/mur-stage.mjs',
+ './assets/onboarding/mur-ataev.js',
  './','./index.html','./data.json','./manifest.json','./tokens.css','./motion.css','./motion.js',
  './assets/css/tailwind.css','./assets/css/components.css',
  './assets/games/catoff.html','./assets/games/myra.html','./assets/games/pawlevov.html','./assets/games/pawlevov-atlas.png',

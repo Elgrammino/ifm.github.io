@@ -1,4 +1,4 @@
-/* Admin preview. The rehearsal runs in a separate instance of the real app. */
+/* Admin preview launches a private instance of the attendee app. */
 (() => {
   const root = new URL('./', document.currentScript.src);
   if (murPreview) {
@@ -11,15 +11,15 @@
     const origin = document.activeElement;
     const dialog = document.createElement('dialog');
     dialog.className = 'mur-preview';
-    dialog.setAttribute('aria-label', 'Предпросмотр обучения с Муром');
+    dialog.setAttribute('aria-label','Предпросмотр обучения с Муром');
     const exit = document.createElement('button');
     exit.type = 'button';
     exit.className = 'btn g mur-preview-exit';
     exit.textContent = 'Пропустить';
     const frame = document.createElement('iframe');
-    frame.title = 'Выход Мура из портала';
-    frame.src = new URL('portal.html', root);
-    dialog.append(exit, frame);
+    frame.title = 'Обучение на экранах МФИ 2027';
+    frame.src = new URL('../../index.html?mur-preview=1', root);
+    dialog.append(frame,exit);
     dialog.addEventListener('close', () => {
       active = null;
       dialog.remove();
@@ -27,23 +27,26 @@
     }, {once:true});
     exit.onclick = () => dialog.close();
     document.body.append(dialog);
-    active = {dialog, frame, stage:'portal'};
+    active = {dialog, frame, exit};
     dialog.showModal();
     frame.focus();
     return true;
   }
   window.IFMGuide = {
     replay,
-    advance(source) {
-      if (active?.stage !== 'portal' || active.frame.contentWindow !== source) return;
-      active.stage = 'app';
-      active.frame.title = 'Обучение на экранах МФИ 2027';
-      active.frame.src = new URL('../../index.html?mur-preview=1', root);
-      active.frame.focus();
-    },
     previewData(source) {
-      if (!adm || active?.stage !== 'app' || active.frame.contentWindow !== source) return null;
-      return JSON.parse(JSON.stringify({program:D,state:S}));
+      if (!adm || active?.frame.contentWindow !== source) return null;
+      const style = getComputedStyle(active.dialog);
+      return JSON.parse(JSON.stringify({program:D,state:S,
+        safeTop:style.getPropertyValue('--mur-parent-top'),safeBottom:style.getPropertyValue('--mur-parent-bottom')}));
+    },
+    guiding(source) {
+      if(active?.frame.contentWindow===source)active.exit.hidden=true;
+    },
+    completed(source) {
+      if(active?.frame.contentWindow!==source)return;
+      active.exit.textContent='В редактор';
+      active.exit.hidden=false;
     },
     finish(source) {
       if (active?.frame.contentWindow === source) active.dialog.close();
@@ -53,46 +56,40 @@
   function rehearse() {
     const panel = document.createElement('aside');
     panel.className = 'mur-coach';
-    panel.innerHTML = '<canvas aria-hidden="true"></canvas><div><strong>Мур Атаев</strong><p role="status"></p><div class="mur-coach-actions"></div></div>';
+    panel.innerHTML = '<strong>Мур Атаев</strong><button type="button" class="mur-coach-skip">Пропустить</button><p role="status"></p><div class="mur-coach-actions"></div>';
     const speech = panel.querySelector('p');
     const actions = panel.querySelector('.mur-coach-actions');
-    const art = document.createElement('script');
-    art.src = new URL('mur-ataev.js',root);
-    art.onload = () => {
-      const cat = window.MurAtaev.create(panel.querySelector('canvas'), {scale:1});
-      cat.drawAt(.6,{gazeX:.4});
-    };
-    document.head.append(art);
-    let highlighted = [], targetSelector = '', nextStep, eventId, cancelWait;
+    const art = import(new URL('mur-ataev.js',root)).then(() => import(new URL('mur-stage.mjs',root)))
+      .then(module => window.IFMMurStage = module.createMurStage()).catch(error => console.error('Мур',error));
+    let highlighted = [], targetSelector = '', nextStep, eventId, cancelWait, actor, complete = false, pose = 'home';
     const close = () => parent.IFMGuide.finish(window);
+    panel.querySelector('.mur-coach-skip').onclick=close;
     const scroller = document.querySelector('#app-scroll');
     const sheet = document.querySelector('#sh');
     scroller.dataset.noTabSwipe = '';
-    // Keep using the actual buttons and their handlers. Only the current
-    // action and the field for practice can be used during this rehearsal.
-    document.addEventListener('click', event => {
-      if (panel.contains(event.target) || event.target.closest('#event-note')) return;
+    function pick(event) {
+      if (complete || panel.contains(event.target) || event.target.closest('#event-note')) return;
       const target = targetSelector && event.target.closest(targetSelector);
       if (!target || !nextStep) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
       }
-      const advance = nextStep;
-      nextStep = null;
+      const advance=nextStep;
+      nextStep=null;
       requestAnimationFrame(() => advance(target));
-    },true);
+    }
+    document.addEventListener('click',pick,true);
     document.addEventListener('keydown',event => {
       if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();}
     },true);
-    function place() {
+    function place(low) {
       const inSheet = sheet.style.display === 'block';
       panel.classList.toggle('mur-coach-sheet',inSheet);
+      panel.classList.toggle('mur-coach-low',!!low);
       if(inSheet) {
         if(panel.parentElement!==sheet) sheet.prepend(panel);
-      } else if(panel.parentElement!==document.body) {
-        document.querySelector('.tab-viewport').before(panel);
-      }
+      } else if(panel.parentElement!==document.body) document.body.append(panel);
     }
     function clear() {
       highlighted.forEach(node => node.classList.remove('mur-guide-target'));
@@ -107,6 +104,7 @@
       if (reveal && highlighted.length === 1 && !highlighted[0].closest('#nv')) {
         highlighted[0].scrollIntoView({block:'center',inline:'nearest'});
       }
+      if (!reveal) actor?.point(highlighted[0],pose);
     }
     function action(label, run) {
       const button = document.createElement('button');
@@ -117,14 +115,17 @@
       actions.append(button);
       return button;
     }
-    function show(text, selector = '', onTap) {
+    function show(text, {selector='', tap, next, label='Дальше', stance='home', low=false}={}) {
       cancelWait?.();
-      place();
+      place(low);
       speech.textContent = text;
       actions.replaceChildren();
       targetSelector = selector;
-      nextStep = onTap;
+      nextStep = tap;
+      pose = stance;
       mark(true);
+      actor?.point(highlighted[0],pose);
+      if(next)action(label,next);
     }
     function when(selector, run) {
       cancelWait?.();
@@ -137,65 +138,106 @@
         cancelWait();
         run(node);
       }
-      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-pressed']});
+      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
       timer = setTimeout(() => {
-        show('Не получилось открыть этот шаг. Можно начать знакомство заново.');
-        action('Сначала',()=>location.reload());
-      },4500);
+        show('Не получилось открыть этот шаг.',{label:'Сначала',next:()=>location.reload()});
+      },8500);
       check();
     }
-    function dates() {
-      show('На какой день собираешься? Выбери дату.', '.schedule-view .schedule-day', chooseDate);
+    function calendar() {
+      show('Здесь расписание на все дни форума. Нажми на дату, чтобы посмотреть её программу.',
+        {selector:'.schedule-view .schedule-days',stance:'calendar',low:true});
+      // Dates remain selectable while Mur explains the calendar.
+      targetSelector='.schedule-view .schedule-day';
+      const browseDate = () => {nextStep=browseDate;};
+      nextStep=browseDate;
+      action('Дальше',()=>chooseDate(document.querySelector('.schedule-day[aria-pressed=true]')));
     }
     function chooseDate(button) {
-        const index = Number(button.dataset.filterKey.split('-').at(-1));
-        const events = EV().filter(item => item.day === index && !S.off[item.id]);
-        const event = events.find(item => item.type === 'lec') || events[0];
-        if (!event) {
-          show('На этот день пока нет событий. Выбери другую дату.', '.schedule-view .schedule-day', chooseDate);
-          return;
-        }
-        eventId = event.id;
-        when('.schedule-content:not(.schedule-turning) button[data-event-id='+CSS.escape(eventId)+']',save);
-    }
-    function save() {
-      show('Хочешь попасть на это событие? Нажми звезду рядом.', '.schedule-content button[data-event-id='+CSS.escape(eventId)+']', () => {
-        show('Теперь найдём его в твоём плане. Открой «Заметки».', '#nv [data-view="notes"]', () => {
-          when('.notes-view .subview', () => {
-            show('Нажми «Моё расписание».', '.notes-view .subview button:nth-child(2)', () => {
-              when('.saved-day [data-open-event='+CSS.escape(eventId)+']', () => {
-                show('Вот оно. Открой событие, покажу, где сделать запись.', '.saved-day [data-open-event='+CSS.escape(eventId)+']', () => {
-                  when('#sh #event-note', field => {
-                    show('Услышал идею? Запиши её здесь. Потом вспомнишь и мысль, и у кого её услышал.', '#sh #event-note');
-                    field.scrollIntoView({block:'center'});
-                    action('Дальше', () => { closeSh(false,false); commitTab('home'); finishScene(); });
-                  });
-                });
-              });
-            });
-          });
-        });
+      const index = Number(button?.dataset.filterKey.split('-').at(-1));
+      const events = EV().filter(item => item.day === index && !S.off[item.id]);
+      const event = events.find(item => item.type === 'lec') || events[0];
+      if (!event) {
+        show('На этот день пока нет событий. Выбери другую дату.',
+          {selector:'.schedule-view .schedule-day',tap:chooseDate,stance:'calendar',low:true});
+        return;
+      }
+      eventId = event.id;
+      savedEvent='.saved-day [data-open-event='+CSS.escape(eventId)+']';
+      const selector='.schedule-content button[data-event-id='+CSS.escape(eventId)+']';
+      when('.schedule-content:not(.schedule-turning) button[data-event-id='+CSS.escape(eventId)+']', () => {
+        show('Хочешь попасть на эту лекцию? Нажми на звёздочку вот здесь.',{selector,tap:notesTab,stance:'star'});
       });
     }
-    function finishScene() {
-      show('Во время форума открывай «Сейчас». Здесь видно, что идёт и что будет дальше.', '.home-view .ann');
-      action('Готово',close).focus({preventScroll:true});
-      const speakerWithProps = speakers().find(person => prods(person));
-      if (speakerWithProps) action('Где искать реквизит', () => {
-        openSp(speakerWithProps.id);
-        when('#sh .product-card', () => {
-          show('Реквизит ищи в профиле спикера, ниже выступлений. У предмета здесь будут описание и ссылки, если они уже открыты.', '#sh .product-card:first-of-type');
-          document.querySelector('#sh .product-card').scrollIntoView({block:'center'});
-          action('Готово',close);
+    function notesTab() {
+      show('Лекция теперь в твоём плане. Нажми «Заметки».',
+        {selector:'#nv [data-view="notes"]',tap:()=>when('.notes-view .subview',savedTab)});
+    }
+    function savedTab() {
+      show('А здесь открой «Моё расписание».',
+        {selector:'.notes-view .subview button:nth-child(2)',tap:()=>when(savedEvent,savedLecture)});
+    }
+    let savedEvent;
+    function savedLecture() {
+      show('Вот твоя лекция. Нажми на неё.',
+        {selector:savedEvent,tap:()=>when('#sh #event-note',note)});
+    }
+    function note(field) {
+      show('Сюда можно записать мысль с лекции. Потом вспомнишь и мысль, и у кого её услышал.',
+        {selector:'#sh #event-note',stance:'sheet',next:()=>{
+          closeSh(false,false);
+          show('Во время форума открывай «Сейчас». Нажми вот сюда.',
+            {selector:'#nv [data-view="home"]',tap:()=>when('.home-view',home)});
+        }});
+      field.scrollIntoView({block:'center'});
+    }
+    function home() {
+      show('Здесь видно, какая лекция идёт сейчас и что будет дальше.',{selector:'.home-view .ann',low:true,next:props});
+    }
+    function props() {
+      show('Реквизит ищи в карточке спикера. Нажми «Спикеры», покажу где.',
+        {selector:'#nv [data-view="sp"]',tap:()=>when('.speaker-grid,.app-view > .cd',speaker)});
+    }
+    function speaker() {
+      const people=speakers();
+      const person=people.find(item=>prods(item))||people[0];
+      if(!person){goodbye();return;}
+      show('Открой этого спикера.',{selector:'.speaker-card[data-open-speaker='+CSS.escape(person.id)+']',tap:()=>{
+        when('#sh .speaker-info',info=>{
+          const selector=info.querySelector('.product-card')?'#sh .product-card':'#sh .speaker-info';
+          show(info.querySelector('.product-card')?
+            'Вот реквизит. Здесь будет описание и, когда доступна, ссылка.' :
+            'Если у спикера будет реквизит, он появится здесь, под выступлениями.',
+          {selector,stance:'sheet',next:goodbye});
+          document.querySelector(selector).scrollIntoView({block:'center'});
         });
-      });
+      }});
+    }
+    function goodbye() {
+      closeSh(false,false);
+      commitTab('home');
+      show('Всё, красавчик. Надеюсь, приложение пригодится тебе на форуме. А я полетел по своим мур-атаевским делам.',
+        {low:true,label:'Проводить Мура',next:async()=>{
+          actions.replaceChildren();
+          clear();
+          await actor?.farewell(text=>{speech.textContent=text;panel.hidden=!text;});
+          panel.remove();
+          complete=true;
+          observer.disconnect();
+          delete scroller.dataset.noTabSwipe;
+          document.removeEventListener('click',pick,true);
+          parent.IFMGuide.completed(window);
+          document.querySelector('#v').focus({preventScroll:true});
+        }});
     }
     const observer = new MutationObserver(() => mark());
-    when('body.app-ready .home-view', () => {
+    when('body.app-ready .home-view', async () => {
+      actor=await art;
+      parent.IFMGuide.guiding(window);
       observer.observe(document.querySelector('#v'),{subtree:true,childList:true});
-      show('Пойдём найдём лекцию. Открой «Расписание».', '#nv [data-view="prog"]', () => {
-        when('.schedule-view .schedule-days', dates);
-      });
+      show('Привет, я Мур Атаев. Сейчас покажу, что можно делать в приложении.',{stance:'pull'});
+      await actor?.pullNav();
+      show('Привет, я Мур Атаев! Сейчас покажу, что здесь можно делать. Нажми «Расписание».',{selector:'#nv [data-view="prog"]',tap:()=>when('.schedule-view .schedule-days',calendar)});
     });
   }
 })();

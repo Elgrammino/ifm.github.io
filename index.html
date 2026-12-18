@@ -794,8 +794,14 @@ if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  if(/iPhone|iPod/i.test(ua) && /Version\/.*Safari\//i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua))installScreen.classList.add('install-iphone');
  if(installScreen.querySelector)stageInstallPortal(installScreen);
 }
-const launch=!murPreview&&!document.body.classList.contains('install-view') &&
- window.IFMLaunch?.($("#splash"),revealApp);
+if(murPreview){
+ document.body.classList.add('mur-rehearsal');
+ for(const [key,value] of [['--mur-top',murPreview.safeTop],['--mur-bottom',murPreview.safeBottom]]){
+  if(value)document.body.style.setProperty(key,value);
+ }
+}
+const launch=!document.body.classList.contains('install-view') &&
+ window.IFMLaunch?.($("#splash"),revealApp,murPreview?(t,ring)=>window.IFMMurStage?.launchFrame(t,ring):undefined);
 const forumNow=()=>previewLecture ? Date.parse('2027-01-20T17:10:00+03:00') : Date.now();
 const L=IFM.storage(backend,storageScope,()=>toast('Не удалось сохранить данные. До закрытия вкладки они останутся в памяти.'),{migrateLegacy:!previewLecture});
 if(murPreview)L('s',murPreview.state);
@@ -1214,7 +1220,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v139</p></div></details></section>`;
+ <p class="app-version">v140</p></div></details></section>`;
  },
  prog(contents=scheduleContent()){
   const selected=activeScheduleDay();

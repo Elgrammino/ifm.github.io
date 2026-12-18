@@ -1,27 +1,53 @@
 .mur-preview {
-  box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:0;
-  width:min(100%,520px); height:100dvh; max-width:none; max-height:none;
-  border:0; background:#100c19; color:var(--color-text);
+  box-sizing:border-box; position:fixed; inset:0; margin:0; padding:0;
+  width:100%; height:100%; height:100dvh; max-width:none; max-height:none;
+  border:0; background:#100c19; color:var(--color-text); overflow:hidden;
+  --mur-parent-top:env(safe-area-inset-top,0px);
+  --mur-parent-bottom:env(safe-area-inset-bottom,0px);
 }
-.mur-preview[open] {display:flex;flex-direction:column}
-.mur-preview::backdrop {background:#08060dee}
-.mur-preview iframe {width:100%; min-height:0; flex:1; border:0}
+.mur-preview::backdrop {background:#08060d}
+.mur-preview iframe {display:block; width:100%; height:100%; border:0}
 .mur-preview .mur-preview-exit {
-  align-self:flex-end; margin:max(8px,env(safe-area-inset-top)) 12px 6px;
-  min-height:44px; padding:6px 14px; flex:none;
+  position:absolute; z-index:1; top:max(6px,env(safe-area-inset-top));
+  right:max(8px,env(safe-area-inset-right)); min-height:44px;
+  padding:6px 12px; background:#161020; font-size:.8rem;
 }
+.mur-rehearsal #app-scroll {
+  padding-top:max(env(safe-area-inset-top,0px),var(--mur-top,0px));
+}
+.mur-rehearsal #app-scroll:has(.schedule-view) {
+  clip-path:inset(calc(24px + max(env(safe-area-inset-top,0px),var(--mur-top,0px))) 0 0);
+}
+.mur-rehearsal {--nav-safe-bottom:max(env(safe-area-inset-bottom,0px),var(--mur-bottom,0px))}
+.mur-rehearsal .launch-skip {display:none}
 .mur-coach {
-  box-sizing:border-box; width:min(calc(100% - 24px),480px);
-  display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center;
-  gap:10px; margin:8px auto; padding:10px; flex:none;
-  border:1px solid var(--color-control-border); border-radius:16px;
-  color:var(--color-text); background:var(--surface);
+  position:fixed; z-index:34; top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 54px);
+  inset-inline:0; width:min(calc(100% - 24px),380px);
+  box-sizing:border-box; margin:0 auto; padding:11px 15px;
+  border:1px solid #6c527a; border-radius:17px;
+  color:var(--color-text); background:#21162e; box-shadow:0 10px 28px #09060f75;
 }
-.mur-coach strong {font-size:.875rem; color:var(--gold)}
-.mur-coach canvas {width:58px; height:auto}
-.mur-coach p {margin:2px 0; font-size:.875rem; line-height:1.35}
+.mur-coach-low {top:auto; bottom:calc(var(--nav-height,70px) + 32px)}
+.mur-coach strong {font-size:.8125rem; color:var(--gold)}
+.mur-coach p {margin:3px 0; font-size:.875rem; line-height:1.38}
 .mur-coach-actions:not(:empty) {display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
 .mur-coach-actions button {min-height:44px}
-#sh .mur-coach-sheet {position:sticky; top:0; z-index:6; width:100%; margin-top:0}
-.mur-guide-target {outline:2px solid var(--gold); outline-offset:-2px}
-#nv .mur-guide-target {outline:2px solid var(--gold); outline-offset:-2px}
+#sh .mur-coach-sheet {position:sticky; top:0; bottom:auto; z-index:6; width:100%; margin-top:48px}
+.mur-guide-target,#nv .mur-guide-target {outline:2px solid var(--gold); outline-offset:-2px}
+.mur-actor,.mur-fabric,.mur-star,.mur-final-shade {position:fixed; pointer-events:none}
+.mur-actor,.mur-fabric,.mur-star {top:0;left:0;z-index:33;will-change:transform}
+.mur-actor {height:auto}
+.mur-fabric {
+  z-index:35; transform-origin:center;
+  clip-path:polygon(0 11%,23% 0,48% 10%,76% 1%,100% 12%,96% 87%,74% 100%,45% 88%,19% 98%,4% 91%);
+  background:linear-gradient(112deg,#4a1255,#a34caa 20%,#562166 var(--fold,25%),#b665b9 49%,#64236d 67%,#9e478d 89%,#421549);
+}
+.mur-star {z-index:35; margin:-13px 0 0 -12px; color:#ffe8a6; font-size:26px; text-shadow:0 0 13px #d8f489}
+.mur-final-shade {inset:0;z-index:30;background:#100b1a}
+
+.mur-preview-exit[hidden] {display:none}
+.mur-coach-skip {
+ position:absolute; top:0; right:6px; min-height:44px; padding:0 8px;
+ border:0; background:none; color:var(--color-text-muted); font:inherit; font-size:.75rem;
+}
+.mur-coach p {margin-top:12px}

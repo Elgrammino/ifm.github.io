@@ -106,7 +106,7 @@
   const travelStart = 270, floorArrival = 1170;
   const scanEnd = 2290, portalGone = 2680, homeArrival = 3380;
   const navStart = 2940, end = navStart + 920;
-  window.IFMLaunch = (splash, reveal) => {
+  window.IFMLaunch = (splash, reveal, guestFrame) => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const particles = window.IFMParticles;
     const current = document.getElementById('tab-current');
@@ -312,6 +312,7 @@
         ...openingGeometry, cy:ringY, r:rx, aspect:ry / rx, progress,
         opacity:Math.min(1, opening * 5) * fade
       } : null, now);
+      guestFrame?.(t,{cy:ringY,rx,ry});
       if (elapsed >= end) { finish(); return; }
       frame = requestAnimationFrame(tick);
     }

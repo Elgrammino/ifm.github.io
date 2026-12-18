@@ -10,7 +10,7 @@
   const neutral=Object.freeze({
     x:0, y:0, spine:0, breath:0, head:0, neck:0, nearEar:0, farEar:0,
     blink:0, gazeX:0, gazeY:0, mouth:0,
-    nearShoulder:0, nearElbow:0, nearWrist:0, farShoulder:0, farElbow:0, farWrist:0,
+    nearShoulder:0, nearElbow:0, nearWrist:0, farShoulder:0, farElbow:0, farWrist:0, pointNear:0, pointFar:0,
     nearHip:0, nearKnee:0, nearAnkle:0, farHip:0, farKnee:0, farAnkle:0,
     tailBase:0, tailBend:0, tailTip:0
   });
@@ -340,7 +340,14 @@
             P(light,139,172,143,171,141,174,144,182,141,182);
             L(black,131,174,139,171,147,171,154,174);L(light,137,167,144,165,151,167);
             L(rust,128,171,130,186,135,197);L(light,136,172,140,171);L(gold,129,175,130,184);
-            pivot(155,205,p.nearWrist,nearFist);
+            pivot(155,205,p.nearWrist,()=>{
+              nearFist();
+              if(p.pointNear>.25){
+                const tip=232+22*p.pointNear;
+                F(fur3,155,227,163,227,166,tip-4,164,tip,159,tip,157,tip-4);
+                L(fur6,159,232,161,tip-3);
+              }
+            });
             F(deep,132,200,138,193,149,189,161,188,166,192,170,206,161,202,149,204,140,209,135,214);
             P(shade,135,201,146,192,158,190,164,192,167,202,153,201,137,209);
             P(cloth,142,196,151,192,154,200,144,204);
@@ -352,7 +359,14 @@
             F(deep,207,170,219,165,226,169,231,185,237,202,223,213,213,208);
             P(shade,214,178,224,169,229,185,222,191,228,202,219,205);
             L(rust,225,169,230,184,234,196);L(gold,229,181,231,188);
-            pivot(229,209,p.farWrist,farFist);
+            pivot(229,209,p.farWrist,()=>{
+              farFist();
+              if(p.pointFar>.25){
+                const tip=231+22*p.pointFar;
+                F(fur3,225,225,233,225,235,tip-4,232,tip,228,tip,226,tip-4);
+                L(fur6,229,229,231,tip-3);
+              }
+            });
             F(deep,216,198,231,192,235,194,238,207,228,210,218,218);
             P(shade,223,197,232,193,235,205,226,207);
             L(rust,218,198,232,193,236,205,225,211);L(gold,231,194,234,199);
