@@ -1230,10 +1230,10 @@ const V={
  ${latestNews ? `<button class="cd" type="button" onclick="go('news',event)"><small>Новость</small><br><strong>${esc(latestNews.t)}</strong></button>` : ''}
  ${pushClient?.enabled?pushCard():''}
  <details class="forum-links"><summary onclick="toggleForumLinks(event,this)">О форуме</summary><div class="forum-body">
-  <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
+  <h2>Дилерская зона</h2><div class="cd forum-dealers">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v149</p></div></details></section>`;
+ <p class="app-version">v150</p></div></details></section>`;
  },
  prog(contents){
   const saved=scheduleView==='saved';

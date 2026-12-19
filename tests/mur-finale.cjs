@@ -84,3 +84,43 @@ test('entrance contacts hold the boots still on the same baseline while the body
   near(stop.rootY,0);near(stop.travel,1);
   assert.deepEqual(endpoint(stop,'near'),{s:.77*192*2,x:151+.77*192*2,y:285});
 });
+
+test('the cloth-grabbing paw draws in front of the coat without changing reach or guide order',async()=>{
+  const {finale,grip}=await mod;
+  require('../assets/onboarding/mur-ataev.js');
+  const actor=globalThis.MurAtaev;
+  let raster;
+  const canvas={getContext:()=>({
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    putImageData:({data})=>{raster=new Uint8ClampedArray(data);}
+  })};
+  const rig=actor.create(canvas);
+  const reach=finale(5.36).pose;
+  assert.equal(finale(3.94).pose.farArmFront,0);
+  assert.equal(finale(4.15).pose.farArmFront,1);
+  assert.equal(finale(7.98).pose.farArmFront,1);
+  assert.equal(finale(7.99).pose.farArmFront,0);
+  const oldDepth={...reach,farArmFront:0};
+  assert.deepEqual(grip(reach,'far'),grip(oldDepth,'far'));
+  const anchor=grip(reach,'far');
+  const x=Math.round(anchor.x+.56*actor.width),y=Math.round(anchor.y+161);
+  const pixel=()=>Array.from(raster.slice(4*(y*actor.width+x),4*(y*actor.width+x)+4));
+  rig.renderPose({...oldDepth,finalLook:1});
+  assert.deepEqual(pixel(),[25,23,38,255],'regression setup: coat covers the grip');
+  rig.renderPose({...reach,finalLook:1});
+  assert.deepEqual(pixel(),[239,139,60,255],'grip is painted in front of the coat');
+  // Depth changes only color where opaque layers overlap, not the
+  // silhouette that must be covered by the cloth at the moment of vanishing.
+  for(const time of [4.15,4.58,5.74,7.58,7.90,7.985]){
+    const p={...finale(time).pose,finalLook:1};
+    rig.renderPose({...p,farArmFront:0});
+    const behind=raster;
+    rig.renderPose(p);
+    for(let i=3;i<raster.length;i+=4)assert.equal(raster[i],behind[i]);
+  }
+  const guide=actor.idle(1);
+  rig.renderPose(guide);
+  const guidePixels=raster;
+  rig.renderPose({...guide,farArmFront:0});
+  assert.deepEqual(raster,guidePixels);
+});

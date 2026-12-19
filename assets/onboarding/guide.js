@@ -102,9 +102,22 @@
       highlighted = nodes;
       highlighted.forEach(node => node.classList.add('mur-guide-target'));
       if (reveal && highlighted.length === 1 && !highlighted[0].closest('#nv,.schedule-picker')) {
-        highlighted[0].scrollIntoView({block:'center',inline:'nearest'});
+        const node=highlighted[0];
+        node.scrollIntoView({block:node.closest('#sh')?'nearest':'center',inline:'nearest'});
       }
-      if (!reveal) actor?.point(highlighted[0],pose);
+      if (!reveal) {actor?.point(highlighted[0],pose);placeCoach();}
+    }
+    function placeCoach() {
+      panel.classList.remove('mur-coach-top');
+      const target=highlighted[0];
+      if(panel.hidden)return;
+      if(pose==='sheet'){skip.style.setProperty('--mur-skip-top',Math.round(panel.getBoundingClientRect().bottom+12)+'px');return;}
+      if(!target)return;
+      const t=target.getBoundingClientRect(),p=panel.getBoundingClientRect();
+      const safeTop=parseFloat(getComputedStyle(document.body).getPropertyValue('--mur-top'))||0;
+      // Do not let the speech cover the highlighted control on short screens.
+      if(t.top<p.bottom&&t.bottom>p.top&&t.left<p.right&&t.right>p.left
+          &&t.top>safeTop+12+p.height+12)panel.classList.add('mur-coach-top');
     }
     function action(label, run) {
       const button = document.createElement('button');
@@ -121,6 +134,7 @@
       panel.hidden=false;
       panel.classList.toggle('mur-greeting',stance==='greet');
       document.body.classList.toggle('mur-aside',stance==='sheet'||stance==='right');
+      document.body.classList.toggle('mur-sheet',stance==='sheet');
       panel.classList.toggle('mur-compact',!!selector);
 
       speech.textContent = text;
@@ -131,6 +145,7 @@
       mark(true);
       actor?.point(highlighted[0],pose);
       if(next)action(label,next);
+      placeCoach();
     }
     function when(selector, run) {
       cancelWait?.();
@@ -143,7 +158,7 @@
         cancelWait();
         run(node);
       }
-      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','open','data-folding']});
       timer = setTimeout(() => {
         show('Не получилось открыть этот шаг.',{label:'Сначала',next:()=>location.reload()});
       },8500);
@@ -158,6 +173,7 @@
       const browseDate = () => {nextStep=browseDate;};
       nextStep=browseDate;
       action('Дальше',()=>chooseDate(document.querySelector('.schedule-day[aria-pressed=true]')));
+      placeCoach();
     }
     function chooseDate(button) {
       const index = Number(button?.dataset.filterKey.split('-').at(-1));
@@ -191,7 +207,6 @@
           show('Во время форума открывай «Сейчас». Нажми вот сюда.',
             {selector:'#nv [data-view="home"]',stance:'right',tap:()=>when('.home-view',home)});
         }});
-      field.scrollIntoView({block:'center'});
     }
     function home() {
       show('Здесь видно, что идёт сейчас и что будет дальше.',{selector:'.home-view .ann',next:props});
@@ -203,17 +218,36 @@
     function speaker() {
       const people=speakers();
       const person=people.find(item=>prods(item))||people[0];
-      if(!person){goodbye();return;}
+      if(!person){shops();return;}
       show('Открой этого спикера.',{selector:'.speaker-card[data-open-speaker='+CSS.escape(person.id)+']',tap:()=>{
         when('#sh .speaker-info',info=>{
           const selector=info.querySelector('.product-card')?'#sh .product-card':'#sh .speaker-info';
           show(info.querySelector('.product-card')?
-            'Здесь может появиться реквизит спикера. Пробуем это впервые!' :
-            'Если у спикера будет реквизит, он появится здесь, под выступлениями.',
-          {selector,stance:'sheet',next:goodbye});
-          document.querySelector(selector).scrollIntoView({block:'center'});
+            'Здесь появится реквизит спикера… возможно…' :
+            'Здесь, под выступлениями, появится реквизит спикера… возможно…',
+          {selector,stance:'sheet',next:shops});
         });
       }});
+    }
+    function shops() {
+      closeSh(false,false);
+      show('А теперь вернись в «Сейчас». Покажу, где найти магазины реквизита.',
+        {selector:'#nv [data-view="home"]',stance:'right',tap:()=>when('.home-view .forum-links summary',forumLinks)});
+    }
+    function forumLinks() {
+      show('Открой «О форуме». Здесь находится дилерская зона.',
+        {selector:'.home-view .forum-links summary',tap:()=>when('.home-view .forum-links[open] .forum-body:not([data-folding]) .forum-dealers',dealers)});
+    }
+    function dealers(card) {
+      // Only point to the real dealer entry if it exists. Never invent a shop URL.
+      const wmagic=[...card.querySelectorAll('a')].find(a=>a.textContent.replace(/[^a-z]/gi,'').toLowerCase().includes('wmagic'));
+      if(wmagic)wmagic.dataset.murWmagic='';
+      show((card.querySelector('a')?'Здесь магазины реквизита. ':'Здесь появится список магазинов реквизита. ')+'Обрати внимание на WMAGIC: это они сделали приложение!',
+        {selector:wmagic?'.forum-dealers [data-mur-wmagic]':'.home-view .forum-dealers',next:disclaimer});
+    }
+    function disclaimer() {
+      show('Мы впервые сделали такое приложение, поэтому могут встречаться баги. Спасибо за понимание!',
+        {next:goodbye});
     }
     function goodbye() {
       closeSh(false,false);
@@ -227,7 +261,7 @@
           document.body.classList.add('loading');
           document.body.classList.remove('app-ready','mur-ending');
           commitTab('home');
-          document.body.classList.remove('mur-aside');
+          document.body.classList.remove('mur-aside','mur-sheet');
           document.body.prepend(murSplash);
           await new Promise(resolve=>{
             const done=()=>{revealApp();resolve();};
@@ -237,6 +271,8 @@
           panel.remove();
           complete=true;
           observer.disconnect();
+          removeEventListener('resize',placeCoach);
+          scroller.removeEventListener('scroll',placeCoach);
           delete scroller.dataset.noTabSwipe;
           document.removeEventListener('click',pick,true);
           parent.IFMGuide.completed(window);
@@ -244,6 +280,8 @@
         }});
     }
     const observer = new MutationObserver(() => mark());
+    addEventListener('resize',placeCoach);
+    scroller.addEventListener('scroll',placeCoach,{passive:true});
     when('body.app-ready .home-view', async () => {
       actor=await art;
       parent.IFMGuide.guiding(window);

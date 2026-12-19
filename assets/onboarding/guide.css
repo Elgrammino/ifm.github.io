@@ -59,8 +59,19 @@
 .mur-coach-actions:not(:empty) {display:flex;justify-content:flex-end;margin-top:8px}
 .mur-coach-actions .btn {min-height:44px;background:var(--gold);color:#24162d;border:none;padding:8px 16px}
 .mur-guide-target,#nv .mur-guide-target {outline:2px solid var(--gold);outline-offset:-2px;box-shadow:0 0 14px #fbc57150}
-.mur-rehearsal:has(.mur-coach) :is(#app-scroll,#sh) {scroll-padding-bottom:38dvh}
-.mur-rehearsal:has(.mur-coach) #sh::after {content:"";display:block;height:56dvh;flex:none}
+/* The tutorial uses the native sheet height and natural content end.
+   Move the speech bubble, not the page, to leave its lower controls visible. */
+.mur-rehearsal #sh {
+  padding-top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 12px);
+  padding-bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--mur-bottom,0px)));
+  scroll-padding-top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 12px);
+  scroll-padding-bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--mur-bottom,0px)));
+}
+.mur-rehearsal.mur-sheet .mur-coach-skip {top:var(--mur-skip-top,150px);bottom:auto}
+.mur-sheet .mur-coach,.mur-coach.mur-coach-top {
+  top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 12px);
+  bottom:auto;
+}
 .mur-actor,.mur-fabric,.mur-star {position:fixed;pointer-events:none;top:0;left:0;z-index:33;will-change:transform}
 .mur-actor,.mur-fabric {height:auto;image-rendering:pixelated}
 .mur-fabric {z-index:35}

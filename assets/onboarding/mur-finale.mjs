@@ -126,6 +126,9 @@ export function finale(t,distanceInWidths=.77){
   v.head-=gait.lean*.46;
   v.nearShoulder+=gait.arms*12;v.farShoulder-=gait.arms*15;
   v.blink=Math.max(0,1-Math.abs(t-1.81)/.10,1-Math.abs(t-3.31)/.08);
+  // Change depth at the off-body grasp, then keep the arm in front during
+  // the pull and toss. The silk remains above both paws for the full cover.
+  v.farArmFront=t>=4.15&&t<7.99?1:0;
   const damp=(1-beat(t,7.19,7.64));
   // Ears and tail finish their arc after the torso settles. Keep the final
   // covered pose deterministic and unaffected by breathing or follow-through.

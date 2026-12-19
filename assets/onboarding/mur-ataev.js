@@ -9,7 +9,7 @@
   const W=192, H=176, RAD=Math.PI/180;
   const neutral=Object.freeze({
     x:0, y:0, spine:0, breath:0, head:0, neck:0, nearEar:0, farEar:0,
-    blink:0, gazeX:0, gazeY:0, mouth:0, finalLook:0, friendly:0,
+    blink:0, gazeX:0, gazeY:0, mouth:0, finalLook:0, friendly:0, farArmFront:0,
     nearShoulder:0, nearElbow:0, nearWrist:0, farShoulder:0, farElbow:0, farWrist:0, pointNear:0, pointFar:0, openNear:0,
     nearHip:0, nearKnee:0, nearAnkle:0, farHip:0, farKnee:0, farAnkle:0,
     tailBase:0, tailBend:0, tailTip:0
@@ -579,9 +579,12 @@
       leg(p,false);leg(p,true);
       resolve(p.x,p.y);buffer.fill(0);
       pivot(190,207,p.spine,()=>{
-        arm(p,false);
+        // The cloth-grabbing arm swings across the front of the coat.
+        // Leave the default layer order intact for walk, idle and pointing.
+        if(!p.farArmFront)arm(p,false);
         torso();
         arm(p,true);
+        if(p.farArmFront)arm(p,false);
         pivot(190,121,p.head,()=>head(p),0,-p.neck);
       });
       resolve(p.x,p.y-p.breath*.5);

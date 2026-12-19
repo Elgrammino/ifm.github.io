@@ -101,7 +101,7 @@ export function createMurStage() {
     if(!node?.isConnected)return null;
     const rect=node.getBoundingClientRect();
     if(!rect.width||!rect.height)return null;
-    return {x:rect.left+rect.width/2,y:clamp(rect.top+rect.height/2,0,innerHeight)};
+    return {x:rect.left+rect.width/2,y:clamp(rect.top+rect.height/2,0,innerHeight),top:rect.top,height:rect.height};
   }
   function turn(from,to,p){
     if(from===to)return to;
@@ -114,7 +114,16 @@ export function createMurStage() {
     mode='guide';kind=stance;target=node;
     sprite.style.clipPath='none';
     cancelAnimationFrame(frame);
-    const destination=goal=>pointingStand(stance==='greet'?center():stand(stance==='sheet'||stance==='right'),goal,innerWidth);
+    const destination=goal=>{
+      const base=stance==='greet'?center():stand(stance==='sheet'||stance==='right');
+      // Keep the actual lower part of the detail screen readable. Rather than
+      // scrolling it upward, stand just above the field and point down to it.
+      if(stance==='sheet'&&goal&&goal.top>innerHeight*.33&&goal.height<innerHeight*.60){
+        const safeTop=parseFloat(getComputedStyle(document.body).getPropertyValue('--mur-top'))||0;
+        base.y=Math.min(base.y,Math.max(safeTop+base.w*.94,goal.top-10));
+      }
+      return pointingStand(base,goal,innerWidth);
+    };
     const firstGoal=goalFor(node),base=destination(firstGoal);
     let from=current||base,initial=pose;
     let face=base.face;
