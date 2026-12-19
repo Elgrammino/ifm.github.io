@@ -49,18 +49,6 @@
 .notice-portal { position:fixed; z-index:32; pointer-events:none; }
 @media(prefers-reduced-motion:reduce){ .notice-portal { display:none; } }
 
-/* Tap-only tab reveal. The gradient is painted once and moves as a single layer. */
-.tab-warping .tab-viewport { isolation:isolate; z-index:1; }
-.tab-warping :is(#tab-current,.schedule-content),.tab-warping #tab-preview-page > div { transform-origin:50% 0; }
-.tab-warp-light {
-  position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0;
-  transform-origin:var(--tab-light-x,50%) 85%;
-  background:
-    radial-gradient(ellipse at var(--tab-light-x,50%) 84%,color-mix(in srgb,var(--gold) 19%,transparent),transparent 40%),
-    radial-gradient(ellipse at 12% 66%,color-mix(in srgb,var(--lime) 14%,transparent),transparent 55%),
-    radial-gradient(ellipse at 87% 51%,color-mix(in srgb,var(--vio) 23%,transparent),transparent 64%);
-}
-
 .utility-view { display:flow-root; }
 .utility-view .tab-title { margin-block:var(--space-5) var(--space-4); }
 .schedule-view {

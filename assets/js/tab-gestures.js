@@ -52,7 +52,7 @@
   }
   window.IFMSwipe = {intent,rawOffset,sample,releasePlan,settleOptions,deckPose};
 
-  window.IFMTabGestures = ({ tabs, getTab, preview, fit, commit }) => {
+  window.IFMTabGestures = ({ tabs, getTab, preview, fit, commit, beforeTurn }) => {
     const scroller = document.querySelector('#app-scroll');
     const stage = document.querySelector('#tab-frame');
     const current = document.querySelector('#tab-current');
@@ -62,17 +62,15 @@
     const mist = document.querySelector('body > .ifm-atmosphere');
     const overlay = document.querySelector('#tab-preview');
     const adjacent = document.querySelector('#tab-preview-page');
-    const light = document.querySelector('#tab-warp-light');
     const body = document.body;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const ignored = 'input,textarea,select,[contenteditable],[data-no-tab-swipe]';
     const edgeControls = ignored + ',button,a,summary,[role="button"]';
     const busy = () => body.matches('.loading,.install-view,.sheet-open,.is-refreshing');
-    const settleCurve = 'cubic-bezier(.22,.8,.3,1)';
     const prepared = new Map();
     const neighbor = (index, direction) => (index + direction + tabs.length) % tabs.length;
     const translate = (x, y = 0) => `translate3d(${x}px,${y}px,0)`;
-    let hand, glide, playback, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
+    let hand, glide, shown, frame = 0, warmPending = false, suppressClickUntil = 0;
 
     function buildPage(target, markup) {
       const content = document.createElement('div');
@@ -88,7 +86,7 @@
       warmPending = true;
       const prepare = () => {
         warmPending = false;
-        if (hand || glide || playback || busy() || document.hidden) return;
+        if (hand || glide || busy() || document.hidden) return;
         const index = tabs.indexOf(getTab());
         const wanted = new Set();
         for (const direction of [-1, 1]) {
@@ -118,8 +116,8 @@
       adjacent.replaceChildren(shown.content);
     }
 
-    function wraps(index, direction) {
-      return index + direction !== neighbor(index, direction);
+    function wraps(index, direction, to) {
+      return direction && Math.sign(to-index) !== direction;
     }
 
     function syncMarker(index = tabs.indexOf(getTab())) {
@@ -127,11 +125,10 @@
       marker.style.transform = markerShift(index, 0, 0);
     }
 
-    function markerShift(index, direction, progress, arriving = progress >= .5) {
+    function markerShift(index, direction, progress, to = index, arriving = progress >= .5) {
       // The marker itself is exactly one of the five equal navigation columns.
-      const to = neighbor(index, direction);
       let position = index + (to - index) * progress;
-      if (wraps(index, direction)) {
+      if (wraps(index, direction, to)) {
         // Move the crest fully outside the bar before re-entering at the other end.
         const overhang = direction * 2.6;
         position = arriving ? to - overhang * (1 - progress) : index + overhang * progress;
@@ -159,8 +156,8 @@
       current.style.transform = pagePose(state, p, false);
       adjacent.style.transform = pagePose(state, p, true);
       if (mist) mist.style.transform = haze(direction, p);
-      if (marker) marker.style.transform = markerShift(index, direction, p);
-      const to = neighbor(index, direction);
+      const to = tabs.indexOf(target);
+      if (marker) marker.style.transform = markerShift(index, direction, p, to);
       items.forEach((item, i) => {
         if (item) item.style.transform = i === index ? lift(1 - p) : i === to ? lift(p) : '';
       });
@@ -179,8 +176,7 @@
         marker.style.transform = markerShift(tabs.indexOf(getTab()), 0, 0);
       }
       cancelAnimations(glide?.animations);
-      cancelAnimations(playback);
-      playback = glide = undefined;
+      glide = undefined;
       const pointer = hand?.id;
       if (hand?.active) suppressClickUntil = performance.now() + 400;
       hand = undefined;
@@ -197,98 +193,39 @@
       // WebKit can otherwise start a CSS transition from the old drag style
       // when the filled animation is cancelled and transitions are enabled in the same frame.
       if (markerWasDragging) void getComputedStyle(marker).transform;
-      if (light) light.hidden = true;
-      body.classList.remove('tab-moving', 'tab-dragging', 'tab-warping');
+      body.classList.remove('tab-moving', 'tab-dragging');
       warm();
     }
 
-    // A touch may be a tap or vertical scroll. Keep its samples when the
-    // reveal finishes. On a real swipe let the reveal finish inside the page
-    // while the outer layer follows the finger on the horizontal axis.
-    function finishTap(swiping=false) {
-      if(!playback)return;
-      const [entry, exit, flare]=playback;
-      playback=undefined;
-      exit.cancel();
-      flare.cancel();
-      if(swiping && entry.playState!=='finished'){
-        const layer=entry.effect.target===current?current.querySelector('#v'):entry.effect.target;
-        const carry=layer.animate(entry.effect.getKeyframes().map(({transform,opacity})=>({
-          transform,opacity,transformOrigin:'50% 0'
-        })),{duration:entry.effect.getTiming().duration,easing:settleCurve});
-        carry.currentTime=entry.currentTime||0;
-      }
-      entry.cancel();
-      adjacent.replaceChildren();
-      overlay.hidden=light.hidden=true;
-      body.classList.remove('tab-moving','tab-warping');
-      if(!swiping)warm();
+    function geometry() {
+      const bounds=scroller.getBoundingClientRect();
+      return {index:tabs.indexOf(getTab()),width:scroller.clientWidth,
+        middle:bounds.height/2,pivot:scroller.scrollTop+bounds.height/2,
+        top:Math.max(0,stage.getBoundingClientRect().top-bounds.top+scroller.scrollTop)};
     }
 
+    // Only the source of progress differs: a tap starts the same two faces at
+    // rest; a swipe hands them to settle() at the position of the finger.
     function navigate(target, animate = true) {
-      const index = tabs.indexOf(target);
-      const direction = Math.sign(index - tabs.indexOf(getTab()));
-      if (!direction && playback) return;
-      const runningTarget = playback?.[0].effect.target;
-      const activeStyle = runningTarget || glide || hand?.active ? getComputedStyle(runningTarget || current) : null;
-      const oldOrigin = activeStyle?.transformOrigin;
-      const oldTransform = activeStyle?.transform;
-      const oldOpacity = Number(activeStyle?.opacity ?? 1);
+      if (!tabs.includes(target)) return;
+      if (glide && animate && !busy() && !reduce.matches) {
+        glide.queued = target; // The latest explicit choice wins.
+        return;
+      }
       reset();
-      if (!direction || !animate || busy() || reduce.matches || !light || !current.animate) { commit(target); return; }
-      const bounds = scroller.getBoundingClientRect();
-      const top = stage.getBoundingClientRect().top - bounds.top;
-      const button = navTabs[index].getBoundingClientRect();
-      const lightAnchor = (button.left + button.width / 2 - bounds.left) / bounds.width;
-      light.style.setProperty('--tab-light-x', `${lightAnchor * 100}%`);
-      light.hidden = false;
-      const outgoing = current.cloneNode(true);
-      outgoing.removeAttribute('id');
-      if (runningTarget && runningTarget !== current) {
-        const content = outgoing.querySelector('.schedule-content');
-        if (content) {
-          content.style.transform = oldTransform;
-          content.style.opacity = oldOpacity;
-        }
-      } else if (oldOrigin) outgoing.style.transformOrigin = oldOrigin;
-      for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
-      const ring = current.querySelector('.live-portal');
-      if (ring) outgoing.querySelector('.live-portal')?.getContext('2d')?.drawImage(ring, 0, 0);
-      adjacent.style.paddingTop = '0px';
-      overlay.style.width = scroller.clientWidth + 'px';
-      adjacent.replaceChildren(outgoing);
-      overlay.hidden = false;
-      body.classList.add('tab-moving', 'tab-warping');
-      const ready = prepared.get(target);
-      prepared.delete(target);
-      commit(target, ready);
-      const separateContent = runningTarget && runningTarget !== current;
-      const oldPose = translate(0, top) + (!separateContent && oldTransform && oldTransform !== 'none' ? ' ' + oldTransform : '');
-      const options = { easing: settleCurve, fill: 'both' };
-      const animations = [
-        (target === 'prog' ? current.querySelector('.schedule-content') : current).animate([
-          { transform: 'translate3d(0,12px,0) scale(.978)', opacity: .42 },
-          { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
-        ], { ...options, duration: 240 }),
-        outgoing.animate([
-          { transform: oldPose, opacity: separateContent ? 1 : oldOpacity },
-          { transform: translate(0, top - 4), opacity: 0 }
-        ], { ...options, duration: 120 }),
-        light.animate([
-          { opacity: 0, easing: settleCurve },
-          { opacity: 1, offset: .34 },
-          { opacity: 0 }
-        ], { duration: 240, fill: 'both' })
-      ];
-      playback = animations;
-      Promise.all(animations.map(animation => animation.finished)).then(() => {
-        if (playback === animations) finishTap();
-      }, () => {});
+      const direction=Math.sign(tabs.indexOf(target)-tabs.indexOf(getTab()));
+      if (!direction || !animate || busy() || reduce.matches || !current.animate) { commit(target); return; }
+      beforeTurn?.();
+      const state={...geometry(),target,direction,offset:0,direct:true};
+      if (!state.width) { commit(target); return; }
+      body.classList.add('tab-moving','tab-dragging');
+      paint(state,0);
+      settle(state,0,true);
     }
 
     function track(state, raw) {
       state.direction = raw <= 0 ? 1 : -1;
-      state.target = tabs[neighbor(state.index, state.direction)];
+      state.target = state.interrupted?.direction === state.direction ? state.interrupted.target : tabs[neighbor(state.index, state.direction)];
       const distance = Math.min(state.width, Math.abs(raw));
       state.offset = Math.sign(raw) * distance;
       if (reduce.matches || frame) return;
@@ -307,7 +244,9 @@
           shown = undefined;
           commit(target, incoming);
         }
+        const queued=glide?.queued;
         reset();
+        if (queued && queued !== getTab()) navigate(queued);
       };
       const distance = Math.abs(end - offset);
       if (reduce.matches || distance < .5 || !current.animate) { finish(); return; }
@@ -324,22 +263,23 @@
       ];
       if (mist) animations.push(move(mist, p => haze(direction, p)));
       if (items[index]) animations.push(move(items[index], p => lift(1 - p)));
-      const incomingItem = items[neighbor(index, direction)];
+      const to=tabs.indexOf(target);
+      const incomingItem = items[to];
       if (incomingItem) animations.push(move(incomingItem, lift));
       if (marker) {
-        const markerFrames = [{ transform: markerShift(index, direction, startProgress) }];
+        const markerFrames = [{ transform: markerShift(index, direction, startProgress, to) }];
         const alreadyArriving = startProgress >= .5;
-        if (wraps(index, direction) && alreadyArriving !== change) {
+        if (wraps(index, direction, to) && alreadyArriving !== change) {
           const halfway = (.5 - startProgress) / (endProgress - startProgress);
           markerFrames.push(
-            { transform: markerShift(index, direction, .5, alreadyArriving), offset: halfway },
-            { transform: markerShift(index, direction, .5, change), offset: halfway }
+            { transform: markerShift(index, direction, .5, to, alreadyArriving), offset: halfway },
+            { transform: markerShift(index, direction, .5, to, change), offset: halfway }
           );
         }
-        markerFrames.push({ transform: markerShift(index, direction, endProgress) });
+        markerFrames.push({ transform: markerShift(index, direction, endProgress, to) });
         animations.push(marker.animate(markerFrames, options));
       }
-      const motion = { animations, velocity, change, target, direction };
+      const motion = { animations, velocity, change, target, direction, direct:state.direct };
       glide = motion;
       Promise.all(animations.map(animation => animation.finished)).then(() => {
         if (glide === motion) finish();
@@ -367,15 +307,11 @@
       }
       suppressClickUntil = 0;
       if (event.pointerType === 'mouse' || busy() || event.target.closest?.(ignored)) return;
-      const bounds = scroller.getBoundingClientRect();
-
       const interrupted = glide;
       const offset = interrupted ? new DOMMatrix(getComputedStyle(current).transform).m41 : 0;
       hand = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
-        index: tabs.indexOf(getTab()), width: scroller.clientWidth,
-        middle: bounds.height / 2, pivot: scroller.scrollTop + bounds.height / 2,
-        top: Math.max(0, stage.getBoundingClientRect().top - bounds.top + scroller.scrollTop),
+        ...geometry(), direct:interrupted?.direct,
         offset, active: Boolean(interrupted),
         samples: [{ x: event.clientX, time: event.timeStamp }], interrupted
       };
@@ -398,7 +334,7 @@
         const axis = intent(dx,dy);
         if (busy() || axis === 'scroll') {hand=undefined;return}
         if (axis !== 'swipe') return;
-        finishTap(true);
+        beforeTurn?.();
         hand.active = true;
         if (!reduce.matches) body.classList.add('tab-moving', 'tab-dragging');
         scroller.setPointerCapture(event.pointerId);
@@ -433,15 +369,20 @@
       event.preventDefault();
       event.stopImmediatePropagation();
     }, true);
+    function finishIntent(){
+      const target=glide?.queued || (glide?.direct && glide.change && glide.target);
+      reset();
+      if(target && target!==getTab())commit(target);
+    }
     let width = scroller.clientWidth;
     window.addEventListener('resize', () => {
       if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
-      reset();
+      finishIntent();
       syncMarker();
     }, { passive: true });
-    window.addEventListener('pagehide', reset);
-    reduce.addEventListener?.('change', reset);
+    window.addEventListener('pagehide', finishIntent);
+    reduce.addEventListener?.('change', finishIntent);
     return { reset, navigate, warm, syncMarker };
   };
 })();

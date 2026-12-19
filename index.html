@@ -533,7 +533,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
  <p class="launch-status" role="status">Загружаем программу</p>
  <button class="launch-skip" type="button" hidden>Пропустить заставку</button>
 </div>
-<div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div class="tab-viewport"><div id="app-scroll" class="app-scroll">
+<div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
  </div></div></div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
@@ -1233,7 +1233,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v145</p></div></details></section>`;
+ <p class="app-version">v146</p></div></details></section>`;
  },
  prog(contents){
   const saved=scheduleView==='saved';
@@ -1296,6 +1296,7 @@ function updateForumDay(marker,index){
  buttons.forEach((button,day)=>button.setAttribute('aria-pressed',String(day===index)));
  if(index!==undefined)marker.style.setProperty('--schedule-day',index);
 }
+const scheduleModes=window.IFMScheduleModes?.({view:$('#v'),scroller:$('#app-scroll')});
 const dayDeck=window.IFMScheduleDeck?.({
  view:$('#v'),scroller:$('#app-scroll'),count:forumDays.length,
  current:activeScheduleDay,markup:scheduleContent,select:selectDay
@@ -1401,6 +1402,7 @@ function render(prepared){
  const markup=tab==='prog'&&scheduleView==='all'?scheduleContent():tab==='notes'?buildNotesCatalog():undefined;
  const html=V[tab](markup);
  if(html!==lastViewMarkup){
+  scheduleModes?.reset();
   const view=$("#v");
   const content=tab==='prog'&&scheduleView==='all'&&view.querySelector?.('.general-content');
   const noteResults=tab==='notes'&&view.querySelector?.('.notes-results');
@@ -1424,10 +1426,12 @@ function render(prepared){
 function showScheduleView(view,event){
  if(scheduleView===view)return;
  dayDeck?.reset();
+ scheduleModes?.reset();
+ const prev=event?.detail!==0?scheduleModes?.capture():null;
  scheduleView=view;
  render();
  $('#app-scroll').scrollTop=0;
- if(event?.detail!==0)$('#v .schedule-content')?.classList.add('content-enter');
+ if(prev)scheduleModes.turn(prev,view==='saved'?1:-1);
  $('#v .subview [aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function commitTab(t,prepared){
@@ -1450,7 +1454,7 @@ function go(t,event){
  if(tabGestures)tabGestures.navigate(t,event?.detail!==0);
  else commitTab(t);
 }
-const tabGestures=window.IFMTabGestures?.({tabs:TABS,getTab:()=>tab,preview:next=>V[next](),fit:fitPortraitNames,commit:commitTab});
+const tabGestures=window.IFMTabGestures?.({tabs:TABS,getTab:()=>tab,preview:next=>V[next](),fit:fitPortraitNames,commit:commitTab,beforeTurn:()=>{scheduleModes?.reset();dayDeck?.reset();notesDeck?.reset()}});
 let focusBeforeSheet=null, sheetScrollY=0, sheetMotion, sheetClosing=false, swipe, sheetAnchor;
 let adminSectionMotion;
 const detailTrail=[];

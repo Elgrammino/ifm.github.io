@@ -92,8 +92,11 @@
       highlighted.forEach(node => node.classList.remove('mur-guide-target'));
       highlighted = [];
     }
+    // A visual preview can match a tutorial selector before the real control
+    // is interactive. Never point into a moving, inert copy of the page.
+    const liveTargets=selector=>[...document.querySelectorAll(selector)].filter(node=>!node.closest('[inert]'));
     function mark(reveal = false) {
-      const nodes = aimSelector ? [...document.querySelectorAll(aimSelector)] : [];
+      const nodes = aimSelector ? liveTargets(aimSelector) : [];
       if (nodes.length === highlighted.length && nodes.every((node,i)=>node===highlighted[i])) return;
       clear();
       highlighted = nodes;
@@ -135,7 +138,7 @@
       const observer = new MutationObserver(check);
       cancelWait = () => {observer.disconnect();clearTimeout(timer);cancelWait=null;};
       function check() {
-        const node = document.querySelector(selector);
+        const node = liveTargets(selector)[0];
         if (!node) return;
         cancelWait();
         run(node);

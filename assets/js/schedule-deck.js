@@ -2,6 +2,67 @@
 (() => {
   const swipe = window.IFMSwipe;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const dayTurn = (fraction = 1) => ({
+    duration:Math.max(150,340*fraction), easing:'cubic-bezier(.36,0,.24,1)', fill:'both'
+  });
+
+  // Keep the shared title and mode buttons stationary. Both the date strip and
+  // its list travel on one face; the arriving nodes are restored, not cloned.
+  window.IFMScheduleModes = ({view,scroller}) => {
+    let motion;
+    const capture = () => {
+      const section=view.querySelector('.schedule-view');
+      const picker=section?.querySelector(':scope > .schedule-picker');
+      const content=section?.querySelector(':scope > .schedule-content');
+      return picker && content ? {picker,content,days:picker.querySelector('.schedule-days'),
+        scroll:scroller.scrollTop, pad:getComputedStyle(picker).paddingBottom,
+        gap:getComputedStyle(picker).getPropertyValue('--space-1')} : null;
+    };
+    function reset(){
+      const m=motion;
+      if(!m)return;
+      motion=null;
+      m.animations?.forEach(a=>a.cancel());
+      if(m.next.days)m.next.picker.append(m.next.days);
+      m.next.picker.style.removeProperty('padding-bottom');
+      m.stage.replaceWith(m.next.content);
+      m.next.content.inert=false;
+    }
+    function turn(prev,direction){
+      const next=capture();
+      if(!prev || !next || !view.animate || reduced.matches)return;
+      const stage=document.createElement('div');
+      stage.className='schedule-mode-turn';
+      next.content.before(stage);
+      next.picker.style.paddingBottom='0px';
+      const faces=[prev,next].map(({content,days,pad,scroll,gap})=>{
+        const el=document.createElement('div');
+        el.className='schedule-mode-page';
+        el.inert=true;
+        const dates=document.createElement('div');
+        if(days)dates.append(days);
+        dates.style.paddingBottom=pad;
+        dates.style.setProperty('--space-1',gap);
+        el.append(dates,content);
+        stage.append(el);
+        // Keep a scrolled outgoing list at its old reading position.
+        if(scroll){content.style.marginTop=-Math.min(scroll,content.scrollHeight)+'px';dates.className='schedule-mode-sticky';}
+        return el;
+      });
+      const rect=stage.getBoundingClientRect();
+      stage.style.height=Math.max(1,scroller.getBoundingClientRect().bottom-rect.top)+'px';
+      const distance=Math.max(850,rect.width*2.3);
+      const m=motion={next,stage};
+      m.animations=faces.map((el,i)=>el.animate([
+        swipe.deckPose(i*direction,100,distance),swipe.deckPose((i-1)*direction,100,distance)
+      ],dayTurn()));
+      m.animations[0].finished.then(()=>{if(motion===m)reset();},()=>{});
+    }
+    reduced.addEventListener('change',reset);
+    window.addEventListener('resize',reset);
+    window.addEventListener('pagehide',reset);
+    return {capture,turn,reset};
+  };
   window.IFMScheduleDeck = ({view, scroller, count, current, markup, select,
     strip = '.schedule-view .schedule-days', contentSelector = '.schedule-content'}) => {
     let pair, hand, suppressClick = 0;
@@ -88,7 +149,7 @@
       const delta = (p.at-p.end)*p.sign*p.width;
       if (Math.abs(delta)<.5 || reduced.matches) return finish(index);
       const options = velocity ? swipe.settleOptions(p.width, delta, velocity) :
-        {duration:Math.max(150,340*Math.abs(p.at-p.end)),easing:'cubic-bezier(.36,0,.24,1)',fill:'both'};
+        dayTurn(Math.abs(p.at-p.end));
       const end = frames(p,p.end);
       const animations = p.animations = frames(p,p.at).map(([el,pose],i) =>
         el.animate([pose,end[i][1]],options));
