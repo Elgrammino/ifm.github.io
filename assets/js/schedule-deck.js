@@ -2,9 +2,9 @@
 (() => {
   const swipe = window.IFMSwipe;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  window.IFMScheduleDeck = ({view, scroller, count, current, markup, select}) => {
+  window.IFMScheduleDeck = ({view, scroller, count, current, markup, select,
+    strip = '.schedule-view .schedule-days', contentSelector = '.schedule-content'}) => {
     let pair, hand, suppressClick = 0;
-    const strip = '.schedule-view .schedule-days';
 
     function finish(index = current()) {
       if (!pair) return;
@@ -35,8 +35,8 @@
     function prepare(from, to, html) {
       if (pair?.pages.some(page => page.index === to)) return;
       finish(from);
-      const content = view.querySelector('.schedule-content');
-      const marker = view.querySelector('.schedule-day-marker');
+      const content = view.querySelector(contentSelector);
+      const marker = view.querySelector(strip+' .schedule-day-marker');
       const scroll = scroller.scrollTop;
       scroller.scrollTop = 0;
       const rect = content.getBoundingClientRect();
@@ -103,7 +103,7 @@
     function show(from, to, html, event, velocity) {
       if (event?.detail === 0 || reduced.matches || !view.animate) {
         finish(from);
-        view.querySelector('.schedule-content .day-page').innerHTML = html;
+        view.querySelector(contentSelector+' .day-page').innerHTML = html;
         scroller.scrollTop = 0;
         return;
       }

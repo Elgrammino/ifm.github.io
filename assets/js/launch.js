@@ -27,7 +27,9 @@
     splash.insertBefore(field, splash.querySelector('.launch-logo'));
     let seed = 2027;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const grains = Array.from({length:2200}, (_,i) => {
+    // Match density to visible area; a small phone need not draw the full desktop field.
+    const count=Math.max(700,Math.min(2200,Math.round(splash.clientWidth*splash.clientHeight/310)));
+    const grains = Array.from({length:count}, (_,i) => {
       const angle = random() * Math.PI * 2;
       const depth = random();
       return {
@@ -125,7 +127,7 @@
     let dust = makeDust(splash, logo.querySelector('img'));
     let navStarted = false, secondary = [];
 
-    let frame = 0, mediaTimeout = 0, ending = false;
+    let frame = 0, resizeFrame = 0, mediaTimeout = 0, ending = false;
     let bounds, openingGeometry, dock, live, sealStart, sealFrom, staged = false;
     let focusSkip = false, appReady = false;
     const anchorObserver = new ResizeObserver(() => {
@@ -133,7 +135,9 @@
     });
 
     function fit() {
+      const previous=bounds;
       bounds = splash.getBoundingClientRect();
+      if(previous && previous.width===bounds.width && previous.height===bounds.height)return;
       openingGeometry = particles.introGeometry(bounds.width, bounds.height);
       dust?.resize(bounds.width,bounds.height);
     }
@@ -167,6 +171,8 @@
       if (ending) return;
       ending = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(resizeFrame);
+      skip.removeEventListener('click',skipNow);
       clearTimeout(mediaTimeout);
       dust?.remove();
       window.IFMNotice?.stop(nav);
@@ -205,6 +211,12 @@
     }
 
     function resize() {
+      if(!ending && !resizeFrame)resizeFrame=requestAnimationFrame(resizeScene);
+    }
+
+    function resizeScene() {
+      resizeFrame=0;
+      if(ending)return;
       fit();
       particles.launchStage(splash);
       if (sealStart === undefined) return;
@@ -224,7 +236,7 @@
     }
 
     function visibility() {
-      if (document.hidden && appReady) finish();
+      if (document.hidden) finish();
     }
 
     function revealHome(t, edge, distant) {
@@ -251,7 +263,7 @@
         }
         const reveal = glide(phase(t, portalGone, homeArrival));
         background.style.opacity = 1 - reveal;
-        skip.style.opacity = 1 - easeOutCubic(phase(t, portalGone, portalGone + 320));
+        // Keep the skip affordance visible and reachable until reveal() actually releases the UI.
       }
     }
 
@@ -317,10 +329,18 @@
       frame = requestAnimationFrame(tick);
     }
 
+    function skipNow() {
+      focusSkip = document.activeElement === skip;
+      finish();
+    }
+
     async function ready() {
       if (appReady) return;
       appReady = true;
       if (ending) { reveal(); return; }
+      // App data is ready: skipping must not wait for fonts or image decoding.
+      skip.hidden = false;
+      skip.addEventListener('click',skipNow);
       mediaTimeout = setTimeout(finish, 6000);
       const images = [logo.querySelector('img'), ...current.querySelectorAll('img')];
       const media = images.map(image => {
@@ -332,13 +352,9 @@
       if (ending) return;
       if (document.hidden || reduce.matches || !measureLive()) { finish(); return; }
       anchorObserver.observe(scroller);
-      sealStart = Math.max(started + 815, performance.now());
+      // On a warm launch the grains can finish appearing as they begin to gather.
+      sealStart = Math.max(started + 360, performance.now());
       sealFrom = loadingArc(sealStart);
-      skip.hidden = false;
-      skip.addEventListener('click', () => {
-        focusSkip = document.activeElement === skip;
-        finish();
-      }, { once:true });
     }
 
     fit();

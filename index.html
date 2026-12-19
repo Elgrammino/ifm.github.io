@@ -536,7 +536,6 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 <div id="tab-warp-light" class="tab-warp-light" aria-hidden="true" hidden></div><div class="tab-viewport"><div id="app-scroll" class="app-scroll">
  <div id="tab-frame" class="tw:overflow-x-clip"><div id="tab-current"><main id="v" class="app-view" tabindex="-1"></main>
  </div></div></div>
-</div>
 <div id="tab-preview" class="tw:absolute tw:inset-0 tw:overflow-hidden tw:pointer-events-none" hidden inert aria-hidden="true"><div id="tab-preview-page"></div></div></div>
 <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div><section id="sh" role="dialog" aria-modal="true" aria-label="Подробности" tabindex="-1"></section>
 <div class="program-status-slot" id="program-status-slot"><aside id="program-status" class="program-status" hidden><details id="program-status-details"><summary onclick="if(this.parentElement.open)holdProgramStatusSpace()"><span role="status">Сохранённая программа</span></summary><div class="program-status-body"><p id="program-status-text"></p><button id="program-retry" class="btn g" type="button" onclick="retryProgram()">Обновить программу</button></div></details></aside></div>
@@ -1023,7 +1022,7 @@ function forumDayPicker(selected, isNotes=false, controls=""){
  const key=isNotes?'note-day':'day';
  const select=isNotes?'selectNotesDay':'selectDay';
  const buttons=forumDays.map((time,index)=>`<button type="button" class="schedule-day" aria-pressed="${selected===index}" data-filter-key="${key}-${index}" onclick="${select}(${index},event)"><strong>${moscowDate.format(time)}</strong><small>${moscowWeekday.format(time)}</small></button>`).join('');
- return `<div class="schedule-picker">${controls}<div class="schedule-days"${isNotes?'':' data-no-tab-swipe'} role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
+ return `<div class="schedule-picker">${controls}<div class="schedule-days" data-no-tab-swipe role="group" aria-label="${isNotes?'Заметки по дням':'День форума'}"${selected===undefined?' data-all-days':''}><span class="schedule-day-marker" style="--schedule-day:${selected??0}" aria-hidden="true"></span>${buttons}</div></div>`;
 }
 const byNoteRecency=(a,b)=>b.updatedAt-a.updatedAt||b.ts-a.ts;
 function activeNotesDay(entries){
@@ -1070,10 +1069,10 @@ function emptyNotes(day){
 }
 
 const normalizeNoteSearch=text=>text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е');
-function buildNotesCatalog(){
+function buildNotesCatalog(dayOverride,query=noteSearch){
  const entries=noteEntries();
- const day=activeNotesDay(entries);
- const terms=normalizeNoteSearch(noteSearch).trim().split(/\s+/).filter(Boolean);
+ const day=dayOverride??activeNotesDay(entries);
+ const terms=normalizeNoteSearch(query).trim().split(/\s+/).filter(Boolean);
  const searching=terms.length>0;
  const matches=searching ? entries.filter(note=>{
   const text=normalizeNoteSearch([note.title,note.sp,note.text].join(' '));
@@ -1234,7 +1233,7 @@ const V={
   <h2>Дилерская зона</h2><div class="cd">${(S.forum?.dealers||D.dealers).length ? (S.forum?.dealers||D.dealers).map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join('<br>') : '<span class="m">Список магазинов появится здесь.</span>'}</div>
   <h2>Ссылки</h2><div class="cd">${(S.forum?.links||D.links).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`).join('<br>')}</div>
   <button class="cd row" type="button" aria-label="Организаторы: вход по шести нажатиям" onclick="sec()"><span class="av ph">UCM</span><span class="b"><strong>United Club of Magicians</strong><br><small>Пироговская наб., 5/2, Санкт-Петербург</small></span></button>
- <p class="app-version">v144</p></div></details></section>`;
+ <p class="app-version">v145</p></div></details></section>`;
  },
  prog(contents){
   const saved=scheduleView==='saved';
@@ -1274,7 +1273,7 @@ const V={
   ${forumDayPicker(result.searching?undefined:result.day,true)}
   </div>
   <p class="notes-search-status" role="status">${esc(result.status)}</p>
-  <div class="notes-results">${result.markup}</div>
+  <div class="notes-results"><div class="day-page">${result.markup}</div></div>
  </div>
  <details class="cd note-tools"><summary>Экспорт и резервная копия</summary>
   <section class="export-group" data-note-export-group${exportHidden} aria-label="Текст заметок">
@@ -1297,18 +1296,14 @@ function updateForumDay(marker,index){
  buttons.forEach((button,day)=>button.setAttribute('aria-pressed',String(day===index)));
  if(index!==undefined)marker.style.setProperty('--schedule-day',index);
 }
-function animateDayChange(content,marker,direction){
- if(!direction || !content?.animate || reduceMotion())return;
- const easing=getComputedStyle(marker).getPropertyValue('--nav-ease').trim();
- content.getAnimations().forEach(animation=>animation.cancel());
- content.animate(
-  [{opacity:.72,transform:`translate3d(${direction*12}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],
-  {duration:230,easing}
- );
-}
 const dayDeck=window.IFMScheduleDeck?.({
  view:$('#v'),scroller:$('#app-scroll'),count:forumDays.length,
  current:activeScheduleDay,markup:scheduleContent,select:selectDay
+});
+const notesDeck=window.IFMScheduleDeck?.({
+ view:$('#v'),scroller:$('#app-scroll'),count:forumDays.length,
+ strip:'.notes-catalog .schedule-days',contentSelector:'.notes-results',
+ current:()=>activeNotesDay(noteEntries()),markup:index=>buildNotesCatalog(index,'').markup,select:selectNotesDay
 });
 function selectDay(index,event,velocity=0){
  if(!Number.isInteger(index) || !forumDays[index])return;
@@ -1328,17 +1323,21 @@ function selectDay(index,event,velocity=0){
  }
  saveResume();
 }
-function selectNotesDay(index,event){
- if(!Number.isInteger(index) || !forumDays[index])return;
- const direction=Math.sign(index-activeNotesDay(noteEntries()));
+function selectNotesDay(index,event,velocity=0){
+ if(!Number.isInteger(index)||!forumDays[index])return;
+ const from=activeNotesDay(noteEntries());
+ if(index===from&&!noteSearch)return;
  notesDay=index;
- if(!direction&&!noteSearch)return;
  noteSearch='';
- render();
- const content=$('#v .notes-results');
  const marker=$('#v .notes-catalog .schedule-day-marker');
- if(event?.detail===0)marker?.getAnimations?.().forEach(motion=>motion.finish());
- else if(marker)animateDayChange(content,marker,direction);
+ if(index!==from && marker && notesDeck){
+  const catalog=buildNotesCatalog(index,'');
+  $('#v #note-search').value='';
+  $('#v .notes-search-status').textContent='';
+  updateForumDay(marker,index);
+  notesDeck.show(from,index,catalog.markup,event,velocity);
+  lastViewMarkup=V.notes(catalog);
+ }else render();
 }
 function searchNotes(value){
  if(noteSearch===value)return;
@@ -1377,9 +1376,11 @@ function refreshSchedule(content,markup,active){
  $('#v').dispatchEvent(new Event('ifm:schedule-refresh'));
 }
 function refreshNotesCatalog(view,content,catalog,active){
+ notesDeck?.reset();
  const focused=content.contains(active)?active.dataset.openNote:null;
- if(content.innerHTML!==catalog.markup){
-  content.innerHTML=catalog.markup;
+ const page=content.querySelector('.day-page');
+ if(page.innerHTML!==catalog.markup){
+  page.innerHTML=catalog.markup;
   if(focused){
    const row=content.querySelector(`[data-open-note=${JSON.stringify(focused)}]`);
    (row||view.querySelector('#note-search'))?.focus({preventScroll:true});
@@ -1431,6 +1432,7 @@ function showScheduleView(view,event){
 }
 function commitTab(t,prepared){
  if(tab==="prog")dayDeck?.reset();
+ if(tab==="notes")notesDeck?.reset();
  if(t!==tab){
   const tabHadFocus=document.activeElement?.closest?.("#nv");
   const welcome=$("#install-welcome");

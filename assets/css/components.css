@@ -66,7 +66,9 @@
 :is(#sh,.sheet-mist-source) .pr { padding-top:8px; margin-top:8px; }
 .app-update,.program-status { padding:16px; gap:8px; }
 .toast { padding:16px; }
-.launch-skip { min-height:48px; padding-inline:16px; }
+.launch-skip {min-height:48px;padding-inline:16px;touch-action:manipulation}
+.launch-skip:active {background:#32243f}
+.launch-skip:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
 .install-header { gap:8px; margin-bottom:24px; }
 .install-preview { gap:8px; padding-top:8px; }
 .game-tile { min-height:48px; padding:16px; }
@@ -238,6 +240,8 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 :is(#v,.app-view) .home-view .now-intro:not(:has(p)) { margin:0; padding:0; }
 :is(#v,.app-view) .home-view .ann { margin-block-start:24px; }
 .schedule-view,.notes-view,.news-view { padding-block-start:24px; }
+/* Use the same initial sticky position in the swipe preview and the padded live scroller. */
+.notes-view {padding-block-start:max(24px,env(safe-area-inset-top,0px))}
 :is(#v,.app-view) > .view-title + .cd { margin-block-start:24px; }
 @media(prefers-reduced-motion:reduce) {
   .ifm-card > .ticket-rim::before { animation:none; transform:translate(-50%,-50%); }
@@ -434,10 +438,10 @@ html:not(.rim-suspended) body:not(.tab-moving):not(.sheet-moving):not(.loading)
 .portrait-layer-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
 /* A schedule has no permanent side previews. Clip both pages to the
    viewport below the date strip until the selected list takes over. */
-.schedule-view .schedule-days {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-.schedule-view .schedule-day-marker {transition:none}
-.schedule-content.schedule-turning {position:relative;overflow:hidden;isolation:isolate;overflow-anchor:none}
-.schedule-content .day-page {display:flow-root;transform:translateZ(0)}
+:is(.schedule-view,.notes-catalog) .schedule-days {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+:is(.schedule-view,.notes-catalog) .schedule-day-marker {transition:none}
+:is(.schedule-content,.notes-results).schedule-turning {position:relative;overflow:hidden;isolation:isolate;overflow-anchor:none}
+:is(.schedule-content,.notes-results) .day-page {display:flow-root;transform:translateZ(0)}
 .schedule-turn-page {position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .schedule-turn-page[data-scrolled]::after {content:"";display:block;height:100vh}
 

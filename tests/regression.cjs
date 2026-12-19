@@ -467,7 +467,7 @@ async function planFixture(state={},day=0){
 }
 test('plan rejects conflicts, preserves other dates and publishes without a live cue or news',async()=>{
  const {ctx,s,api,base,rows}=await planFixture({live:{a1:{delay:15},b1:{delay:20}},events:{a1:{...data.events[0],desc:'Описание'}}});
- Object.assign(rows[0],{start:600,end:660});
+ Object.assign(rows[0],{start:600,end:660,clearShift:true});
  assert.throws(()=>api.apply(s,base,rows),/Пересечение/);
  assert.equal(s.live.a1.delay,15);
  Object.assign(rows[1],{start:540,end:585});
@@ -494,4 +494,21 @@ test('plan handles global shift once, allows cancelled overlap and rejects a sta
  api.apply(s,base,rows);
  assert.equal(s.off.a2,true);assert.equal(s.shift,15);
  assert.deepEqual(times(ctx,['a1']),[['a1','10:00','',null]]);
+});
+
+test('rename and remove an individual schedule shift without erasing history or neighbours',async()=>{
+ const {s,api,base,rows}=await planFixture({shift:5,live:{a1:{start:'09:15',delay:3,started:1800382500000,ended:1800388800000},a2:{delay:8},b1:{delay:4}}});
+ rows[0].title='  Новое название  ';
+ api.apply(s,base,rows);
+ assert.equal(s.events.a1.title,'Новое название');assert.equal(s.events.a1.id,'a1');
+ assert.equal(s.live.a1.delay,3);assert.equal(s.live.a2.delay,8);assert.equal(s.live.b1.delay,4);
+ const second=api.getDay(s,0),edit=second.rows.map(r=>({...r}));
+ assert.equal(edit[0].ownShift,true);
+ edit[0].clearShift=true;
+ api.apply(s,second,edit);
+ assert.deepEqual(JSON.parse(JSON.stringify(s.live.a1)),{started:1800382500000,ended:1800388800000});
+ assert.equal(s.live.a2.delay,8);assert.equal(s.live.b1.delay,4);assert.equal(s.shift,5);
+ const next=api.getDay(s,0);
+ assert.equal(next.rows[0].ownShift,false);
+ next.rows[0].title='  ';assert.throws(()=>api.apply(s,next,next.rows),/название/);
 });

@@ -145,8 +145,8 @@
     const haze = (direction, p) => translate(-direction * 6 * depthAt(p)) + ' scale(' + (1 + .04 * depthAt(p)) + ')';
     function pagePose(state, p, next) {
       const x = state.direction * state.width * ((next ? 1 : 0) - p);
-      const schedule = (next ? state.target : tabs[state.index]) === 'prog';
-      return translate(x) + (schedule ? '' : ' scale(' + (1 - .015 * depthAt(p)) + ')');
+      const pinned = ['prog','notes'].includes(next ? state.target : tabs[state.index]);
+      return translate(x) + (pinned ? '' : ' scale(' + (1 - .015 * depthAt(p)) + ')');
     }
 
     function paint(state, offset) {
