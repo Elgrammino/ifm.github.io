@@ -1,3 +1,4 @@
+import {duration,finale,silkState,makeFinalSilk} from './mur-finale.mjs';
 // Source pixels and pivots match mur-ataev.js before its 1/2 raster scale.
 const R=Math.PI/180;
 const AX=.56, SOLE=161, W=192;
@@ -13,8 +14,10 @@ export function aimPoint(at, view, goal) {
   const {s,e,w}=FAR, dx=x-s[0],dy=y-s[1], distance=Math.max(1,Math.hypot(dx,dy));
   const l1=Math.hypot(e[0]-s[0],e[1]-s[1]),l2=Math.hypot(w[0]-e[0],w[1]-e[1]);
   // Leave enough space for the paw before the target, if it is close by.
-  const reach=clamp(distance-46,l1*.9,l1+l2-2);
-  const facing=angle(dx,dy);
+  // Keep the indicating wrist outside the coat/head silhouette even for
+  // almost vertical targets. The index itself still aims at the exact goal.
+  const reach=clamp(distance-46,53,l1+l2-2);
+  const facing=clamp(angle(dx,dy),-55*R,55*R);
   const a=facing+Math.acos(clamp((l1*l1+reach*reach-l2*l2)/(2*l1*reach),-1,1));
   const elbow=[s[0]+l1*Math.cos(a),s[1]+l1*Math.sin(a)];
   const wrist=[s[0]+reach*Math.cos(facing),s[1]+reach*Math.sin(facing)];
@@ -26,6 +29,19 @@ export function aimPoint(at, view, goal) {
     farShoulder:degrees(a-a0),farElbow:degrees(b-a-(b0-a0)),farWrist:degrees(ray-b+b0-Math.PI/2),
     wrist:world(...wrist),tip:world(wrist[0]+.82*44*Math.cos(ray),wrist[1]+.82*44*Math.sin(ray))
   };
+}
+// Leave a clear lane to the target on the indicating side. Both alternatives
+// respect the screen edge and preserve the original stance when it has room.
+export function pointingStand(base, goal, width) {
+  if(!goal)return {...base,face:1};
+  const margin=Math.min(width/2,base.w*.29+6);
+  const gap=base.w*.40;
+  const left=clamp(Math.min(base.x,goal.x-gap),margin,width-margin);
+  const right=clamp(Math.max(base.x,goal.x+gap),margin,width-margin);
+  const candidates=[{x:left,face:1},{x:right,face:-1}];
+  const cost=c=>Math.abs(c.x-base.x)+6*Math.max(0,gap-(goal.x-c.x)*c.face);
+  const chosen=cost(candidates[0])<=cost(candidates[1])?candidates[0]:candidates[1];
+  return {...base,...chosen};
 }
 export function createMurStage() {
   const sprite=document.createElement('canvas');
@@ -98,17 +114,17 @@ export function createMurStage() {
     mode='guide';kind=stance;target=node;
     sprite.style.clipPath='none';
     cancelAnimationFrame(frame);
-    const destination=()=>stance==='greet'?center():stand(stance==='sheet'||stance==='right');
-    let from=current||destination(),initial=pose;
-    const base=destination(),firstGoal=goalFor(node);
-    let face=firstGoal&&firstGoal.x<base.x-8?-1:1;
+    const destination=goal=>pointingStand(stance==='greet'?center():stand(stance==='sheet'||stance==='right'),goal,innerWidth);
+    const firstGoal=goalFor(node),base=destination(firstGoal);
+    let from=current||base,initial=pose;
+    let face=base.face;
     let oldView=view,started=performance.now(), turning=oldView!==face;
     refresh=()=>tick(performance.now());
     function tick(now){
-      const goal=goalFor(target), dest=destination();
-      if(goal&&Math.abs(goal.x-dest.x)>14&&Math.sign(goal.x-dest.x)!==face){
+      const goal=goalFor(target), dest=destination(goal);
+      if(goal&&dest.face!==face){
         from=current||dest;initial=pose;
-        face=Math.sign(goal.x-dest.x);oldView=view;started=now;turning=true;
+        face=dest.face;oldView=view;started=now;turning=true;
       }
       const p=reduced.matches?1:phase(now-started,0,460);
       const at=between(from,dest,ease(p));
@@ -189,120 +205,35 @@ export function createMurStage() {
     removeEventListener('scroll',reflow,true);
     reduced.removeEventListener('change',motionChanged);
     document.body.classList.add('mur-ending');
-    const from=current,initial=pose,at=center(),w=at.w,oldView=view;
-    const cloth=makeSilk();
-    const pocket={nearShoulder:-10,nearElbow:-96,head:10,gazeY:1};
-    const toss={nearShoulder:60,nearElbow:67,head:-12,gazeY:-1};
-    const hold={nearShoulder:28,nearElbow:12};
-    await animate(750,p=>draw(between(from,at,ease(p)),MurAtaev.mix(initial,pocket,step(p,.36,1)),turn(oldView,1,p)));
-    await animate(600,p=>{
-      draw(at,MurAtaev.mix(pocket,hold,ease(p)));
-      cloth.show(paw(),w*.23*p,w*.31*p,p*4);
-    });
-    await animate(300,p=>{
-      draw(at,MurAtaev.mix(hold,toss,ease(p)));
-      cloth.show(paw(),w*(.23+.14*p),w*.31,4+p*2);
-    });
-    const release=paw();
-    const ground={x:at.x-w*.19,y:at.y-w*.055};
-    await animate(1490,p=>{
-      const open=step(p,0,.35),fall=step(p,.76,1);
-      const x=mix(release.x,at.x,open)-w*.19*fall;
-      const y=mix(release.y,ground.y,p*p)-w*.5*4*p*(1-p);
-      draw(at,MurAtaev.mix(toss,{head:10,gazeY:1},step(p,.22,.85)));
-      cloth.show({x,y},w*(.37+.41*open-.47*fall),w*(.31+.68*open-.93*fall),6+p*7);
-    });
-    const puzzled={head:-11,nearEar:-15,farEar:-9,mouth:.22};
-    await animate(1180,p=>{
-      draw(at,{...MurAtaev.mix({head:10,gazeY:1},puzzled,step(p,.12,.48)),
-        blink:Math.sin(Math.PI*phase(p,.52,.66))**2});
-    });
-    const bend={spine:-35,head:13,gazeY:1,nearShoulder:35,nearKnee:32,farKnee:34};
-    await animate(900,p=>{
-      const down=step(p,0,.46),up=step(p,.5,1);
-      const crouch=down*(1-up);
-      sprite.style.clipPath=`inset(0 0 ${w*(15/192+.15*crouch)}px)`;
-      draw({...at,y:at.y+w*.15*crouch},MurAtaev.mix(MurAtaev.mix(puzzled,bend,down),hold,up));
-      cloth.show(betweenPoint(ground,paw(),up),w*(.31-.14*up),w*(.06+.21*up),13+up*2);
-    });
-    sprite.style.clipPath='none';
-    const snap={...hold,farShoulder:-58,farElbow:-58,head:-6,gazeX:1};
-    await animate(480,p=>{
-      draw(at,{...MurAtaev.mix(hold,snap,ease(p)),farWrist:38-70*step(p,.76,.9)});
-      cloth.show(paw(),w*.17,w*.27,15);
-    });
-    const origin=paw(true);
-    const geometry=IFMParticles.introGeometry(innerWidth,innerHeight);
-    const stars=Array.from({length:geometry.arcs},(_,i)=>{
-      const star=document.createElement('span');
-      star.className='mur-star';star.textContent='✦';
-      star.setAttribute('aria-hidden','true');
-      document.body.append(star);
-      const a=geometry.startAngle+2*Math.PI*i/geometry.arcs;
-      return {star,x:geometry.cx+geometry.r*Math.cos(a),y:geometry.cy+geometry.r*Math.sin(a)};
-    });
-    await animate(1580,p=>{
-      const walk=step(p,.1,.95),stride=Math.sin(9*Math.PI*walk);
-      draw({...at,x:mix(at.x,-w*.58,walk),y:at.y-6*Math.abs(stride)},
-        {...MurAtaev.mix(snap,{...hold,head:-8,gazeX:-1},step(p,0,.3)),nearHip:21*stride,farHip:-21*stride},turn(1,-1,step(p,.06,.29)));
-      cloth.show(paw(),w*.17,w*.27,15+walk*14);
-      stars.forEach(({star,x,y},i)=>{
-        const travel=step(p,.06,1);
-        const pt=betweenPoint(origin,{x,y},travel);
-        pt.x+=(i?1:-1)*innerWidth*.14*Math.sin(Math.PI*travel);
-        pt.y-=innerHeight*.17*Math.sin(Math.PI*travel);
-        star.style.transform=`translate3d(${pt.x}px,${pt.y}px,0) rotate(${travel*360}deg) scale(${1.5-1.25*travel})`;
+    const silk=makeFinalSilk();
+    try{
+      // A brief scene cut motivates re-entry from screen left. At no point
+      // does the old tour pose slide or warp across the stage.
+      const last=sprite.style.opacity||'1';
+      await animate(150,p=>{sprite.style.opacity=String((1-p)*Number(last));});
+      sprite.style.removeProperty('opacity');
+      sprite.style.clipPath='none';
+      await animate(duration*1000,p=>{
+        const t=p*duration;
+        const responsive=Math.min(innerWidth*1.52,innerHeight*.92,740);
+        // Keep authored pixels the same size as the cloth grid. At phone
+        // densities snap to whole physical pixels when that fits the shot.
+        const dpr=window.devicePixelRatio||1;
+        const whole=W*Math.max(1,Math.round(responsive*dpr/W))/dpr;
+        const w=Math.abs(whole/responsive-1)<.075?whole:responsive;
+        const at={x:innerWidth*.51,y:innerHeight*.88,w};
+        const start=-w*.26,q=finale(t,(at.x-start)/w);
+        const u=w/W, stageRight=(innerWidth-at.x)/u, bottom=(innerHeight-at.y)/u;
+        if(!q.hidden){
+          const gazeToAudience=step(t,1.56,2.1)*(1-step(t,3.2,3.82));
+          draw({...at,x:mix(start,at.x,q.travel),y:at.y+u*q.rootY},
+            {...q.pose,finalLook:1,friendly:gazeToAudience*.8});
+        }else sprite.hidden=true;
+        silk.show(silkState(t,q.pose,stageRight,bottom),at);
       });
-    });
-    cloth.remove();sprite.remove();
-    stars.forEach(({star})=>star.remove());
-  }
-  return {launchFrame,point,pullNav,farewell};
-}
-function betweenPoint(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};}
-
-// Indexed pixel art. Each column drapes independently as the silk opens.
-function makeSilk(){
-  const canvas=document.createElement('canvas');
-  canvas.className='mur-fabric';
-  canvas.width=96;canvas.height=96;
-  canvas.setAttribute('aria-hidden','true');
-  document.body.append(canvas);
-  const c=canvas.getContext('2d');
-  const silk=['#381237','#5b1944','#8d204a','#b72c52','#df465e','#ff8073'];
-  function show({x,y},width,height,t){
-    canvas.style.width=width+'px';
-    canvas.style.height=height+'px';
-    canvas.style.transform=`translate3d(${x-width/2}px,${y}px,0)`;
-    c.clearRect(0,0,96,96);
-    for(let i=1;i<95;i++){
-      const u=i/95,edge=Math.abs(2*u-1);
-      const wave=Math.sin(u*19+t);
-      const top=Math.round(edge**1.7*14+4+wave*3+5*u);
-      const hem=Math.round(89+wave*4-10*edge+2*Math.cos(u*11-t));
-      const fold=Math.cos(u*19+t+.6)+.45*Math.sin(u*37+t);
-      const shade=Math.round((fold+1.5)*1.62);
-      const line=(y,h,color)=>{c.fillStyle=color;c.fillRect(i,y,1,h);};
-      line(top,hem-top,'#130d20');
-      if(i<3||i>92)continue;
-      line(top+2,hem-top-4,silk[shade]);
-      if(shade>1)line(hem-19,15,silk[shade-1]);
-      if(shade<5)line(top+7,4,silk[shade+1]);
-      const trim=shade>2?'#ffda80':'#c37a39';
-      line(top+4,2,trim);line(hem-7,2,trim);
-      line(hem-11,1,'#ffb759');
-      if(i===5||i===90)line(top+4,hem-top-10,trim);
-      const dx=Math.abs(i-48);
-      for(const mid of [23,73]){
-        const d=Math.abs(i-mid);
-        if(d<5)line(48-(5-d),2*(5-d),trim);
-      }
-      if(dx<15){
-        const r=Math.round(18*(1-dx/15)**3)+1;
-        line(47-r,2*r,trim);
-        if(dx<6)line(47-r/2,r,'#fff4c2');
-      }
+    }finally{
+      silk.remove();sprite.remove();
     }
   }
-  return {show,remove:()=>canvas.remove()};
+  return {launchFrame,point,pullNav,farewell};
 }

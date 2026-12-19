@@ -9,8 +9,8 @@
   const W=192, H=176, RAD=Math.PI/180;
   const neutral=Object.freeze({
     x:0, y:0, spine:0, breath:0, head:0, neck:0, nearEar:0, farEar:0,
-    blink:0, gazeX:0, gazeY:0, mouth:0,
-    nearShoulder:0, nearElbow:0, nearWrist:0, farShoulder:0, farElbow:0, farWrist:0, pointNear:0, pointFar:0,
+    blink:0, gazeX:0, gazeY:0, mouth:0, finalLook:0, friendly:0,
+    nearShoulder:0, nearElbow:0, nearWrist:0, farShoulder:0, farElbow:0, farWrist:0, pointNear:0, pointFar:0, openNear:0,
     nearHip:0, nearKnee:0, nearAnkle:0, farHip:0, farKnee:0, farAnkle:0,
     tailBase:0, tailBend:0, tailTip:0
   });
@@ -53,6 +53,16 @@
   const bytes=new Uint8ClampedArray(rgb.length*4);
   rgb.forEach((s,i)=>bytes.set([parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4),16),255],4*i));
   const colour=new Uint32Array(bytes.buffer);
+  // Close-up palette: fewer tiny highlights and fixed hue ramps for fabric,
+  // braid and fur. The ordinary guide keeps its original exact palette.
+  const finalBytes=new Uint8ClampedArray(bytes);
+  const closeUp=['100c17','191726','242036','34314a','48445e','605975','6f6782',
+    '542e20','8b522b','be7b38','daa34c','f4cb76',
+    '442025','742e20','a94a23','ce672b','ef8b3c','f7aa53','ffcb73',
+    'ffe4aa','fff2cb','902f45','d76d62','f38f7c','f4b994',
+    '285238','7fbc59','b7df83'];
+  closeUp.forEach((s,i)=>finalBytes.set([0,2,4].map(j=>parseInt(s.slice(j,j+2),16)),4*i));
+  const finalColour=new Uint32Array(finalBytes.buffer);
   function create(canvas,{scale=1}={}){
     const zoom=Number.isFinite(scale)?clamp(Math.round(scale),1,6):1;
     const width=W*zoom,height=H*zoom;
@@ -79,7 +89,7 @@
       }
     }
     // Similarity transform: [cos*scale, sin*scale, x, y]. Pivot stays in rest coordinates.
-    let a,b,tx,ty;
+    let a,b,tx,ty,palette=colour;
     function pivot(x,y,degrees,fn,dx=0,dy=0){
       const A=a,B=b,X=tx,Y=ty,angle=degrees*RAD,c=Math.cos(angle),s=Math.sin(angle);
       a=A*c-B*s; b=A*s+B*c;
@@ -91,7 +101,7 @@
     // Even/odd scan conversion at logical pixel centres. No antialiased edge colours.
     const xs=new Float64Array(256), ys=new Float64Array(256), cuts=[];
     function poly(c,v,edge){
-      const n=v.length/2,col=colour[c];
+      const n=v.length/2,col=palette[c];
       let lo=H,hi=-1;
       for(let i=0;i<n;i++){
         const x=v[2*i],y=v[2*i+1];
@@ -110,7 +120,7 @@
           if(r>l)buffer.fill(col,y*W+l,y*W+r);
         }
       }
-      if(edge!==undefined) for(let i=0,j=n-1;i<n;j=i++) line(xs[j],ys[j],xs[i],ys[i],colour[edge]);
+      if(edge!==undefined) for(let i=0,j=n-1;i<n;j=i++) line(xs[j],ys[j],xs[i],ys[i],palette[edge]);
     }
     function line(x,y,r,s,col){
       if(!Number.isFinite(x+y+r+s))return;
@@ -129,7 +139,7 @@
       let x,y;
       for(let i=0;i<v.length;i+=2){
         const r=v[i]*a-v[i+1]*b+tx,s=v[i]*b+v[i+1]*a+ty;
-        if(i)line(x,y,r,s,colour[c]);else px(Math.round(r),Math.round(s),colour[c]);
+        if(i)line(x,y,r,s,palette[c]);else px(Math.round(r),Math.round(s),palette[c]);
         x=r;y=s;
       }
     }
@@ -330,6 +340,23 @@
       line(fur1,-12,13,-9,17,-5,18);
       line(fur6,-8,6,-4,5,0,6);
     }
+    // One connected waving hand, drawn from the existing cuff. The thumb and
+    // finger gaps open with the wrist; no floating or overlaid finger sprite.
+    function wavePaw(amount){
+      // Three grouped toes plus a thumb make a compact feline silhouette.
+      // Keep a minimum two-source-pixel notch at upper toes, not white speckle.
+      const xy=(...v)=>v.map((q,i)=>i%2?205+q*(.74+.26*amount):155+q*(.76+.24*amount));
+      F(fur3,...xy(-9,-2,7,-4,12,1,16,6,20,10,20,14,17,17,12,15,
+        12,24,9,28,5,28,2,24,1,31,-3,34,-8,32,-10,28,-12,30,-16,28,
+        -18,23,-16,13,-15,4));
+      P(fur4,...xy(-12,1,6,-2,12,5,16,10,14,14,9,12,9,23,6,26,3,22,
+        0,25,-1,30,-5,31,-9,24,-13,27,-15,22,-14,11));
+      P(fur5,...xy(-12,6,-7,4,0,6,4,10,4,16,0,22,-6,21,-12,18,-14,13));
+      P(peach,...xy(-9,8,-3,6,4,8,7,12,5,16,-1,18,-8,16,-10,12));
+      P(salmon,...xy(-8,12,-4,10,4,11,4,14,-1,16,-7,15));
+      L(fur1,...xy(8,12,10,16,9,20));
+      L(fur6,...xy(-11,6,-8,4,-4,4));L(fur6,...xy(-8,25,-7,28,-4,29));
+    }
     function arm(p,near){
       const k=near?'near':'far';
       pivot(near?150:209,141,p[k+'Shoulder'],()=>{
@@ -365,6 +392,7 @@
             L(rust,128,171,130,186,135,197);L(light,136,172,140,171);L(gold,129,175,130,184);
             pivot(155,205,p.nearWrist,()=>{
               if(p.pointNear>.04)pointingPaw(true,clamp(p.pointNear,0,1));
+              else if(p.openNear>.08)wavePaw(clamp(p.openNear,0,1));
               else nearFist();
             });
             F(deep,132,200,138,193,149,189,161,188,166,192,170,206,161,202,149,204,140,209,135,214);
@@ -421,7 +449,7 @@
       const o=1-p.blink, dx=Math.round(3*p.gazeX),dy=Math.round(2*p.gazeY);
       // The eye aperture itself clips each moving iris, including mid-blink.
       function almond(x,y,w,h,slant,center,far) {
-        const col=colour[ink];
+        const col=palette[ink];
         const maxX=Math.ceil(w*.52),maxY=Math.ceil(h*.55+Math.abs(slant)*.6+2);
         const midX=Math.round(a*x-b*y+tx),midY=Math.round(b*x+a*y+ty);
         const d=a*a+b*b;
@@ -437,22 +465,39 @@
             const r=(u-center-dx*(far?.6:1))/(far?6:9);
             const z=(q-h*.33-dy)/(far?7:9);
             const m=r*r+z*z;
-            c=colour[m>1?white:m>.82?green:m<.18||Math.abs(r)<.28?ink:z>.33?lime:z>.02?leaf:green];
-            if(Math.abs(r+.25)<.18&&Math.abs(z-.06)<.15)c=colour[white];
+            c=palette[m>1?white:m>.82?green:m<.18||Math.abs(r)<.28?ink:z>.33?lime:z>.02?leaf:green];
+            if(Math.abs(r+.25)<.18&&Math.abs(z-.06)<.15)c=palette[white];
           }
           px(i,row,c);
         }
       }
-      almond(180,92,25,8.5,11,15,false);
-      almond(219,104,14,7,-7,7,true);
-      L(fur0,177,89,187,93,198,100,206,102,209,99);
-      L(ink,179,91,188,94,198,100,206,103);
-      L(fur0,217,101,220,103,233,96,235,93);
+      const warm=Math.max(0,Math.min(1,p.friendly));
+      almond(180,92-warm,25,8.5+2.1*warm,11-3.2*warm,15,false);
+      almond(219,104-warm,14,7+1.25*warm,-7+1.7*warm,7,true);
+      L(fur0,177,89-2*warm,187,93-2*warm,198,100-4*warm,206,102-3*warm,209,99);
+      L(ink,179,91-warm,188,94-warm,198,100-3*warm,206,103-3*warm);
+      L(fur0,217,101-2*warm,220,103-2*warm,233,96-warm,235,93);
       if(o>.72){L(cream,191,106,197,107);L(fur6,221,109,225,108);}
     }
-    function hair(){
+    function hair(p){
       // A sweep of broad copper locks, wider at the left of the crown.
       F(fur1,177,39,193,37,187,34,202,36,199,33,214,35,226,39,236,47,233,48,242,55,245,67,242,79,238,84,237,75,231,71,217,75,220,72,208,75,194,66);
+      if(p.finalLook){
+        // Three broad copper ribbons, one upper-front light. Same outer
+        // forelock; no alternating one-pixel highlight/outline staircases.
+        P(fur3,182,41,194,37,206,38,219,43,229,50,239,55,242,65,237,72,
+          229,66,216,66,205,70,194,62,185,54);
+        P(fur0,187,47,197,47,207,52,215,53,224,53,238,58,242,63,230,60,
+          215,59,208,61,198,58);
+        P(fur4,186,42,197,39,206,41,216,47,223,52,214,50,201,45,190,45);
+        P(fur6,193,41,201,40,209,43,216,48,207,45,199,43);
+        P(fur4,207,37,220,39,232,46,238,53,226,48,218,43,211,42);
+        P(fur5,213,38,221,40,229,44,222,42,216,41);
+        P(fur4,199,56,211,53,225,54,236,58,241,65,229,61,216,60,205,63);
+        P(fur5,206,56,216,55,224,56,215,57,207,60);
+        P(fur4,211,67,221,62,230,62,241,67,239,71,232,67,225,67,215,70);
+        return;
+      }
       P(fur3,181,40,200,39,194,36,210,39,205,35,224,40,237,52,222,48,226,54,240,54,243,66,235,61,232,61,233,66,217,65,202,68,192,60);
       P(fur0,184,43,204,44,196,40,211,45,203,38,222,48,216,40,229,47,232,53,238,54,243,61,229,56,208,52,214,57,201,57,210,62,196,60);
       P(fur4,185,39,204,40,216,47,199,44);
@@ -513,18 +558,20 @@
         P(fur0,192,118,204,123,213,119,209,123+jaw,199,123+jaw);
         L(rose,201,122+jaw,207,122+jaw);
       }
-      L(fur0,192,117,198,121,204,123,211,121,213,117,218,120,222,116);
+      const smile=p.friendly;
+      L(fur0,192,117-2*smile,198,121,204,123,211,121,213,117,218,120,222,116-2*smile);
       L(white,199,125+jaw*.4,205,125+jaw*.4);L(fur6,185,118,194,125);
       L(white,147,92,162,97,181,107);L(cream,150,102,165,105,178,110);
       L(fur6,157,110,167,110,174,113);
       L(fur0,151,109,161,110);L(cream,228,111,235,108);
       L(fur2,146,85,154,83,166,86);L(fur1,148,77,159,73,170,75);
       L(fur1,175,88,181,90);L(cream,186,87,193,90);
-      hair();
+      hair(p);
     }
 
     function renderPose(values={}){
       const p=pose(values);
+      palette=p.finalLook?finalColour:colour;
       buffer.fill(0);
       output.fill(0);
       a=.5;b=0;tx=16;ty=8;

@@ -35,3 +35,25 @@ test('the drawn fingertip points to real control centers in either facing',async
     }
   }
 });
+
+test('pointing shifts to a clear side and keeps palm and index outside the face and coat',async()=>{
+  const {aimPoint,pointingStand}=await import('../assets/onboarding/mur-stage.mjs');
+  for(const [w,h] of [[320,568],[390,844],[430,932],[844,390]]){
+    const size=Math.min(w*.66,h*.32,310);
+    for(const bx of [.30,.76])for(const tx of [.1,.3,.5,.74,.9])for(const ty of [.05,.25,.5,.75,.95]){
+      const base={x:w*bx,y:h-56,w:size},goal={x:w*tx,y:h*ty};
+      const at=pointingStand(base,goal,w),p=aimPoint(at,at.face,goal);
+      const sourceX=q=>(q.x-at.x)*384/(size*at.face)+2*(.56*192-16);
+      assert.ok(sourceX(p.wrist)>248,'palm is behind the torso');
+      assert.ok(sourceX(p.tip)>248,'index is hidden by the head');
+      assert.ok(p.tip.x>=0&&p.tip.x<=w,'index is clipped by the screen');
+      const dx=p.tip.x-p.wrist.x,dy=p.tip.y-p.wrist.y;
+      const gx=goal.x-p.wrist.x,gy=goal.y-p.wrist.y;
+      assert.ok(Math.abs(dx*gy-dy*gx)/Math.hypot(dx,dy)<.01,'pointing ray misses target');
+      assert.ok(dx*gx+dy*gy>0,'paw points away from target');
+    }
+    const home=pointingStand({x:w*.76,y:h-56,w:size},{x:w*.1,y:h-25},w);
+    assert.equal(home.face,-1);
+    assert.ok(home.x>=w*.65);
+  }
+});
