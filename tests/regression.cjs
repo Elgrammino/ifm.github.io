@@ -18,7 +18,7 @@ test('partial state and invalid event input recover',()=>{
 });
 function app(response,values={},serviceWorker,options={}){
  const classes=new Set(['loading']);
- const elements=Object.fromEntries(['#v','#nv','#sh','#sheet-backdrop','#splash','#app-scroll','#install','#install-ios','#install-android','#demo-notice','#resume-offer','#resume-label'].map(k=>[k,{innerHTML:'',style:{},scrollTop:k==='#app-scroll'?120:0,classList:{add(n){this.value=n}},setAttribute(){},remove(){this.removed=true}}]));
+ const elements=Object.fromEntries(['#v','#nv','#sh','#sheet-backdrop','#splash','#app-scroll','#install','#install-ios','#install-android','#install-desktop','#demo-notice','#resume-offer','#resume-label'].map(k=>[k,{innerHTML:'',style:{},scrollTop:k==='#app-scroll'?120:0,classList:{add(n){this.value=n}},setAttribute(){},remove(){this.removed=true}}]));
  const ctx={URL,window:{scrollY:120,innerWidth:390,listeners:{},addEventListener(k,fn){this.listeners[k]=fn}},history:{pushState(){},back(){}},IFM:api,IFM_REMOTE:()=>({ready:false}),localStorage:backend(values),location:{pathname:'/ifm.github.io/',href:'https://example.com/ifm.github.io/'+(options.search||'')},document:{querySelector:k=>elements[k],querySelectorAll:()=>options.navButtons||[],createElement:()=>({setAttribute(){},remove(){},classList:{add(){}}}),body:{style:{},classList:{contains:n=>classes.has(n),add:n=>classes.add(n),remove:n=>classes.delete(n)},append(){}},addEventListener(){}},navigator:{serviceWorker,...options.navigator},fetch:async()=>response,setTimeout(fn,delay){(ctx.timers??=[]).push({fn,delay});return ctx.timers.length},setInterval:()=>0,clearTimeout(id){if(ctx.timers?.[id-1])ctx.timers[id-1].cancelled=true},scrollTo(x,y){ctx.lastScroll=[x,y]},console};
  const sheet=elements['#sh'];sheet.listeners={};sheet.clientWidth=390;sheet.addEventListener=(name,fn)=>sheet.listeners[name]=fn;sheet.setPointerCapture=()=>{};
  vm.createContext(ctx);vm.runInContext(script,ctx);return {ctx,elements};
@@ -187,6 +187,9 @@ test('QR shows platform-appropriate installation and the installed app opens hom
  const android=app(response,{},undefined,{navigator:{userAgent:'Android'}});
  assert.equal(android.elements['#install-ios'].hidden,true);
  assert.equal(android.elements['#install-android'].hidden,false);
+ const desktop=app(response,{},undefined,{navigator:{userAgent:'Mozilla Windows'}});
+ assert.equal(desktop.elements['#install-desktop'].hidden,false);
+ assert.equal(desktop.elements['#install-android'].hidden,true);
  const installed=app(response,{},undefined,{navigator:{standalone:true}});
  assert.equal(installed.ctx.document.body.classList.contains('install-view'),false);
  await flush();assert.match(installed.elements['#v'].innerHTML,/<h1>Сейчас<\/h1>/);

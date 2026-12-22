@@ -406,7 +406,19 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
  min-width:0;position:relative;z-index:2;
  font-size:clamp(1.58rem,6vw,2.35rem);letter-spacing:-.033em;line-height:1.12;text-wrap:balance;
 }
-.install-copy{position:relative;z-index:2;max-width:420px}
+.install-copy{position:relative;z-index:2;max-width:420px;width:100%}
+.install-mur-speech{position:relative;background:#251830;border:2px solid #e5ba7b;border-radius:22px;padding:13px 15px 15px;color:#fff9ef;box-shadow:0 5px 0 #120b1e,0 12px 30px #09060f75}
+.install-mur-speech::after{content:"";position:absolute;bottom:-10px;left:45%;width:16px;height:16px;background:#251830;border-right:2px solid #e5ba7b;border-bottom:2px solid #e5ba7b;transform:rotate(45deg)}
+.install-mur-intro{margin:0 0 11px;font-size:.94rem;line-height:1.4;font-weight:550}
+.install-mur-intro strong{display:block;color:var(--gold);font-size:.77rem;letter-spacing:.025em;margin-bottom:3px}
+#install-mur-stage{height:clamp(128px,24svh,204px);width:100%;pointer-events:none}
+.install-mur-actor{position:fixed;top:0;left:0;z-index:4;pointer-events:none;height:auto;image-rendering:pixelated;will-change:transform}
+.install-mur-actor[hidden],#install-mur-stage[hidden]{display:none}
+.install-no-mur .install-mur-speech::after{display:none}
+.install-acting .install-mur-speech{opacity:0}
+.install-revealed .install-mur-speech{opacity:1;transition:opacity 360ms var(--ease-out)}
+@media(max-height:580px){#install-mur-stage{height:128px}.install-mur-speech{padding:10px 12px 12px}.install-mur-intro{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.install-revealed .install-mur-speech{transition:none}}
 .install-mask{display:block;overflow:hidden}
 .install-mask>span{display:block}
 .install-instructions ol{display:grid;gap:var(--space-2);margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
@@ -419,17 +431,21 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .install-preview:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #install-badge{position:absolute;inset:0 auto auto 0;width:100%;transform-origin:0 0;pointer-events:none}
 .install-acting #install-badge::before,.install-acting #install-badge::after{visibility:hidden}
-#install-portal{position:fixed;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
-#install-portal[hidden]{display:none}
-#install-portal path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.portal-glow{stroke-width:9;opacity:.12}
-.portal-trail{stroke-width:4;opacity:.31}
-.portal-core,.portal-point{stroke-width:1.5}
 .install-acting .install-mask>span{transform:translateY(70%);opacity:0}
 .install-acting .install-instructions li::before,.install-acting .install-preview{opacity:0}
 .install-instructions li:nth-child(1){--guide-delay:65ms}
 .install-instructions li:nth-child(2){--guide-delay:130ms}
 .install-instructions li:nth-child(3){--guide-delay:195ms}
+.install-instructions li:nth-child(4){--guide-delay:260ms}
+.install-help{margin:0;padding:0;font-size:.77rem;line-height:1.45;color:#d9c9e6}
+.install-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+.install-help p{margin:0 0 4px}
+#install-desktop>p{margin:0;line-height:1.45;font-size:.92rem}
+@media(max-height:720px) and (orientation:portrait){
+ .install-screen{--install-logo-size:clamp(72px,min(26vw,14svh),108px)}
+ #install-mur-stage{height:clamp(112px,21svh,148px)}
+}
+@media(max-width:360px){.install-mur-speech{padding:10px 12px}.install-instructions ol{gap:6px}.install-mur-intro{margin-bottom:7px}}
 .install-revealed .install-mask>span{animation:install-rise 420ms var(--ease-out) var(--guide-delay,0ms) both}
 .install-revealed .install-instructions li::before{animation:install-copy-in var(--motion-ui) var(--ease-out) var(--guide-delay,0ms) both}
 .install-revealed .install-preview{animation:install-copy-in var(--motion-slide) var(--ease-out) 300ms both}
@@ -482,7 +498,7 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 @keyframes install-copy-in{from{opacity:0}to{opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
 @media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
-@media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}#install-portal{display:none}}
+@media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}}
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
 </style><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/onboarding/guide.css"></head><body class="loading">
 <div class="ifm-atmosphere tw:fixed tw:inset-0 tw:-z-10 tw:overflow-hidden tw:pointer-events-none" aria-hidden="true">
@@ -495,34 +511,31 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
   <h1 id="install-title"><span class="install-mask"><span>МФИ на экран «Домой»</span></span></h1>
  </header>
  <div class="install-copy">
-  <div id="install-ios" class="install-instructions">
-   <ol aria-label="Установка в Safari">
-    <li class="install-mask"><span><strong>Нажми на три точки <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="currentColor"><circle cx="5" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/></g></svg></span> внизу справа</strong></span></li>
-    <li class="install-mask"><span>Нажми <strong>«Поделиться»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5H5.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H13M10 12V2.5m-3 3 3-3 3 3"/></g></svg></span></span></li>
-    <li class="install-mask"><span>Пролистай немного вниз и нажми <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M7 10h6m-3-3v6"/></g></svg></span> <strong>«Добавить на экран „Домой“»</strong></span></li>
-   </ol>
+  <div class="install-mur-speech">
+   <p class="install-mur-intro"><strong>Мур Атаев</strong>Привет! Давай установим МФИ.</p>
+   <div id="install-ios" class="install-instructions" hidden>
+    <ol aria-label="Установка в Safari">
+     <li class="install-mask"><span>В Safari нажми <strong>«Поделиться»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5H5.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H13M10 12V2.5m-3 3 3-3 3 3"/></g></svg></span> (может быть в меню <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="currentColor"><circle cx="5" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/></g></svg></span>).</span></li>
+     <li class="install-mask"><span>Прокрути и нажми <strong>«На экран „Домой“»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M7 10h6m-3-3v6"/></g></svg></span>.</span></li>
+     <li class="install-mask"><span>Включи <strong>«Открыть как веб-приложение»</strong> (если есть).</span></li>
+     <li class="install-mask"><span>Нажми <strong>«Добавить»</strong>. Открой МФИ с экрана «Домой».</span></li>
+    </ol>
+   </div>
+   <div id="install-android" class="install-instructions" hidden>
+    <ol aria-label="Установка в Chrome">
+     <li class="install-mask"><span>Открой страницу в Chrome и нажми меню ⋮.</span></li>
+     <li class="install-mask"><span>Выбери <strong>«Установить и создать ярлык» → «Установить»</strong> (или «Установить приложение»).</span></li>
+     <li class="install-mask"><span>Подтверди установку и открой МФИ с главного экрана.</span></li>
+    </ol>
+   </div>
+   <div id="install-desktop" class="install-instructions" hidden>
+    <p>Открой программу прямо в браузере. В Chrome также можно установить её через меню браузера: «Транслировать, сохранить, поделиться» → «Установить страницу как приложение».</p>
+   </div>
   </div>
-  <div id="install-android" class="install-instructions">
-   <ol aria-label="Установка в Chrome">
-    <li class="install-mask"><span>В Chrome открой меню ⋮</span></li>
-    <li class="install-mask"><span>Выбери «Установить приложение» или «Добавить на главный экран».</span></li>
-    <li class="install-mask"><span>Подтверди установку.</span></li>
-   </ol>
-  </div>
-  <a class="install-preview" href="?app=1">Открыть программу в браузере <span aria-hidden="true">↗</span></a>
+  <div id="install-mur-stage" aria-hidden="true"></div>
+  <a class="install-preview" href="?app=1">Открыть программу в браузере <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
+    <details id="install-help-ios" class="install-help" hidden><summary>Не получается?</summary><p>Открой ссылку в Safari. Если пункта «На экран „Домой“» нет, прокрути меню «Поделиться» до конца и выбери «Редактировать действия».</p></details>
  </div>
- <svg id="install-portal" class="tw:pointer-events-none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" hidden>
-  <defs>
-   <linearGradient id="install-spectrum" gradientUnits="userSpaceOnUse"><stop stop-color="#a6fa49"/><stop offset=".46" stop-color="#fff1a6"/><stop offset="1" stop-color="#b575ff"/></linearGradient>
-   <linearGradient id="install-core-spectrum" gradientUnits="userSpaceOnUse"><stop stop-color="#e9ffae"/><stop offset=".48" stop-color="#fff2c2"/><stop offset="1" stop-color="#f4dcff"/></linearGradient>
-  </defs>
-  <g class="portal-strokes">
-   <path class="portal-glow" stroke="url(#install-spectrum)"/>
-   <path class="portal-trail" stroke="url(#install-spectrum)"/>
-   <path class="portal-core" stroke="url(#install-core-spectrum)"/>
-  </g>
-  <path class="portal-point" stroke="#f4dcff"/>
- </svg>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
 <a class="skip" href="#v">К содержимому</a>
@@ -605,85 +618,38 @@ if(typeof ResizeObserver === "function") {
 }
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function stageInstallPortal(screen){
- const svg=screen.querySelector('#install-portal');
  const logo=screen.querySelector('#install-badge');
  const dock=screen.querySelector('#install-dock');
- const strokes=svg.querySelector('.portal-strokes');
- const core=svg.querySelector('.portal-core');
- const tip=svg.querySelector('.portal-point');
- const rim=svg.querySelector('#install-spectrum');
- const hot=svg.querySelector('#install-core-spectrum');
  const particles=window.IFMParticles?.introGeometry ? window.IFMParticles : null;
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const phase=(now,from,to)=>Math.max(0,Math.min(1,(now-from)/(to-from)));
  const glide=t=>(1-Math.cos(Math.PI*t))/2;
  const out=t=>1-(1-t)**3;
  const mix=(a,b,t)=>a+(b-a)*t;
- const TAU=Math.PI*2;
- const opens=900, leaves=1450, docks=2260, aims=2710, ends=3200;
- const samples=88;
+ const opens=900, leaves=1450, docks=2260, ends=3200;
  let frame=0, start, running=false, geometry;
+ let mur, lastT=0, completed=null;
+ // Load the shared code rig only on the browser/QR installation page.
+ import('./assets/onboarding/mur-install.mjs').then(({createInstallMur})=>{
+  mur=createInstallMur(screen);
+  if(completed!==null)mur.finish(completed);
+  else if(geometry)mur.play(lastT,geometry);
+ }).catch(()=>{
+  screen.classList.add('install-no-mur');
+  screen.querySelector('#install-mur-stage').hidden=true;
+ });
 
- particles?.guideColors(rim,hot);
-
- function layout(){
+ function measure(){
   const viewport=window.visualViewport;
-  const fullWidth=window.innerWidth,fullHeight=window.innerHeight;
   const unzoomed=viewport?.scale===1;
   const left=unzoomed?viewport.offsetLeft:0;
   const top=unzoomed?viewport.offsetTop:0;
-  const width=unzoomed?viewport.width:fullWidth;
-  const height=unzoomed?viewport.height:fullHeight;
+  const width=unzoomed?viewport.width:window.innerWidth;
+  const height=unzoomed?viewport.height:window.innerHeight;
   const anchor=dock.getBoundingClientRect();
   const intro=particles?.introGeometry(width,height);
-  const native=screen.classList.contains('install-iphone') && fullWidth<=560 && fullHeight>fullWidth && unzoomed;
-  svg.toggleAttribute('hidden',!native);
-  const box=native?svg.getBoundingClientRect():null;
-  const x=left+width-Math.min(64,Math.max(43,width*.135));
-  const y=top+height-9;
-  const arrow=[[x-53,y-79],[x-13,y-101],[x,y-58],[x,y]];
-  return { ...intro, cx:left+(intro?.cx??width/2), cy:top+(intro?.cy??height/2), anchor, box, native, arrow };
- }
-
- function guidePath(g){
-  if(!g.native)return;
-  const points=g.arrow.map(([x,y])=>[x-g.box.left,y-g.box.top]);
-  const coords=point=>point.map(value=>value.toFixed(2)).join(',');
-  const [a,b,c,d]=points;
-  const path='M'+coords(a)+'C'+[b,c,d].map(coords).join(' ');
-  for(const stroke of strokes.children)stroke.setAttribute('d',path);
-  tip.setAttribute('d','M'+coords([d[0]-5,d[1]-8.5])+'L'+coords(d)+'L'+coords([d[0]+5,d[1]-8.5]));
-  for(const gradient of [rim,hot]){
-   for(const [key,value] of [['x1',a[0]],['y1',a[1]],['x2',d[0]],['y2',d[1]]])gradient.setAttribute(key,value);
-  }
- }
-
- function unroll(g,morph){
-  const [a,b,c,d]=g.arrow;
-  const radius=mix(g.r,26,morph);
-  const x=mix(g.cx,(a[0]+d[0])/2,morph);
-  const y=mix(g.cy,(a[1]+d[1])/2,morph);
-  const sweep=TAU*(1-.53*morph);
-  return Array.from({length:samples+1},(_,index)=>{
-   const u=index/samples,v=1-u;
-   const angle=g.startAngle+u*sweep-.35*morph;
-   const bezier=axis=>a[axis]*v**3+3*b[axis]*u*v*v+3*c[axis]*u*u*v+d[axis]*u**3;
-   return [mix(x+radius*Math.cos(angle),bezier(0),morph),
-    mix(y+radius*Math.sin(angle),bezier(1),morph)];
-  });
- }
-
- function paintGuide(opacity){
-  strokes.style.opacity=String(opacity);
-  tip.style.opacity=String(opacity);
- }
-
- function measure(){
-  // Measure in the same fixed coordinate space as the canvas, then prepare the
-  // final SVG once per viewport change. Its path is never rebuilt during playback.
-  geometry=layout();
-  guidePath(geometry);
-  if(!running)particles?.dock(logo,false,geometry.anchor.width);
+  geometry={...intro,cx:left+(intro?.cx??width/2),cy:top+(intro?.cy??height/2),anchor};
+  if(!running)particles?.dock(logo,false,anchor.width);
  }
 
  function finish(animated=false){
@@ -695,11 +661,10 @@ function stageInstallPortal(screen){
   logo.style.removeProperty('opacity');
   if(!animated)screen.classList.remove('install-revealed');
   screen.classList.remove('install-acting');
-  screen.classList.add('install-aimed');
-  paintGuide(1);
   particles?.portal(null);
   particles?.dock(logo,true,geometry.anchor.width);
-  if(animated && geometry.native && !motion.matches)particles?.guide(core,980);
+  completed=animated;
+  mur?.finish(animated);
  }
 
  function tick(now){
@@ -710,23 +675,22 @@ function stageInstallPortal(screen){
   const closed=out(phase(t,0,opens));
   const emerge=phase(t,opens,opens+440);
   const travel=glide(phase(t,leaves,docks));
-  const morph=glide(phase(t,leaves,aims));
   const ring=glide(phase(t,docks,ends));
-  const arrowOpacity=glide(phase(t,aims-160,aims+120));
-  const rearGlow=1-glide(phase(t,leaves+160,docks+80));
-  const opacity=Math.min(1,closed*5)*(g.native?1-arrowOpacity:rearGlow);
+  // The portal stays a circle while Mur emerges; it contracts behind him
+  // instead of morphing into the former arrow.
+  const exit=glide(phase(t,1850,2510));
+  const opacity=Math.min(1,closed*5)*(1-exit);
   const size=mix(g.markSize*(.9+.1*out(emerge)),g.anchor.width,travel);
   particles.positionMark(logo,mix(g.cx-g.anchor.left,g.anchor.width/2,travel),
    mix(g.cy-g.anchor.top,g.anchor.height/2,travel),size,g.markSize);
   logo.style.opacity=String(Math.sin(emerge*Math.PI/2));
-  if(t>=docks)screen.classList.add('install-revealed');
+  if(t>=2340)screen.classList.add('install-revealed');
   if(ring>0)particles.launchDock(logo,ring,g.anchor.width);
-  if(g.native)paintGuide(arrowOpacity);
   particles.portal(opacity>.003 ? {
-   ...g, progress:g.native?closed:closed*(1-glide(phase(t,leaves+30,docks))),
-   opacity, density:g.density*(1-.79*morph*morph),
-   morph:g.native?morph:0, trace:g.native&&morph>0?unroll(g,morph):null
+   ...g,r:g.r*(1-.82*exit),progress:closed,opacity,density:g.density*(1-.65*exit)
   } : null,now);
+  lastT=t;
+  mur?.play(t,g);
   if(t>=ends){finish(true);return}
   frame=requestAnimationFrame(tick);
  }
@@ -745,7 +709,6 @@ function stageInstallPortal(screen){
  if(!running){finish();return}
  screen.classList.add('install-acting');
  logo.style.opacity='0';
- paintGuide(0);
  frame=requestAnimationFrame(tick);
 }
 
@@ -791,8 +754,12 @@ if(installed) document.body.classList.add('installed');
 if(installScreen && !installed && !previewLecture && params.get('app')!=='1'){
  const ua=navigator.userAgent||'';
  const apple=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+ const desktop=!apple&&/Windows|Macintosh|X11/i.test(ua)&&!/Android|Mobile/i.test(ua);
  $('#install-ios').hidden=!apple;
- $('#install-android').hidden=apple;
+ $('#install-android').hidden=apple||desktop;
+ if($('#install-desktop'))$('#install-desktop').hidden=!desktop;
+ if($('#install-help-ios'))$('#install-help-ios').hidden=!apple;
+ if(desktop&&$('#install-title')?.querySelector)$('#install-title').querySelector('.install-mask>span').textContent='МФИ на компьютере';
  installScreen.hidden=false;
  document.body.classList.add('install-view');
  if(/iPhone|iPod/i.test(ua) && /Version\/.*Safari\//i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua))installScreen.classList.add('install-iphone');
