@@ -10,14 +10,29 @@ test('QR guide reuses original rig, gestures and portal, without arrow',()=>{
  assert.doesNotMatch(source,/id="install-portal"|portal-point|guidePath\(/);
  assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/mur-install\.mjs/);
 });
-test('actor visibly emerges, settles on the reserved guide stage',async()=>{
- const {portalActor}=await import('../assets/onboarding/mur-install.mjs');
- const g={cx:195,cy:350,r:120},dock={x:192,y:550,w:190};
+test('portal rim actually uncovers Mur from feet to head before travel',async()=>{
+ const {portalActor,INSTALL_PORTAL:T}=await import('../assets/onboarding/mur-install.mjs');
+ const g={cx:195,cy:350,r:120},dock={x:270,y:625,w:160};
  assert.equal(portalActor(1100,g,dock).visible,false);
- assert.equal(portalActor(1260,g,dock).visible,true);
- assert.ok(portalActor(1550,g,dock).cut>0);
- assert.equal(portalActor(1850,g,dock).cut,0);
- assert.deepEqual(portalActor(2340,g,dock).at,dock);
+ const first=portalActor(T.floor,g,dock);
+ const mid=portalActor((T.floor+T.scanEnd)/2,g,dock);
+ const revealed=portalActor(T.scanEnd,g,dock);
+ assert.equal(first.visible,true);assert.ok(first.cut>mid.cut&&mid.cut>0);
+ assert.equal(revealed.cut,0);
+ assert.deepEqual(first.at,revealed.at,'character is stationary during the complete scan');
+ assert.ok(first.portal.cy>mid.portal.cy&&mid.portal.cy>revealed.portal.cy);
+ assert.ok(Math.abs(first.portal.aspect-.22)<1e-8);
+ assert.equal(portalActor(T.gone,g,dock).portal.progress,0);
+ const landed=portalActor(T.land,g,dock).at;
+ for(const k of ['x','y','w'])assert.ok(Math.abs(landed[k]-dock[k])<1e-8);
+});
+test('cold rig and dropped frames cannot skip portal entrance',async()=>{
+ const {advanceInstallTime}=await import('../assets/onboarding/mur-install.mjs');
+ let at=0;
+ for(let i=0;i<100;i++)at=advanceInstallTime(at,100,false);
+ assert.equal(at,900);
+ assert.equal(advanceInstallTime(at,1500,true),964);
+ assert.equal(advanceInstallTime(at,16,true),916);
 });
 test('existing open paw waves before returning to exact pointing pose',async()=>{
  const {installPose}=await import('../assets/onboarding/mur-install.mjs');
@@ -68,12 +83,13 @@ test('native Safari guidance points beyond the web content toward the compact to
  }
 });
 
-test('install intro leaves controls available and supports immediate gesture cancellation',()=>{
- assert.match(source,/const approach=1500;/);
- assert.match(source,/const t=elapsed<approach\?elapsed\*lands\/approach:lands\+elapsed-approach;/);
+test('install intro is synchronized with rig and passive Safari scroll never skips it',()=>{
+ assert.match(source,/const t=lastT=mur\?mur.advanceInstallTime\(lastT,dt,true\):Math.min\(900,lastT\+dt\)/);
+ assert.match(source,/const portal=mur\?\.play\(t,g\)/);
+ assert.match(source,/screen.addEventListener\('scroll',measure/);
+ assert.doesNotMatch(source,/screen.addEventListener\('scroll',fastForward/);
+ assert.match(source,/if\(interactive\(e\)\)\{fastForward\(\);return\}/);
  assert.doesNotMatch(source,/\.install-acting[^{}]*\.install-preview\s*\{opacity:0/);
- for(const event of ['pointerdown','touchstart','wheel','scroll','focusin'])
-  assert.ok(source.includes("screen.addEventListener('"+event+"',fastForward"),event);
  assert.match(source,/prefers-reduced-motion: reduce/);
- assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/app-152/);
+ assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/app-153/);
 });

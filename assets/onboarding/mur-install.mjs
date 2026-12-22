@@ -87,12 +87,38 @@ export function installGeometry(rect,bubble,viewport,native){
   return {dock:{x,y:rect.bottom-6,w},goal};
 }
 
+// Same motion vocabulary as assets/js/launch.js: the circular portal
+// tilts toward the floor, then the horizontal rim scans the guest from shoes
+// to head. The image is clipped by that very rim, not by an unrelated timer.
+export const INSTALL_PORTAL={floor:1920,scanEnd:2660,gone:2860,move:2680,land:3440,end:3800};
+const glide=p=>(1-Math.cos(Math.PI*p))/2;
 export function portalActor(t,geometry,dock){
-  const {cx,cy,r}=geometry;
-  const start={x:cx+r*.16,y:cy+r*.59,w:Math.min(r*1.83,dock.w*1.45)};
-  const at=blend(start,dock,ease(phase(t,1690,2340)));
-  const reveal=ease(phase(t,1260,1850));
-  return {at,cut:(1-reveal)*at.w*H/W,visible:t>=1260};
+  const {cx,cy,r}=geometry,T=INSTALL_PORTAL;
+  const start={x:cx+r*.10,y:cy+r*.63,w:Math.min(r*1.83,dock.w*1.65)};
+  const tilt=glide(phase(t,1400,T.floor));
+  const scan=glide(phase(t,T.floor,T.scanEnd));
+  const travel=glide(phase(t,T.move,T.land));
+  const close=glide(phase(t,T.scanEnd,T.gone));
+  const rx=Math.min(r,start.w*.50),ry=rx*.22,edge=ry*.56;
+  const top=start.y-start.w*SOLE/W;
+  const ringY=mix(mix(cy,start.y+8,tilt),top-edge-4,scan);
+  const at=blend(start,dock,travel);
+  // A small vertical arc as in the tutorial's pullNav landing, with no
+  // separate character scaling or frame-rate-dependent jump.
+  at.y-=Math.sin(Math.PI*travel)*Math.min(15,start.w*.065);
+  const cut=t>=T.scanEnd?0:clamp(ringY+edge-top,0,start.w*H/W);
+  const opening=1-(1-phase(t,0,900))**3;
+  const portal={...geometry,cx:mix(cx,start.x,tilt),cy:ringY,
+    r:mix(r,rx,tilt),aspect:mix(1,ry/rx,tilt),
+    progress:opening*(1-close),opacity:Math.min(1,opening*5)*(1-close)};
+  return {at,cut,visible:t>=T.floor,travel,portal};
+}
+
+// Advance only painted time. A slow module/first cold load can leave the
+// ring open, but cannot consume the guest's entrance before the rig exists.
+export function advanceInstallTime(t,delta,ready){
+  const next=t+clamp(delta,0,64);
+  return ready?next:Math.min(900,next);
 }
 
 export function createInstallMur(screen){
@@ -126,15 +152,20 @@ export function createInstallMur(screen){
     cat.renderPose(pose);
   }
   function play(t,g){
-    if(settled||dead)return;
+    if(settled||dead)return null;
     geometry();
     const q=portalActor(t,g,dock);
-    if(!q.visible)return;
-    const p=ease(phase(t,1690,2340));
-    // Same neutral/head pose as the tutorial portal. Follow the portal motion
-    // into the stable dock, and let the existing wave begin when he lands.
-    const greet=installPose(Math.max(0,(t-2340)/1000),dock,goal);
-    draw(q.at,mixPose({head:-4,nearElbow:14},greet,p),q.cut);
+    if(q.visible){
+      const seconds=Math.max(0,(t-INSTALL_PORTAL.land)/1000);
+      const greet=installPose(seconds,dock,goal);
+      const values=mixPose({head:-4,nearElbow:14},greet,q.travel);
+      if(q.travel>0&&q.travel<1){
+        const hop=Math.sin(Math.PI*q.travel);
+        values.nearKnee=-13*hop;values.farKnee=9*hop;
+      }
+      draw(q.at,values,q.cut);
+    }
+    return q.portal;
   }
   function paint(now){
     if(dead||!settled||document.hidden)return;
@@ -159,7 +190,7 @@ export function createInstallMur(screen){
   }
   function finish(animated){
     if(dead)return;
-    if(!settled){settled=true;started=performance.now()-(animated?860:1800);}
+    if(!settled){settled=true;started=performance.now()-(animated?INSTALL_PORTAL.end-INSTALL_PORTAL.land:1800);}
     still=!animated;
     restart();
   }
@@ -203,5 +234,5 @@ export function createInstallMur(screen){
   // Preserve bfcache: hide animation when leaving, resume on restored page.
   addEventListener('pagehide',e=>{if(e.persisted)pause();else destroy();});
   addEventListener('pageshow',e=>{if(e.persisted)resume();});
-  return {play,finish};
+  return {play,finish,timeline:INSTALL_PORTAL,advanceInstallTime};
 }
