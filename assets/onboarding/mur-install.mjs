@@ -11,8 +11,49 @@ const ease=p=>p*p*(3-2*p);
 const mix=(a,b,p)=>a+(b-a)*p;
 const blend=(a,b,p)=>({x:mix(a.x,b.x,p),y:mix(a.y,b.y,p),w:mix(a.w,b.w,p)});
 
-// Use the greeting from the final tutorial sequence, then smoothly release
-// the open paw into the original two-bone pointing gesture.
+// The recurring encouragement is deliberately not a continuous wave. The
+// important pose is the readable point; anticipation and a short two-beat
+// open-paw beckon on the opposite side give it character without stealing
+// attention from the installation instructions.
+export const INSTALL_REMINDER={first:3.85,period:7.2,duration:1.75};
+const armAngles=['nearShoulder','nearElbow','nearWrist','farShoulder','farElbow','farWrist'];
+const shortest=d=>((d+180)%360+360)%360-180;
+function mixPose(a,b,f){
+  if(f<=0)return globalThis.MurAtaev.pose(a);
+  if(f>=1)return globalThis.MurAtaev.pose(b);
+  const p=globalThis.MurAtaev.mix(a,b,f);
+  for(const key of armAngles)p[key]=(a[key]||0)+shortest((b[key]||0)-(a[key]||0))*f;
+  return p;
+}
+function nearGreeting(t){
+  const p=finale(t).pose;
+  return {nearShoulder:p.nearShoulder,nearElbow:p.nearElbow,nearWrist:p.nearWrist,openNear:p.openNear};
+}
+const lift=nearGreeting(2.46),curl=nearGreeting(2.67),open=nearGreeting(2.85),curl2=nearGreeting(3.05);
+const nearKeys=(from,to,p)=>Object.fromEntries(['nearShoulder','nearElbow','nearWrist','openNear']
+  .map(k=>[k,mix(from[k]||0,(from[k]||0)+(k==='openNear'?(to[k]||0)-(from[k]||0):shortest((to[k]||0)-(from[k]||0))),p)]));
+function encouragement(seconds,point){
+  if(seconds<INSTALL_REMINDER.first)return point;
+  const t=(seconds-INSTALL_REMINDER.first)%INSTALL_REMINDER.period;
+  if(t>=INSTALL_REMINDER.duration)return point;
+  const anticipate={nearShoulder:-5,nearElbow:-30,nearWrist:8,openNear:0};
+  const keyframes=[[0,point],[.22,anticipate],[.56,lift],[.74,curl],
+    [.91,open],[1.10,curl2],[1.25,open],[1.47,lift],[INSTALL_REMINDER.duration,point]];
+  let i=1;
+  while(i<keyframes.length-1&&t>keyframes[i][0])i++;
+  const [a,A]=keyframes[i-1],[b,B]=keyframes[i];
+  const glance=ease(phase(t,0,.45))*(1-ease(phase(t,1.05,1.68)));
+  const nod=Math.sin(Math.PI*phase(t,.68,1.22))*glance;
+  // Retain the far-hand IK while the near hand moves. The coat is not mirrored
+  // or redrawn and the exact pointing line never disappears in the reminder.
+  return {...point,...nearKeys(A,B,ease(phase(t,a,b))),
+    head:mix(point.head,-7,glance)+5*nod,
+    gazeX:mix(point.gazeX,0,glance),gazeY:mix(point.gazeY,0,glance),
+    friendly:.72*glance,mouth:.22*nod,nearEar:point.nearEar+2*nod};
+}
+
+// Use the original greeting, then the original two-bone pointing gesture.
+// A browser-relative target is supplied by the guide, not by a fake Safari UI.
 export function installPose(seconds,at,goal,face=1,reduced=false){
   const idle=globalThis.MurAtaev.idle(reduced?0:seconds);
   const reach=aimPoint(at,face,goal);
@@ -21,10 +62,29 @@ export function installPose(seconds,at,goal,face=1,reduced=false){
     gazeY:clamp((goal.y-(at.y-at.w*.43))/60,-1,1),
     farShoulder:reach.farShoulder,farElbow:reach.farElbow,farWrist:reach.farWrist,pointFar:1,
     nearElbow:-20, mouth:0};
-  if(reduced||seconds>=1.8)return point;
+  if(reduced)return point;
+  if(seconds>=1.8)return encouragement(seconds,point);
   const greet=finale(2.12+phase(seconds,0,1.30)*1.17).pose;
   const waving={...idle,...greet,finalLook:0,friendly:.65};
-  return globalThis.MurAtaev.mix(waving,point,ease(phase(seconds,1.25,1.8)));
+  return mixPose(waving,point,ease(phase(seconds,1.25,1.8)));
+}
+
+// #install-mur-stage is a reserved lane (normally the right column beside
+// the browser link). Its bottom defines the planted feet so reflow and
+// scrolling keep the mascot aligned with the actual layout.
+export function installGeometry(rect,bubble,viewport,native){
+  const {left=0,top=0,width,height}=viewport;
+  const right=left+width,bottom=top+height;
+  // Safari's compact toolbar sits outside the DOM. Approximate its bottom-
+  // right ellipsis direction from the visible viewport; older Safari layouts
+  // can differ, so the real instructions still name the Share control.
+  const goal=native?{x:right-Math.min(64,Math.max(43,width*.135)),y:bottom+clamp(width*.10,28,44)}
+    :{x:Math.min(right-8,bubble.right),y:bubble.top+14};
+  const lane=rect.width<240;
+  const w=Math.min(rect.width*(lane?1:.6),rect.height*W/H,236);
+  const preferred=rect.left+rect.width*(lane?.48:.68);
+  const x=clamp(Math.min(preferred,goal.x-w*.37),rect.left+w*.32,rect.right-w*.25);
+  return {dock:{x,y:rect.bottom-6,w},goal};
 }
 
 export function portalActor(t,geometry,dock){
@@ -47,20 +107,16 @@ export function createInstallMur(screen){
   catch(error){canvas.remove();throw error;}
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0,settled=false,started=0,still=false,dead=false,lastPaint=-Infinity;
-  let dock,goal,observer;
+  let dock,goal,observer,pausedAt=null;
   function geometry(){
     const rect=stage.getBoundingClientRect();
     const bubble=screen.querySelector('.install-mur-speech').getBoundingClientRect();
     const viewport=window.visualViewport;
     const native=screen.classList.contains('install-iphone');
-    const w=Math.min(rect.width*.60,rect.height*W/H,236);
-    // Always stand in the reserved slot, leaving the full instructions visible.
-    dock={x:rect.left+rect.width*.49,y:rect.bottom-6,w};
-    // The existing portal arrow guides Safari's native menu. Other browsers
-    // use the actual top-right menu; point at its direction, not a fake button.
-    const bottom=(viewport?.offsetTop||0)+(viewport?.height||innerHeight);
-    const right=(viewport?.offsetLeft||0)+(viewport?.width||innerWidth);
-    goal=native?{x:right-Math.min(64,Math.max(43,(viewport?.width||innerWidth)*.135)),y:bottom-10}:{x:Math.min(right-8,bubble.right),y:bubble.top+14};
+    ({dock,goal}=installGeometry(rect,bubble,{
+      left:viewport?.offsetLeft||0,top:viewport?.offsetTop||0,
+      width:viewport?.width||innerWidth,height:viewport?.height||innerHeight
+    },native));
   }
   function draw(at,pose,cut=0){
     canvas.hidden=false;
@@ -78,7 +134,7 @@ export function createInstallMur(screen){
     // Same neutral/head pose as the tutorial portal. Follow the portal motion
     // into the stable dock, and let the existing wave begin when he lands.
     const greet=installPose(Math.max(0,(t-2340)/1000),dock,goal);
-    draw(q.at,globalThis.MurAtaev.mix({head:-4,nearElbow:14},greet,p),q.cut);
+    draw(q.at,mixPose({head:-4,nearElbow:14},greet,p),q.cut);
   }
   function paint(now){
     if(dead||!settled||document.hidden)return;
@@ -108,7 +164,16 @@ export function createInstallMur(screen){
     restart();
   }
   function reflow(){if(settled)paint(performance.now());}
-  function visibility(){if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;}else restart();}
+  function pause(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;
+    if(settled&&pausedAt===null)pausedAt=performance.now();
+  }
+  function resume(){
+    if(pausedAt!==null){started+=performance.now()-pausedAt;pausedAt=null;}
+    restart();
+  }
+  function visibility(){if(document.hidden)pause();else resume();}
   function motion(){restart();}
   function destroy(){
     dead=true;
@@ -136,7 +201,7 @@ export function createInstallMur(screen){
     observer.observe(screen.querySelector('.install-mur-speech'));
   }
   // Preserve bfcache: hide animation when leaving, resume on restored page.
-  addEventListener('pagehide',e=>{if(e.persisted){if(frame)cancelAnimationFrame(frame);frame=0;}else destroy();});
-  addEventListener('pageshow',e=>{if(e.persisted)restart();});
+  addEventListener('pagehide',e=>{if(e.persisted)pause();else destroy();});
+  addEventListener('pageshow',e=>{if(e.persisted)resume();});
   return {play,finish};
 }

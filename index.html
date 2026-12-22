@@ -389,66 +389,67 @@ button.speaker-card{display:grid;grid-template-rows:auto 1fr;min-width:0;width:1
 .install-screen{
  --install-ink:#f8f2ee;
  --install-muted:#bdb1c0;
- --install-logo-size:clamp(84px,32vw,144px);
- --install-logo-size:clamp(84px,min(32vw,18svh),144px);
+ --install-logo-size:clamp(72px,min(23vw,13svh),108px);
+ --install-logo-size:clamp(72px,min(23vw,13svh),108px);
  position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;
- justify-content:flex-start;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:620px;
+ justify-content:flex-start;min-height:100%;max-height:100%;overflow:auto;margin:0 auto;max-width:520px;
  padding:calc(var(--install-top) + 12px) max(22px,calc(env(safe-area-inset-right) + 20px))
- calc(env(safe-area-inset-bottom) + 42px) max(24px,calc(env(safe-area-inset-left) + 22px));
+ calc(env(safe-area-inset-bottom) + 12px) max(24px,calc(env(safe-area-inset-left) + 22px));
  color:var(--install-ink);
 }
 .install-screen[hidden],.install-view .tab-viewport,.install-view .splash,.install-view nav,.install-view .skip,.sheet-open .app-update{display:none}
 #install .app-update{position:relative;inset:auto;max-width:420px;margin-top:var(--space-2);flex:none}
 .installed #v,.installed #nv,.installed .demo-notice{transition:none}
-.install-header{display:flex;align-items:center;gap:clamp(8px,3vw,16px);margin-bottom:10px}
+.install-header{display:flex;align-items:center;gap:clamp(12px,4vw,20px);margin-bottom:18px;flex:none}
 #install-dock{position:relative;z-index:3;width:var(--install-logo-size);aspect-ratio:1;flex:none}
 .install-header h1{
  min-width:0;position:relative;z-index:2;
- font-size:clamp(1.58rem,6vw,2.35rem);letter-spacing:-.033em;line-height:1.12;text-wrap:balance;
+ font-size:clamp(1.4rem,5.6vw,2.15rem);letter-spacing:-.025em;line-height:1.15;text-wrap:balance;margin:0;
 }
-.install-copy{position:relative;z-index:2;max-width:420px;width:100%}
-.install-mur-speech{position:relative;background:#251830;border:2px solid #e5ba7b;border-radius:22px;padding:13px 15px 15px;color:#fff9ef;box-shadow:0 5px 0 #120b1e,0 12px 30px #09060f75}
-.install-mur-speech::after{content:"";position:absolute;bottom:-10px;left:45%;width:16px;height:16px;background:#251830;border-right:2px solid #e5ba7b;border-bottom:2px solid #e5ba7b;transform:rotate(45deg)}
-.install-mur-intro{margin:0 0 11px;font-size:.94rem;line-height:1.4;font-weight:550}
-.install-mur-intro strong{display:block;color:var(--gold);font-size:.77rem;letter-spacing:.025em;margin-bottom:3px}
-#install-mur-stage{height:clamp(128px,24svh,204px);width:100%;pointer-events:none}
+.install-copy{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;flex:1 0 auto;min-width:0}
+.install-mur-speech{position:relative;background:#22172d;border:1px solid #906f49;border-radius:20px;padding:16px;color:#fff9ef;box-shadow:0 8px 26px #09060f55}
+.install-mur-speech::after{content:"";position:absolute;bottom:-7px;right:22%;width:12px;height:12px;background:#22172d;border-right:1px solid #906f49;border-bottom:1px solid #906f49;transform:rotate(45deg)}
+.install-mur-intro{margin:0 0 12px;font-size:1rem;line-height:1.4;font-weight:550}
+.install-mur-intro strong{display:block;color:var(--gold);font-size:.78rem;letter-spacing:.025em;margin-bottom:4px}
+.install-footer{display:grid;grid-template-columns:minmax(0,1fr) clamp(128px,44%,170px);gap:12px;align-items:end;margin-top:auto;padding-top:12px;flex:none}
+.install-no-mur .install-footer{grid-template-columns:1fr}
+#install-mur-stage{grid-column:2;grid-row:1;height:clamp(120px,24svh,168px);width:100%;pointer-events:none}
 .install-mur-actor{position:fixed;top:0;left:0;z-index:4;pointer-events:none;height:auto;image-rendering:pixelated;will-change:transform}
 .install-mur-actor[hidden],#install-mur-stage[hidden]{display:none}
 .install-no-mur .install-mur-speech::after{display:none}
 .install-acting .install-mur-speech{opacity:0}
-.install-revealed .install-mur-speech{opacity:1;transition:opacity 360ms var(--ease-out)}
-@media(max-height:580px){#install-mur-stage{height:128px}.install-mur-speech{padding:10px 12px 12px}.install-mur-intro{margin-bottom:8px}}
+.install-revealed .install-mur-speech{opacity:1;transition:opacity 220ms var(--ease-out)}
+@media(max-height:580px){#install-mur-stage{height:120px}.install-mur-speech{padding:12px}.install-header{margin-bottom:12px}.install-mur-intro{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.install-revealed .install-mur-speech{transition:none}}
 .install-mask{display:block;overflow:hidden}
 .install-mask>span{display:block}
-.install-instructions ol{display:grid;gap:var(--space-2);margin:0 0 2px;padding:0;list-style:none;counter-reset:install}
-.install-instructions li{position:relative;counter-increment:install;padding-left:var(--space-5);font:600 .89rem/1.42 var(--font-body)}
-.install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:.18em;color:var(--gold);font:650 .68rem/1.5 var(--font-body)}
-.install-instructions li strong{font-size:1.02em}
+.install-instructions ol{display:grid;gap:0;margin:0;padding:0;list-style:none;counter-reset:install}
+.install-instructions li{position:relative;counter-increment:install;padding:7px 0 7px 28px;font:500 .9rem/1.45 var(--font-body);overflow-wrap:anywhere;border-top:1px solid #49374f}
+.install-instructions li:last-child{padding-bottom:0}
+.install-instructions li::before{content:counter(install,decimal-leading-zero);position:absolute;left:0;top:8px;color:var(--gold);font:650 .72rem/1.45 var(--font-body);font-variant-numeric:tabular-nums}
+.install-instructions li strong{font-weight:750;color:#fff9ef}
 .ios-glyph{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;vertical-align:-.32em;margin-inline:.1em;border-radius:5px;background:#2a2036;color:#f3e3bf;border:1px solid #6a4f86;line-height:0;flex:none}
 .ios-glyph svg{width:1em;height:1em;overflow:visible}
-.install-preview{display:inline-flex;align-items:flex-start;gap:7px;min-height:var(--target-touch);padding-top:7px;color:var(--gold);font-size:.79rem;line-height:1.35;text-underline-offset:4px}
-.install-preview:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.install-preview{grid-column:1;grid-row:1;display:flex;align-items:center;gap:6px;min-width:0;min-height:48px;padding:8px 0;color:var(--gold);font-size:.87rem;font-weight:650;line-height:1.35;text-underline-offset:4px;overflow-wrap:anywhere}
+.install-preview svg{flex:none}
+.install-preview:focus-visible,.install-help summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+@media (hover:hover){.install-preview:hover,.install-help summary:hover{color:#fff3dc}}
+.install-preview:active,.install-help summary:active{color:#fff9ef}
 #install-badge{position:absolute;inset:0 auto auto 0;width:100%;transform-origin:0 0;pointer-events:none}
 .install-acting #install-badge::before,.install-acting #install-badge::after{visibility:hidden}
-.install-acting .install-mask>span{transform:translateY(70%);opacity:0}
-.install-acting .install-instructions li::before,.install-acting .install-preview{opacity:0}
-.install-instructions li:nth-child(1){--guide-delay:65ms}
-.install-instructions li:nth-child(2){--guide-delay:130ms}
-.install-instructions li:nth-child(3){--guide-delay:195ms}
-.install-instructions li:nth-child(4){--guide-delay:260ms}
-.install-help{margin:0;padding:0;font-size:.77rem;line-height:1.45;color:#d9c9e6}
-.install-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
-.install-help p{margin:0 0 4px}
+/* Reveal the complete instruction as one readable surface; controls stay visible. */
+.install-acting:not(.install-revealed) #install-title .install-mask>span{opacity:0;transform:translateY(6px)}
+.install-acting:not(.install-revealed) .install-mur-actor{z-index:1}
+.install-help{margin:0;padding:0;font-size:.82rem;line-height:1.5;color:#d9c9e6}
+.install-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;width:max-content;max-width:100%}
+.install-help p{margin:0 0 4px;max-width:40ch}
 #install-desktop>p{margin:0;line-height:1.45;font-size:.92rem}
 @media(max-height:720px) and (orientation:portrait){
- .install-screen{--install-logo-size:clamp(72px,min(26vw,14svh),108px)}
- #install-mur-stage{height:clamp(112px,21svh,148px)}
+ .install-screen{--install-logo-size:clamp(68px,min(24vw,12svh),100px)}
+ #install-mur-stage{height:clamp(120px,21svh,148px)}
 }
-@media(max-width:360px){.install-mur-speech{padding:10px 12px}.install-instructions ol{gap:6px}.install-mur-intro{margin-bottom:7px}}
-.install-revealed .install-mask>span{animation:install-rise 420ms var(--ease-out) var(--guide-delay,0ms) both}
-.install-revealed .install-instructions li::before{animation:install-copy-in var(--motion-ui) var(--ease-out) var(--guide-delay,0ms) both}
-.install-revealed .install-preview{animation:install-copy-in var(--motion-slide) var(--ease-out) 300ms both}
+@media(max-width:360px){.install-mur-speech{padding:12px}.install-instructions li{padding-top:6px;padding-bottom:6px}.install-instructions li::before{top:7px}.install-mur-intro{margin-bottom:7px}.install-footer{gap:10px}}
+.install-revealed #install-title .install-mask>span{animation:install-rise 220ms var(--ease-out) both}
 .install-welcome{position:fixed;z-index:25;pointer-events:none;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);border-radius:14px;padding:13px 19px;text-align:center;color:#f8e8c9;background:#21142e;border:1px solid #8f6aaf;box-shadow:0 8px 45px #09050e88;font:650 1rem/1.35 var(--font-heading);animation:install-greeting 2600ms ease both}
 .install-welcome[hidden]{display:none}
 
@@ -494,12 +495,11 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
 .game-tile:active{transform:scale(.98)}
 .game-tile:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.game-tile:active{transform:none}}
-@keyframes install-rise{from{transform:translateY(70%);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes install-copy-in{from{opacity:0}to{opacity:1}}
+@keyframes install-rise{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes install-greeting{0%,100%{opacity:0}12%,85%{opacity:1}}
 @media (max-width:360px){.install-screen{padding-right:max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left))}.install-instructions li{padding-left:21px}}
 @media (orientation:landscape) and (max-height:520px){.install-screen{--install-logo-size:clamp(68px,18svh,84px)}}
-@media(prefers-reduced-motion:reduce){.install-revealed .install-mask>span,.install-revealed .install-instructions li::before,.install-revealed .install-preview{animation:none}}
+@media(prefers-reduced-motion:reduce){.install-revealed #install-title .install-mask>span{animation:none}}
 </style><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/onboarding/guide.css"></head><body class="loading">
 <div class="ifm-atmosphere tw:fixed tw:inset-0 tw:-z-10 tw:overflow-hidden tw:pointer-events-none" aria-hidden="true">
  <canvas id="ifm-mist" class="tw:block tw:size-full"></canvas>
@@ -512,12 +512,12 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
  </header>
  <div class="install-copy">
   <div class="install-mur-speech">
-   <p class="install-mur-intro"><strong>Мур Атаев</strong>Привет! Давай установим МФИ.</p>
+   <p class="install-mur-intro"><strong>Мур Атаев</strong>Привет! Установим МФИ.</p>
    <div id="install-ios" class="install-instructions" hidden>
     <ol aria-label="Установка в Safari">
-     <li class="install-mask"><span>В Safari нажми <strong>«Поделиться»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5H5.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H13M10 12V2.5m-3 3 3-3 3 3"/></g></svg></span> (может быть в меню <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="currentColor"><circle cx="5" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/></g></svg></span>).</span></li>
-     <li class="install-mask"><span>Прокрути и нажми <strong>«На экран „Домой“»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M7 10h6m-3-3v6"/></g></svg></span>.</span></li>
-     <li class="install-mask"><span>Включи <strong>«Открыть как веб-приложение»</strong> (если есть).</span></li>
+     <li class="install-mask"><span>В Safari нажми <strong>«Поделиться»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5H5.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H13M10 12V2.5m-3 3 3-3 3 3"/></g></svg></span> (или сначала меню с тремя точками <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="currentColor"><circle cx="5" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/></g></svg></span>).</span></li>
+     <li class="install-mask"><span>Выбери <strong>«На экран „Домой“»</strong> <span class="ios-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M7 10h6m-3-3v6"/></g></svg></span>.</span></li>
+     <li class="install-mask"><span>Включи <strong>«Открыть как веб-приложение»</strong>, если есть.</span></li>
      <li class="install-mask"><span>Нажми <strong>«Добавить»</strong>. Открой МФИ с экрана «Домой».</span></li>
     </ol>
    </div>
@@ -532,9 +532,11 @@ body:has(#games-overlay[open]) #app-scroll{overflow:hidden}
     <p>Открой программу прямо в браузере. В Chrome также можно установить её через меню браузера: «Транслировать, сохранить, поделиться» → «Установить страницу как приложение».</p>
    </div>
   </div>
-  <div id="install-mur-stage" aria-hidden="true"></div>
-  <a class="install-preview" href="?app=1">Открыть программу в браузере <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
-    <details id="install-help-ios" class="install-help" hidden><summary>Не получается?</summary><p>Открой ссылку в Safari. Если пункта «На экран „Домой“» нет, прокрути меню «Поделиться» до конца и выбери «Редактировать действия».</p></details>
+  <div class="install-footer">
+   <a class="install-preview" href="?app=1"><span>Открыть в браузере</span> <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
+   <div id="install-mur-stage" aria-hidden="true"></div>
+  </div>
+  <details id="install-help-ios" class="install-help" hidden><summary>Не получается?</summary><p>Открой ссылку в Safari. Если пункта «На экран „Домой“» нет, прокрути меню «Поделиться» до конца и выбери «Редактировать действия».</p></details>
  </div>
 </section>
 <div id="install-welcome" class="install-welcome" role="status" hidden>Теперь ты волшебник, Гарри</div>
@@ -626,7 +628,9 @@ function stageInstallPortal(screen){
  const glide=t=>(1-Math.cos(Math.PI*t))/2;
  const out=t=>1-(1-t)**3;
  const mix=(a,b,t)=>a+(b-a)*t;
- const opens=900, leaves=1450, docks=2260, ends=3200;
+ const opens=900, leaves=1450, docks=2260, lands=2340, ends=3200;
+ // Keep the portal choreography; shorten its noninteractive prelude only.
+ const approach=1500;
  let frame=0, start, running=false, geometry;
  let mur, lastT=0, completed=null;
  // Load the shared code rig only on the browser/QR installation page.
@@ -670,7 +674,9 @@ function stageInstallPortal(screen){
  function tick(now){
   frame=0;
   start??=now;
-  const t=now-start;
+  const elapsed=now-start;
+  // Preserve the character greeting at normal speed after landing.
+  const t=elapsed<approach?elapsed*lands/approach:lands+elapsed-approach;
   const g=geometry;
   const closed=out(phase(t,0,opens));
   const emerge=phase(t,opens,opens+440);
@@ -684,7 +690,7 @@ function stageInstallPortal(screen){
   particles.positionMark(logo,mix(g.cx-g.anchor.left,g.anchor.width/2,travel),
    mix(g.cy-g.anchor.top,g.anchor.height/2,travel),size,g.markSize);
   logo.style.opacity=String(Math.sin(emerge*Math.PI/2));
-  if(t>=2340)screen.classList.add('install-revealed');
+  if(t>=lands)screen.classList.add('install-revealed');
   if(ring>0)particles.launchDock(logo,ring,g.anchor.width);
   particles.portal(opacity>.003 ? {
    ...g,r:g.r*(1-.82*exit),progress:closed,opacity,density:g.density*(1-.65*exit)
@@ -702,6 +708,11 @@ function stageInstallPortal(screen){
  window.visualViewport?.addEventListener('scroll',measure,{passive:true});
  if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(dock);
  const fastForward=()=>{if(running)finish()};
+ // The introduction must never intercept the user's next action.
+ screen.addEventListener('pointerdown',fastForward,{passive:true,capture:true});
+ screen.addEventListener('touchstart',fastForward,{passive:true,capture:true});
+ screen.addEventListener('wheel',fastForward,{passive:true,capture:true});
+ screen.addEventListener('scroll',fastForward,{passive:true,capture:true});
  screen.addEventListener('focusin',fastForward);
  window.addEventListener('pagehide',fastForward);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)fastForward()});

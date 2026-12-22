@@ -31,3 +31,49 @@ test('existing open paw waves before returning to exact pointing pose',async()=>
  for(const k of ['farShoulder','farElbow','farWrist'])assert.equal(point[k],aim[k]);
  assert.equal(installPose(0,at,goal,1,true).pointFar,1);
 });
+test('recurring two-beat beckon preserves the indicating hand and settles to a long hold',async()=>{
+ const {installPose,INSTALL_REMINDER}=await import('../assets/onboarding/mur-install.mjs');
+ const {aimPoint}=await import('../assets/onboarding/mur-stage.mjs');
+ const at={x:254,y:570,w:150},goal={x:338,y:744};
+ const reach=aimPoint(at,1,goal);
+ for(let cycle=0;cycle<3;cycle++){
+  const t=INSTALL_REMINDER.first+cycle*INSTALL_REMINDER.period;
+  const samples=[.56,.74,.91,1.10,1.25].map(d=>installPose(t+d,at,goal));
+  assert.ok(samples.every(p=>p.openNear>.95),'inviting paw is open through both beats');
+  assert.ok(Math.abs(samples[1].nearWrist-samples[2].nearWrist)>25,'the wrist actually beckons');
+  for(let i=0;i<INSTALL_REMINDER.period;i+=.02){
+   const p=installPose(t+i,at,goal);
+   assert.equal(p.pointFar,1);
+   for(const k of ['farShoulder','farElbow','farWrist'])assert.equal(p[k],reach[k]);
+   if(i>=INSTALL_REMINDER.duration)assert.equal(p.openNear,0,'rest between gestures');
+  }
+  const staticPose=installPose(t+.74,at,goal,1,true);
+  assert.equal(staticPose.openNear,0);
+  assert.equal(staticPose.pointFar,1);
+ }
+});
+test('native Safari guidance points beyond the web content toward the compact toolbar and fits the reserved lower-right lane',async()=>{
+ const {installGeometry}=await import('../assets/onboarding/mur-install.mjs');
+ const {aimPoint}=await import('../assets/onboarding/mur-stage.mjs');
+ for(const [width,height] of [[320,568],[390,690],[430,820]]){
+  const rect={left:width*.56,right:width-24,width:width*.44-24,bottom:height-70,height:140};
+  const {dock,goal}=installGeometry(rect,{right:width-20,top:120},{width,height},true);
+  assert.ok(goal.x>width*.84&&goal.x<width*.89);
+  assert.ok(goal.y>=height+28&&goal.y<=height+44);
+  assert.ok(dock.x>width*.58);
+  assert.equal(dock.y,rect.bottom-6);
+  assert.ok(dock.x<goal.x);
+  const p=aimPoint(dock,1,goal);
+  assert.ok(p.tip.x<=width&&p.wrist.x<goal.x);
+ }
+});
+
+test('install intro leaves controls available and supports immediate gesture cancellation',()=>{
+ assert.match(source,/const approach=1500;/);
+ assert.match(source,/const t=elapsed<approach\?elapsed\*lands\/approach:lands\+elapsed-approach;/);
+ assert.doesNotMatch(source,/\.install-acting[^{}]*\.install-preview\s*\{opacity:0/);
+ for(const event of ['pointerdown','touchstart','wheel','scroll','focusin'])
+  assert.ok(source.includes("screen.addEventListener('"+event+"',fastForward"),event);
+ assert.match(source,/prefers-reduced-motion: reduce/);
+ assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/app-152/);
+});
