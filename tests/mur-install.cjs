@@ -91,5 +91,5 @@ test('install intro is synchronized with rig and passive Safari scroll never ski
  assert.match(source,/if\(interactive\(e\)\)\{fastForward\(\);return\}/);
  assert.doesNotMatch(source,/\.install-acting[^{}]*\.install-preview\s*\{opacity:0/);
  assert.match(source,/prefers-reduced-motion: reduce/);
- assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/app-153/);
+ assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),/app-154/);
 });
