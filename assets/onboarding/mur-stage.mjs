@@ -1,4 +1,4 @@
-import {duration,finale,silkState,makeFinalSilk} from './mur-finale.mjs';
+import {duration,finale,stepPose,hopPose,silkState,makeFinalSilk} from './mur-finale.mjs';
 // Source pixels and pivots match mur-ataev.js before its 1/2 raster scale.
 const R=Math.PI/180;
 const AX=.56, SOLE=161, W=192;
@@ -143,23 +143,31 @@ export function createMurStage() {
       if(goal){
         const dx=(goal.x-at.x)*face,dy=goal.y-(at.y-at.w*.43);
         const point=aimPoint(at,face,goal);
-        const reach=step(p,turning ? .49 : .03,1);
+        const start=turning ? .49 : .03;
+        const reach=step(p,start,1);
         values.head=mix(values.head,clamp(dy/15,-11,11),reach);
         values.gazeX=clamp(dx/75,-1,1)*reach;
         values.gazeY=clamp(dy/60,-1,1)*reach;
         for(const key of ['farShoulder','farElbow','farWrist']){
           const before=initial[key]||0;
+          const delay=key==='farShoulder' ? 0 : key==='farElbow' ? .065 : .12;
+          const follow=step(p,start+delay,1);
           values[key]=turning
-            ? (p<.5?mix(before,0,step(p,0,.47)):point[key]*reach)
-            : before+degrees((point[key]-before)*R)*reach;
+            ? (p<.5?mix(before,0,step(p,0,.47)):point[key]*follow)
+            : before+degrees((point[key]-before)*R)*follow;
         }
         values.pointFar=turning
           ? (p<.5?mix(initial.pointFar||0,0,step(p,0,.42)):reach)
           : mix(initial.pointFar||0,1,reach);
       }
-      const walking=Math.abs(from.x-at.x)>1&&p<1;
-      const cycle=Math.sin(4*Math.PI*p)*Math.sin(Math.PI*p);
-      if(walking){values.nearHip=cycle*20;values.farHip=-cycle*20;}
+      const dx=(dest.x-from.x)*face*2*W/at.w;
+      if(p<1 && (Math.abs(dx)>2||turning||Math.abs(dest.y-from.y)>2)){
+        const jump=turning||Math.abs(dx)>42||Math.abs(dest.y-from.y)>2;
+        const motion=jump?hopPose(p):stepPose(dx,p);
+        Object.assign(values,motion.pose);
+        at.y+=motion.rootY*at.w/W;
+        if(jump)at.y-=Math.sin(Math.PI*phase(p,.18,.81))*at.w*.067;
+      }
       draw(at,values,side);
       if(!reduced.matches)frame=requestAnimationFrame(tick);
     }
@@ -178,7 +186,7 @@ export function createMurStage() {
   async function pullNav(){
     mode='pull';
     const from=center(),to=stand(false),initial=pose;
-    const reach={head:14,spine:-18,nearShoulder:19,nearElbow:5,gazeY:1,nearKnee:12};
+    const reach={head:14,spine:-18,nearShoulder:19,nearElbow:5,gazeY:1,nearKnee:-12};
     await animate(1280,p=>{
       const bend=step(p,0,.32),lift=step(p,.32,.61),land=step(p,.54,.96);
       const at=between(from,to,land);
@@ -188,7 +196,11 @@ export function createMurStage() {
       const distance=(nav.offsetHeight+40)*(1-lift);
       const grip=floor()+distance-paw(false,values,at).y;
       at.y+=bend*grip*(1-land)-Math.sin(Math.PI*land)*to.w*.26;
-      draw(at,MurAtaev.mix(values,{},step(p,.7,1)));
+      const landing=hopPose(phase(p,.48,1));
+      at.y+=landing.rootY*at.w/W;
+      const body=MurAtaev.mix(values,{},step(p,.7,1));
+      for(const [joint,value] of Object.entries(landing.pose))body[joint]=mix(body[joint],value,step(p,.48,.60));
+      draw(at,body);
       nav.style.transform='translateY('+distance+'px)';
     });
     mode='guide';

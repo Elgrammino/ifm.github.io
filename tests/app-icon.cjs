@@ -21,6 +21,6 @@ test('Russian installed name and new icon paths are consistent and offline-cache
  }
  assert.ok(manifest.icons.some(i=>i.purpose==='maskable'&&i.sizes==='1024x1024'));
  assert.ok(manifest.icons.some(i=>i.purpose==='any'&&i.sizes==='512x512'));
- assert.match(sw,/app-154/);
+ assert.match(sw,/app-155/);
  assert.match(sw,/icon:new URL\('assets\/icons\/mfi-2027-192\.png'/);
 });

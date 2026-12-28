@@ -2,7 +2,7 @@
  * wave keyframes and pointing IK. No new sprites, no dependencies. */
 import './mur-ataev.js';
 import { aimPoint } from './mur-stage.mjs';
-import { finale } from './mur-finale.mjs';
+import { finale, hopPose } from './mur-finale.mjs';
 
 const W=192,H=176,AX=.56,SOLE=161;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -159,11 +159,9 @@ export function createInstallMur(screen){
       const seconds=Math.max(0,(t-INSTALL_PORTAL.land)/1000);
       const greet=installPose(seconds,dock,goal);
       const values=mixPose({head:-4,nearElbow:14},greet,q.travel);
-      if(q.travel>0&&q.travel<1){
-        const hop=Math.sin(Math.PI*q.travel);
-        values.nearKnee=-13*hop;values.farKnee=9*hop;
-      }
-      draw(q.at,values,q.cut);
+      const landing=hopPose(q.travel);
+      Object.assign(values,landing.pose);
+      draw({...q.at,y:q.at.y+landing.rootY*q.at.w/W},values,q.cut);
     }
     return q.portal;
   }

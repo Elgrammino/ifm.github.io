@@ -22,7 +22,7 @@ function arm(side,[x,y,branch,hand]){
   const e=delta((b-Math.atan2(wy-ey,wx-ex))/rad-s);
   return {[side+'Shoulder']:s,[side+'Elbow']:e,[side+'Wrist']:delta(hand-s-e)};
 }
-const n=[155,205,1,0], f=[229,209,-1,0];
+const n=[155,205,1,0], f=[229,209,1,0];
 const poses=[
   // time, left-on-screen wrist, right wrist, head, gaze x/y, spine, open palm
   [0,n,f,0,.7,0,0,0],[1.55,n,f,-3,.5,0,0,0],
@@ -34,17 +34,17 @@ const poses=[
   [3.29,n,f,3,1,.7,3,0],
   [3.94,n,[271,157,-1,-62],13,1,1,9,0],
   [4.15,n,[271,157,-1,-62],13,1,1,9,0],
-  [4.58,[202,159,1,-37],[232,136,-1,-27],11,.9,.9,5,0],
-  [4.95,[174,179,1,-12],[222,132,-1,-17],10,.4,.7,4,0],
-  [5.36,[127,127,1,-18],[198,165,-1,14],4,-.2,.7,1,0],
-  [5.74,[104,111,1,-18],[187,184,-1,15],2,-.4,.65,-2,0],
-  [6.16,[89,123,1,-26],[266,139,-1,19],-6,-.6,.1,0,0],
-  [6.48,[88,125,1,-24],[272,127,-1,21],-7,-.7,0,0,0],
+  [4.58,[202,159,1,-37],[254,151,-1,-32],11,.9,.9,5,0],
+  [4.95,[174,179,1,-12],[237,180,-1,-18],10,.4,.7,4,0],
+  [5.36,[129,170,1,0],[198,165,-1,14],4,-.2,.7,1,0],
+  [5.74,[103,148,1,0],[222,193,-1,15],2,-.4,.65,-2,0],
+  [6.16,[89,123,1,34],[266,139,-1,-28],-6,-.6,.1,0,0],
+  [6.48,[88,125,1,35],[272,127,-1,-33],-7,-.7,0,0,0],
   [6.95,[101,183,1,0],[253,191,-1,0],-4,-.5,.4,-1,0],
   [7.28,[112,194,1,0],[244,199,-1,0],-5,-.4,.4,-1,0],
-  [7.48,[101,142,1,-20],[261,140,-1,20],-8,-.5,-.1,-3,0],
-  [7.65,[113,91,-1,-75],[249,91,1,72],-11,-.5,-.8,-3,0],
-  [8.14,[123,87,-1,-60],[238,85,1,55],-8,-.6,-.8,0,0]
+  [7.48,[87,143,1,41],[276,143,-1,-41],-8,-.5,-.1,-3,0],
+  [7.65,[111,90,1,124],[252,88,-1,-124],-11,-.5,-.8,-3,0],
+  [8.14,[116,87,1,128],[246,84,-1,-128],-8,-.6,-.8,0,0]
 ].map(([t,n,f,head,gazeX,gazeY,spine,openNear])=>[t,{...arm('near',n),...arm('far',f),head,gazeX,gazeY,spine,openNear}]);
 // Two-dimensional walk: contact, recoil, passing, push, then shorter braking steps.
 const WALK_END=1.66, DISTANCE=.77*192*2;
@@ -77,6 +77,36 @@ function legPose(side,foot,s,bodyDrop){
   const k=delta((b-Math.atan2(ay-ey,ax-ex))/rad-h);
   return {[side+'Hip']:h,[side+'Knee']:k,[side+'Ankle']:foot.tilt-h-k};
 }
+// Signed travel in rig coordinates. Each half-step leaves one sole fixed.
+// The same support calculation also handles the compression after a hop.
+export function stepPose(distance,progress){
+  const u=clamp(progress);
+  const reach=distance*smooth(u);
+  const lift=Math.min(9,Math.abs(distance)*.35);
+  const foot=(begin,end)=>{
+    const phase=ramp(u,begin,end);
+    const arc=Math.sin(Math.PI*phase);
+    return {x:distance*smooth(phase),height:lift*arc*arc,tilt:6*arc*Math.sin(2*Math.PI*phase)};
+  };
+  const first=foot(0,.5),last=foot(.5,1);
+  const near=distance>0?first:last,far=distance>0?last:first;
+  const load=Math.min(1,Math.abs(distance)/15)*Math.sin(Math.PI*u)**2;
+  const drop=Math.max(0,reachDrop('near',near,reach),reachDrop('far',far,reach))+3*load;
+  return {rootY:drop/2,pose:{...legPose('near',near,reach,drop),...legPose('far',far,reach,drop)}};
+}
+
+export function hopPose(progress){
+  const u=clamp(progress);
+  const compression=beat(u,0,.13)*(1-beat(u,.13,.28))+1.3*beat(u,.69,.83)*(1-beat(u,.83,1));
+  const drop=6*compression;
+  const tuck=(a,b)=>Math.sin(Math.PI*ramp(u,a,b))**2;
+  const front=tuck(.18,.79),back=tuck(.22,.81);
+  const near={x:7*front,height:10*front,tilt:-8*front};
+  const far={x:-9*back,height:15*back,tilt:13*back};
+  return {rootY:drop/2,pose:{...legPose('near',near,0,drop),...legPose('far',far,0,drop)}};
+}
+
+
 function reachDrop(side,foot,s){
   const [[sx,sy],[ex,ey],[ax,ay]]=legs[side].joints;
   const dx=ax+foot.x-s-sx;
@@ -91,14 +121,31 @@ function course(side,extra,scale){
   const shifted=legs[side].plants.map(([a,b,x,h])=>[a+extra*96,b+extra*96,x+extra*96,h]);
   return prefix.concat(shifted).map(([a,b,x,h])=>[a*scale,b*scale,x*scale,h]);
 }
+// Plan a support envelope in travel space. Anticipate heel lift instead
+// of waiting for a fully straight knee and snapping into flexion.
+function supportDrop(nearPath,farPath,s,distance,scale){
+  let low=0;
+  // At toe-off the rear boot is furthest behind the hip. Blend into
+  // that depth on both sides of the contact, including the braking step.
+  for(const [side,path] of [['near',nearPath],['far',farPath]]){
+    for(const [,lift,anchor] of path){
+      if(!Number.isFinite(lift))continue;
+      const peak=lift+scale;
+      const need=reachDrop(side,{x:anchor,height:0},peak);
+      low=Math.max(low,need*Math.exp(-(((s-peak)/scale)**2)/610));
+    }
+  }
+  return (low+3)*(1-beat(s,distance-20*scale,distance));
+}
 function walk(t,distanceInWidths){
   // Distance drives gait phase: display frame rate and late deceleration cannot
   // desync the moving root from the support foot. Wider stages add full gait
   // cycles instead of asking the same two legs to overreach.
-  const elapsed=ramp(t,0,WALK_END), travel=1-(1-elapsed)**1.39;
+  const elapsed=ramp(t,0,WALK_END);
+  const travel=(elapsed-.5*Math.max(0,elapsed-.82)**2/.18)/.91;
   const distance=distanceInWidths*192*2, extra=Math.max(0,Math.round((distance-DISTANCE)/96));
   const scale=distance/(DISTANCE+extra*96),s=travel*distance;
-  if(elapsed>=1)return {travel,rootY:0,arms:0,lean:0,pose:{}};
+  if(elapsed>=1)return {travel:1,rootY:0,arms:0,lean:0,pose:{}};
   const authored=s/scale,finish=authored-extra*96;
   const u=(authored%48)/48;
   const weight=1-beat(finish,240,DISTANCE);
@@ -106,9 +153,12 @@ function walk(t,distanceInWidths){
   const push=Math.sin(Math.PI*ramp(u,.49,1))**2;
   // Lower the hip at contacts, recover at passing. Always keep enough reach
   // for the original almost straight-legged rest pose at the support anchors.
-  const near=footAt(course('near',extra,scale),s),far=footAt(course('far',extra,scale),s);
+  const nearPath=course('near',extra,scale),farPath=course('far',extra,scale);
+  const near=footAt(nearPath,s),far=footAt(farPath,s);
   const desiredDrop=(5.4+3.1*recoil-1.6*push)*weight+4.4*beat(finish,226,250)*(1-beat(finish,271,DISTANCE));
-  const drop=Math.max(desiredDrop,reachDrop('near',near,s),reachDrop('far',far,s));
+  const support=supportDrop(nearPath,farPath,s,distance,scale);
+  const drop=Math.max(reachDrop('near',near,s),reachDrop('far',far,s),
+    (desiredDrop+support+Math.hypot(desiredDrop-support,3*weight))/2);
   const armLag=Math.sin((authored-8)*Math.PI/48)*weight;
   const lean=-3.5*weight+2.7*beat(finish,231,259)*(1-beat(finish,273,DISTANCE));
   return {travel,rootY:drop/2,arms:armLag,lean,
@@ -120,11 +170,23 @@ export function finale(t,distanceInWidths=.77){
   let i=1;while(i<poses.length-1 && t>poses[i][0])i++;
   const [a,A]=poses[i-1],[b,B]=poses[i],p=beat(t,a,b),v={};
   for(const name in A)v[name]=A[name]+(/Shoulder|Elbow|Wrist/.test(name)?delta(B[name]-A[name]):B[name]-A[name])*p;
+  // A small bend precedes the wrist at takeoff. Endpoints are exact
+  // so wave, grasp and release remain synchronized with the silk.
+  for(const side of ['near','far']){
+    const joint=side+'Elbow';
+    const flex=delta(B[joint]-A[joint]);
+    const lead=4*p*(1-p)*clamp(flex*.06,-5,5);
+    v[joint]-=lead;
+    v[side+'Wrist']+=lead;
+  }
   const gait=walk(t,distanceInWidths);
   Object.assign(v,gait.pose);
   v.spine+=gait.lean;
   v.head-=gait.lean*.46;
   v.nearShoulder+=gait.arms*12;v.farShoulder-=gait.arms*15;
+  const swing=beat(t,0,.18)*(1-beat(t,1.3,1.66));
+  v.nearElbow-=(10-6*gait.arms)*swing;
+  v.farElbow-=(12+7*gait.arms)*swing;
   v.blink=Math.max(0,1-Math.abs(t-1.81)/.10,1-Math.abs(t-3.31)/.08);
   // Change depth at the off-body grasp, then keep the arm in front during
   // the pull and toss. The silk remains above both paws for the full cover.

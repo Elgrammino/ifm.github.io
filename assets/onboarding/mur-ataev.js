@@ -214,6 +214,25 @@
         L(cloth,208,302,232,302);L(shade,189,302,199,302);
       }
     }
+    // The fold follows the bisector of the two bones. Its outer edge
+    // stays round as the cuff turns, while the inner edge compresses.
+    function fold(x,y,bend,radius,lit){
+      const amount=clamp(Math.abs(bend)/85,0,1);
+      if(amount<.04)return;
+      pivot(x,y,bend*.5,()=>{
+        const sign=Math.sign(bend),r=radius;
+        const outside=x+sign*r,inside=x-sign*r;
+        const width=amount*6;
+        P(deep,inside,y, x,y-6, outside-sign*3,y-5-width,
+          outside,y-2, outside,y+3, outside-sign*4,y+6+width, x,y+6);
+        P(shade,x-sign*5,y, x+sign*3,y-4,
+          outside-sign*3,y-3, outside-sign*2,y+2, x+sign*2,y+5);
+        if(lit)L(cloth,x+sign*2,y-2,outside-sign*5,y-3,outside-sign*3,y);
+        L(black,inside+sign*3,y-1,x-sign*3,y+1,x+sign*3,y);
+      });
+    }
+
+
     function leg(p,near){
       const k=near?'near':'far';
       pivot(near?180:205,212,p[k+'Hip'],()=>{
@@ -230,6 +249,7 @@
           P(cloth,199,248,206,242,211,242,207,247);
           L(black,196,229,206,224,210,219);L(bronze,216,224,215,241);
         }
+        fold(near?160:201,255,p[k+'Knee'],near?14:12,near);
         pivot(near?160:201,255,p[k+'Knee'],()=>{
           if(near){
             F(deep,148,248,161,244,177,250,176,259,169,270,166,279,168,286,148,286,136,290,137,281,140,278,139,270);
@@ -381,6 +401,7 @@
           L(rust,218,137,223,151,223,161,228,174);
           L(gold,221,145,223,154);
         }
+        fold(near?143:218,172,p[k+'Elbow'],near?15:10,near);
         pivot(near?143:218,172,p[k+'Elbow'],()=>{
           if(near){
             F(deep,127,170,134,164,146,162,157,165,160,173,162,187,167,195,158,203,139,209,132,195,128,184);
