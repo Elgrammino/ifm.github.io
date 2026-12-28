@@ -2,7 +2,7 @@
  * wave keyframes and pointing IK. No new sprites, no dependencies. */
 import './mur-ataev.js';
 import { aimPoint } from './mur-stage.mjs';
-import { finale, hopPose } from './mur-finale.mjs';
+import { finale, hopPose, restLegPose } from './mur-finale.mjs';
 
 const W=192,H=176,AX=.56,SOLE=161;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -55,7 +55,7 @@ function encouragement(seconds,point){
 // Use the original greeting, then the original two-bone pointing gesture.
 // A browser-relative target is supplied by the guide, not by a fake Safari UI.
 export function installPose(seconds,at,goal,face=1,reduced=false){
-  const idle=globalThis.MurAtaev.idle(reduced?0:seconds);
+  const idle={...globalThis.MurAtaev.idle(reduced?0:seconds),...restLegPose};
   const reach=aimPoint(at,face,goal);
   const point={...idle,head:clamp((goal.y-(at.y-at.w*.43))/15,-11,11),
     gazeX:clamp((goal.x-at.x)*face/75,-1,1),
@@ -158,7 +158,7 @@ export function createInstallMur(screen){
     if(q.visible){
       const seconds=Math.max(0,(t-INSTALL_PORTAL.land)/1000);
       const greet=installPose(seconds,dock,goal);
-      const values=mixPose({head:-4,nearElbow:14},greet,q.travel);
+      const values=mixPose({...restLegPose,head:-4,nearElbow:14},greet,q.travel);
       const landing=hopPose(q.travel);
       Object.assign(values,landing.pose);
       draw({...q.at,y:q.at.y+landing.rootY*q.at.w/W},values,q.cut);

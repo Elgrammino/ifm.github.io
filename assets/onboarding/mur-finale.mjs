@@ -71,7 +71,7 @@ function legPose(side,foot,s,bodyDrop){
   const l=Math.hypot(ex-sx,ey-sy),m=Math.hypot(ax-ex,ay-ey);
   const d=clamp(Math.hypot(dx,dy),Math.abs(l-m)+.01,l+m-1e-5);
   const heading=Math.atan2(dy,dx);
-  const a=heading+Math.acos(clamp((l*l+d*d-m*m)/(2*l*d),-1,1));
+  const a=heading-Math.acos(clamp((l*l+d*d-m*m)/(2*l*d),-1,1));
   const b=Math.atan2(d*Math.sin(heading)-l*Math.sin(a),d*Math.cos(heading)-l*Math.cos(a));
   const h=delta((a-Math.atan2(ey-sy,ex-sx))/rad);
   const k=delta((b-Math.atan2(ay-ey,ax-ex))/rad-h);
@@ -106,6 +106,9 @@ export function hopPose(progress){
   return {rootY:drop/2,pose:{...legPose('near',near,0,drop),...legPose('far',far,0,drop)}};
 }
 
+
+// Both branches reach a foot, but only the forward-facing knee is anatomical.
+export const restLegPose=Object.freeze(hopPose(0).pose);
 
 function reachDrop(side,foot,s){
   const [[sx,sy],[ex,ey],[ax,ay]]=legs[side].joints;
@@ -145,7 +148,7 @@ function walk(t,distanceInWidths){
   const travel=(elapsed-.5*Math.max(0,elapsed-.82)**2/.18)/.91;
   const distance=distanceInWidths*192*2, extra=Math.max(0,Math.round((distance-DISTANCE)/96));
   const scale=distance/(DISTANCE+extra*96),s=travel*distance;
-  if(elapsed>=1)return {travel:1,rootY:0,arms:0,lean:0,pose:{}};
+  if(elapsed>=1)return {travel:1,rootY:0,arms:0,lean:0,pose:restLegPose};
   const authored=s/scale,finish=authored-extra*96;
   const u=(authored%48)/48;
   const weight=1-beat(finish,240,DISTANCE);

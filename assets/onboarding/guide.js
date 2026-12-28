@@ -65,7 +65,8 @@
     const speech = panel.querySelector('p');
     const actions = panel.querySelector('.mur-coach-actions');
     const art = import(new URL('mur-ataev.js',root)).then(() => import(new URL('mur-stage.mjs',root)))
-      .then(module => window.IFMMurStage = module.createMurStage()).catch(error => console.error('Мур',error));
+      .then(module => {coachPlacement=module.coachPlacement;return window.IFMMurStage = module.createMurStage();}).catch(error => console.error('Мур',error));
+    let coachPlacement, head, box={width:0,height:0},safeTop=0,scene=0,dealerSupport=null,pointOptions={};
     let highlighted = [], targetSelector = '', aimSelector = '', nextStep, eventId, cancelWait, actor, complete = false, pose = 'home';
     const close = () => parent.IFMGuide.finish(window);
     skip.onclick=close;
@@ -105,20 +106,29 @@
         const node=highlighted[0];
         node.scrollIntoView({block:node.closest('#sh')?'nearest':'center',inline:'nearest'});
       }
-      if (!reveal) {actor?.point(highlighted[0],pose);placeCoach();}
+      if (!reveal) {measureCoach();pointActor();}
     }
-    function placeCoach() {
-      panel.classList.remove('mur-coach-top');
-      const target=highlighted[0];
+    function positionCoach() {
+      if(!head||!coachPlacement||!box.width||panel.hidden)return;
+      const p=coachPlacement(head,box,{left:0,right:innerWidth,top:safeTop});
+      panel.style.left=Math.round(p.left)+'px';
+      panel.style.top=Math.round(p.top)+'px';
+      panel.style.setProperty('--mur-tail-x',Math.round(p.tail)+'px');
+    }
+    function measureCoach(){
       if(panel.hidden)return;
-      if(pose==='sheet'){skip.style.setProperty('--mur-skip-top',Math.round(panel.getBoundingClientRect().bottom+12)+'px');return;}
-      if(!target)return;
-      const t=target.getBoundingClientRect(),p=panel.getBoundingClientRect();
-      const safeTop=parseFloat(getComputedStyle(document.body).getPropertyValue('--mur-top'))||0;
-      // Do not let the speech cover the highlighted control on short screens.
-      if(t.top<p.bottom&&t.bottom>p.top&&t.left<p.right&&t.right>p.left
-          &&t.top>safeTop+12+p.height+12)panel.classList.add('mur-coach-top');
+      safeTop=parseFloat(getComputedStyle(document.body).getPropertyValue('--mur-top'))||0;
+      box={width:panel.offsetWidth,height:panel.offsetHeight};
+      Object.assign(pointOptions,{safeTop,bubbleHeight:box.height,bubbleWidth:box.width,interactive:!!nextStep});
+      positionCoach();
     }
+    function pointActor(onSettled){
+      if(pose==='dealer'&&!dealerSupport?.isConnected)dealerSupport=highlighted[0]?.closest('.forum-dealers')||document.querySelector('.home-view .forum-dealers');
+      pointOptions.support=dealerSupport;
+      if(onSettled)pointOptions.onSettled=onSettled;
+      actor?.point(highlighted[0],pose,pointOptions);
+    }
+    function placeCoach(){measureCoach();}
     function action(label, run) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -129,9 +139,14 @@
       actions.append(button);
       return button;
     }
-    function show(text, {selector='', tap, next, label='Дальше', stance='home'}={}) {
+    function show(text, {selector='', tap, next, label='Дальше', stance='home',support=null}={}) {
       cancelWait?.();
+      const turn=++scene;
+      pointOptions={};
+      actor?.silence();
+      dealerSupport=support;
       panel.hidden=false;
+      panel.style.visibility='hidden';
       panel.classList.toggle('mur-greeting',stance==='greet');
       document.body.classList.toggle('mur-aside',stance==='sheet'||stance==='right');
       document.body.classList.toggle('mur-sheet',stance==='sheet');
@@ -143,9 +158,22 @@
       nextStep = tap;
       pose = stance;
       mark(true);
-      actor?.point(highlighted[0],pose);
       if(next)action(label,next);
-      placeCoach();
+      measureCoach();
+      if(stance==='dealer'&&support){
+        // Centering a short dealer row can leave no space for a cat plus
+        // bubble on an SE-sized screen. Leave a stage above the row instead.
+        const rect=support.getBoundingClientRect();
+        const actorSize=Math.min(innerWidth*.66,innerHeight*.32,310);
+        const floor=innerHeight-document.querySelector('#nv').offsetHeight;
+        const wanted=Math.min(floor-Math.min(rect.height,76)-10,safeTop+box.height+32+actorSize*.80);
+        if(rect.top<wanted)scroller.scrollTop=Math.max(0,scroller.scrollTop-(wanted-rect.top));
+      }
+      const reveal=()=>{if(scene!==turn||panel.hidden)return;pointOptions.onSettled=null;panel.style.visibility='';actor?.say(text);positionCoach();};
+      // On the dealer step, the dialogue starts only after the character
+      // has landed on the actual dealer row.
+      if(stance==='dealer'&&actor){pointActor(reveal);}else{pointActor();reveal();}
+
     }
     function when(selector, run) {
       cancelWait?.();
@@ -173,7 +201,7 @@
       const browseDate = () => {nextStep=browseDate;};
       nextStep=browseDate;
       action('Дальше',()=>chooseDate(document.querySelector('.schedule-day[aria-pressed=true]')));
-      placeCoach();
+      measureCoach();pointActor();
     }
     function chooseDate(button) {
       const index = Number(button?.dataset.filterKey.split('-').at(-1));
@@ -243,7 +271,7 @@
       const wmagic=[...card.querySelectorAll('a')].find(a=>a.textContent.replace(/[^a-z]/gi,'').toLowerCase().includes('wmagic'));
       if(wmagic)wmagic.dataset.murWmagic='';
       show((card.querySelector('a')?'Здесь магазины реквизита. ':'Здесь появится список магазинов реквизита. ')+'Обрати внимание на WMAGIC: это они сделали приложение!',
-        {selector:wmagic?'.forum-dealers [data-mur-wmagic]':'.home-view .forum-dealers',next:disclaimer});
+        {selector:wmagic?'.forum-dealers [data-mur-wmagic]':'.home-view .forum-dealers',stance:'dealer',support:card,next:disclaimer});
     }
     function disclaimer() {
       show('Мы впервые сделали такое приложение, поэтому могут встречаться баги. Спасибо за понимание!',
@@ -255,7 +283,7 @@
         {label:'Проводить Муратаева',next:async()=>{
           actions.replaceChildren();
           clear();
-          panel.hidden=skip.hidden=true;
+          actor?.silence();panel.hidden=skip.hidden=true;
           await actor?.farewell();
           skip.remove();
           document.body.classList.add('loading');
@@ -284,11 +312,12 @@
     scroller.addEventListener('scroll',placeCoach,{passive:true});
     when('body.app-ready .home-view', async () => {
       actor=await art;
+      actor?.watchHead(p=>{head=p;positionCoach();});
       parent.IFMGuide.guiding(window);
       document.body.append(skip);
       observer.observe(document.querySelector('#v'),{subtree:true,childList:true});
       show('Привет, я Мур Атаев! Сейчас покажу, что можно делать в приложении.',{stance:'greet',next:async()=>{
-        panel.hidden=true;
+        actor?.silence();panel.hidden=true;
         actions.replaceChildren();
         await actor?.pullNav();
         document.body.classList.replace('mur-opening','mur-before-calendar');

@@ -34,30 +34,28 @@
 .mur-ending #nv {transform:translateY(calc(100% + 40px));transition:transform .46s ease-in}
 .mur-rehearsal:not(.mur-opening) .mur-coach-skip {top:auto;bottom:calc(var(--mur-floor) + 10px);right:6px}
 .mur-rehearsal.mur-aside .mur-coach-skip {right:auto;left:8px}
+.mur-rehearsal.mur-sheet .mur-coach-skip {top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 4px);bottom:auto;left:auto;right:6px}
 .mur-coach-skip {
  position:fixed; z-index:36; top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 1px);
  right:8px; width:max-content; min-height:40px; padding:0 10px; border:0;border-radius:12px;
  background:#130d1ee6;color:#e3d8ef;font:inherit;font-size:.75rem;
 }
 .mur-coach {
-  position:fixed;z-index:34;bottom:calc(var(--mur-floor) + var(--mur-size)*.85 + 9px);
-  left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,340px);
+  position:fixed;z-index:34;top:12px;left:10px;width:max-content;max-width:min(90vw,340px);
   box-sizing:border-box;padding:14px 18px;border:2px solid #e5ba7b;border-radius:22px;
-  color:#fff9ef;background:#251830;box-shadow:0 5px 0 #120b1e,0 12px 30px #09060f75;
+  color:#fff9ef;background:#251830;pointer-events:none;box-shadow:0 5px 0 #120b1e,0 12px 30px #09060f75;
 }
 .mur-coach::after {
- content:"";position:absolute;bottom:-10px;left:40%;width:16px;height:16px;
+ content:"";position:absolute;bottom:-10px;left:var(--mur-tail-x,50%);width:16px;height:16px;
  background:#251830;border-right:2px solid #e5ba7b;border-bottom:2px solid #e5ba7b;
- transform:rotate(45deg);
+ transform:translateX(-50%) rotate(45deg);
 }
-.mur-greeting {bottom:calc(18dvh + var(--mur-large)*.82);max-width:min(84vw,340px)}
-.mur-greeting::after {left:52%}
-.mur-aside .mur-coach::after {left:76%}
+.mur-greeting {max-width:min(84vw,340px)}
 .mur-coach p {margin:0;font-size:1rem;line-height:1.36;font-weight:550}
 .mur-compact {padding:10px 14px}
 .mur-compact p {font-size:.9rem}
 .mur-coach-actions:not(:empty) {display:flex;justify-content:flex-end;margin-top:8px}
-.mur-coach-actions .btn {min-height:44px;background:var(--gold);color:#24162d;border:none;padding:8px 16px}
+.mur-coach-actions .btn {pointer-events:auto;min-height:44px;background:var(--gold);color:#24162d;border:none;padding:8px 16px}
 .mur-guide-target,#nv .mur-guide-target {outline:2px solid var(--gold);outline-offset:-2px;box-shadow:0 0 14px #fbc57150}
 /* The tutorial uses the native sheet height and natural content end.
    Move the speech bubble, not the page, to leave its lower controls visible. */
@@ -67,11 +65,7 @@
   scroll-padding-top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 12px);
   scroll-padding-bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--mur-bottom,0px)));
 }
-.mur-rehearsal.mur-sheet .mur-coach-skip {top:var(--mur-skip-top,150px);bottom:auto}
-.mur-sheet .mur-coach,.mur-coach.mur-coach-top {
-  top:calc(max(env(safe-area-inset-top,0px),var(--mur-top,0px)) + 12px);
-  bottom:auto;
-}
+
 .mur-actor,.mur-fabric,.mur-star {position:fixed;pointer-events:none;top:0;left:0;z-index:33;will-change:transform}
 .mur-actor,.mur-fabric {height:auto;image-rendering:pixelated}
 .mur-fabric {z-index:35}
@@ -79,7 +73,7 @@
 @media (max-height:580px) {
  .mur-coach {padding:7px 12px}
  .mur-coach p {font-size:.8rem}
- .mur-greeting {bottom:68dvh}
+
 }
 @media (prefers-reduced-motion:reduce) {
  .mur-ending #nv,.mur-ending .tab-viewport {transition:none}

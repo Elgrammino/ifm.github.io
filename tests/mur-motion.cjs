@@ -56,3 +56,22 @@ test('phone finale stays within joint speed limits at 60 fps',async()=>{
     }
   }
 });
+
+test('knees bend forward in local coordinates for rest, steps, hops and finale',async()=>{
+ const {stepPose,hopPose,finale,restLegPose}=await motion;
+ const check=p=>{
+  for(const side of ['near','far']){
+   const [H,K,A]=side==='near'?[[180,212],[160,255],[151,285]]:[[205,212],[201,255],[200,285]];
+   const rotate=([x,y],[cx,cy],deg)=>{const a=deg*Math.PI/180;return [cx+(x-cx)*Math.cos(a)-(y-cy)*Math.sin(a),cy+(x-cx)*Math.sin(a)+(y-cy)*Math.cos(a)]};
+   const k=rotate(K,H,p[side+'Hip']),a=rotate(rotate(A,K,p[side+'Knee']),H,p[side+'Hip']);
+   const cross=(a[0]-H[0])*(k[1]-H[1])-(a[1]-H[1])*(k[0]-H[0]);
+   assert.ok(Number.isFinite(cross)&&cross<=.001,side+' knee bends backwards: '+cross);
+  }
+ };
+ check(restLegPose);
+ for(let i=0;i<=120;i++){
+  for(const d of [-42,-16,16,42])check(stepPose(d,i/120).pose);
+  check(hopPose(i/120).pose);
+  for(const w of [.59,.77,.86])check(finale(i/120*1.7,w).pose);
+ }
+});
